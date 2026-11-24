@@ -33,18 +33,15 @@ const SAMPLES = [
   { category: 'accessory', color: 'multi', season: 'summer', occasion: 'casual', name: { en: 'Colorful tote bag', hu: 'Színes vászontáska' } },
 ]
 
-export function uid() {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-}
+export const uid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
-export function sampleItems() {
-  return SAMPLES.map((s, i) => ({ ...s, id: uid(), createdAt: Date.now() + i }))
-}
+export const sampleItems = () => SAMPLES.map((s, i) => ({ ...s, id: uid(), createdAt: Date.now() + i }))
 
 // Sample names are bilingual objects; names typed by the user are plain strings.
 export const itemName = (item, lang) => (typeof item.name === 'string' ? item.name : item.name[lang])
 
-export function matches(item, filters, lang) {
+// Multi-criteria filtering in the wardrobe: every filter that is set must match.
+export const matches = (item, filters, lang) => {
   const query = filters.query.trim().toLocaleLowerCase()
   return (
     (filters.category === 'all' || item.category === filters.category) &&
@@ -58,7 +55,7 @@ export function matches(item, filters, lang) {
 export const EMPTY_FILTERS = { category: 'all', color: 'all', season: 'all', occasion: 'all', query: '' }
 
 // Northern-hemisphere season of a date.
-export function seasonOf(date = new Date()) {
+export const seasonOf = (date = new Date()) => {
   const month = date.getMonth()
   if (month >= 2 && month <= 4) return 'spring'
   if (month >= 5 && month <= 7) return 'summer'

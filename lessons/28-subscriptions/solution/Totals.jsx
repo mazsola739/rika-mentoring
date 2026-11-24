@@ -1,11 +1,13 @@
 import { CATEGORIES } from './categories.js'
-import { CURRENCIES, convert, costPer } from './money.js'
+import { CURRENCIES, costPer } from './money.js'
+import RatesNote from './RatesNote.jsx'
 
-// Summary card: totals are derived from the list on every render with reduce().
-const Totals = ({ subs, view, onView, currency, onCurrency, money, t }) => {
-  const total = subs.reduce((sum, s) => sum + convert(costPer(view, s), s.currency, currency), 0)
+// Summary card: every number is derived from the list on each render with reduce(), never stored.
+const Totals = ({ subs, view, onView, currency, onCurrency, toDisplay, rates, money, date, lang, t }) => {
+  const total = subs.reduce((sum, s) => sum + toDisplay(costPer(view, s), s.currency), 0)
   const mixed = subs.some((s) => s.currency !== currency)
 
+  // The same costs without conversion, one sum per currency: { HUF: 548000, EUR: 4296 }
   const byCurrency = subs.reduce((acc, s) => {
     acc[s.currency] = (acc[s.currency] ?? 0) + costPer(view, s)
     return acc
@@ -13,10 +15,10 @@ const Totals = ({ subs, view, onView, currency, onCurrency, money, t }) => {
 
   const byCategory = CATEGORIES.map((c) => ({
     ...c,
-    amount: subs
-      .filter((s) => s.category === c.key)
-      .reduce((sum, s) => sum + convert(costPer(view, s), s.currency, currency), 0),
-  })).filter((c) => c.amount > 0)
+    amount: subs.filter((s) => s.category === c.key).reduce((sum, s) => sum + toDisplay(costPer(view, s), s.currency), 0),
+  }))
+    .filter((c) => c.amount > 0)
+    .sort((a, b) => b.amount - a.amount)
 
   return (
     <section className="sb-totals" aria-labelledby="sb-total-label">
@@ -50,7 +52,6 @@ const Totals = ({ subs, view, onView, currency, onCurrency, money, t }) => {
           {mixed && <span aria-hidden="true">≈ </span>}
           {money(total, currency)} <small>{t.perView[view]}</small>
         </p>
-        {mixed && <p className="sb-totals__note">{t.approx}</p>}
 
         {Object.keys(byCurrency).length > 1 && (
           <p className="sb-totals__split">
@@ -63,22 +64,19 @@ const Totals = ({ subs, view, onView, currency, onCurrency, money, t }) => {
             ))}
           </p>
         )}
+        {mixed && <RatesNote rates={rates} lang={lang} date={date} t={t} />}
       </div>
 
       {byCategory.length > 0 && (
         <div className="sb-breakdown">
           <h3 className="sb-breakdown__title">{t.byCategory}</h3>
-          {/* Stacked bar: each segment grows in proportion to its amount. */}
-          <div className="sb-breakdown__bar" aria-hidden="true">
-            {byCategory.map((c) => (
-              <span key={c.key} style={{ flexGrow: c.amount, background: c.color }} />
-            ))}
-          </div>
-          <ul className="sb-breakdown__legend">
+          <ul className="sb-breakdown__list">
             {byCategory.map((c) => (
               <li key={c.key}>
                 <span className="sb-dot" style={{ background: c.color }} aria-hidden="true" />
-                {t.categories[c.key]} <strong>{money(c.amount, currency)}</strong>
+                <span className="sb-breakdown__name">{t.categories[c.key]}</span>
+                <strong>{money(c.amount, currency)}</strong>
+                <span className="sb-breakdown__share">{Math.round((c.amount / total) * 100)}%</span>
               </li>
             ))}
           </ul>

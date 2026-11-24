@@ -1,174 +1,182 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MeasuringStrategy,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  closestCorners,
+  pointerWithin,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useLang, useText } from '@shared/i18n.js'
-import { COLUMNS, findCard, localize } from './boardReducer.js'
-import { useCardDrag } from './useCardDrag.js'
+import { COLUMNS, findCard, localize, moveCard } from './kanbanReducer.js'
+import Column from './Column.jsx'
 import Card from './Card.jsx'
 import { TEXT } from './text.js'
 
-const Board = ({ board, dispatch, colorOf, onAdd, onEdit, announce }) => {
+const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+// Measure the drop targets again while dragging: the columns change size as a card moves between them.
+const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } }
+
+const isColumn = (target) => COLUMNS.includes(target.id)
+// The column of a drop target: a column is its own, a card is in the column of its SortableContext.
+const columnOf = (target) => (isColumn(target) ? target.id : target.data.current?.sortable?.containerId)
+
+// Where would the dragged card go if it was dropped over `over`?
+// Over an empty column: into it. Over a card: before it, or after it if the dragged card is lower.
+const dropTarget = (columns, active, over) => {
+  if (COLUMNS.includes(over.id)) return { column: over.id, index: columns[over.id].length }
+  const place = findCard(columns, over.id)
+  if (!place) return null
+  const rect = active.rect.current.translated
+  const below = rect ? rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2 : false
+  return { column: place.column, index: place.index + (below ? 1 : 0) }
+}
+
+const Board = ({ board, onMoveCard, onAddCard, onEditCard }) => {
   const lang = useLang()
   const t = useText(TEXT)
-  const [picked, setPicked] = useState(null) // keyboard drag: { id, origin: { column, index } }
-  const focusTarget = useRef(null) // which control should get focus after the next render
+  // While a card is dragged it moves in this copy of the columns; the real board changes only on the drop,
+  // with one moveCard action (so one save and one message to the other tabs, not one per column it crossed).
+  const [preview, setPreview] = useState(null)
+  const [activeId, setActiveId] = useState(null)
+  const dropped = useRef(null) // where the last drop put the card, for the screen reader announcement
+  const lastOver = useRef(null) // the last drop target found under the pointer
+  const columns = preview ?? board.columns
 
-  // A moved card is re-mounted in its new column, so focus has to be put back by hand.
-  useLayoutEffect(() => {
-    if (!focusTarget.current) return
-    document.querySelector(`[data-focus="${CSS.escape(focusTarget.current)}"]`)?.focus()
-    focusTarget.current = null
-  })
-
-  const titleOf = (card) => localize(card.title, lang)
-
-  // Where a card ends up: 1-based position and the column size after the move (for announcements).
-  const place = (id, to, index) => {
-    const from = findCard(board, id)
-    if (!from) return null
-    const size = board[to].length - (from.column === to ? 1 : 0)
-    const at = Math.max(0, Math.min(index ?? size, size))
-    return { from, pos: at + 1, total: size + 1 }
+  // Which drop target is the dragged card over? (dnd-kit asks this on every move.)
+  // An empty column is a target itself; in a column with cards, the cards are the targets.
+  const usable = (target) => !isColumn(target) || columns[target.id].length === 0
+  const detectCollisions = (args) => {
+    // Keyboard: there is no pointer, so the closest card (or empty column) wins.
+    if (!args.pointerCoordinates) {
+      return closestCorners({ ...args, droppableContainers: args.droppableContainers.filter(usable) })
+    }
+    // Mouse and touch: the column under the pointer decides, then the card in it closest to the dragged one.
+    // (Measured by distance alone, a card that just changed columns could flip back and forth.)
+    const column = pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter(isColumn) })[0]?.id
+    if (!column) return lastOver.current ? [{ id: lastOver.current }] : [] // between two columns: no change
+    const targets = args.droppableContainers.filter((target) => columnOf(target) === column && usable(target))
+    const hits = closestCenter({ ...args, droppableContainers: targets })
+    if (window.__kbDebug) console.info('HITS', column, targets.map((x) => x.id).join(','), hits.slice(0, 2).map((h) => h.id + ':' + Math.round(h.data.value)).join(' '), Math.round(args.collisionRect.top))
+    lastOver.current = hits[0]?.id ?? null
+    return hits
   }
 
-  const move = (id, to, index, focus) => {
-    const p = place(id, to, index)
-    if (!p) return null
-    if (focus) focusTarget.current = `${focus}-${id}`
-    dispatch({ type: 'move', id, to, index })
-    return p
+  // Mouse: the drag starts after 6 px, so a click stays a click. Touch: press and hold for 200 ms, so a quick
+  // swipe still scrolls the page. Keyboard: Space or Enter on the handle, then the arrow keys.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  const titleOf = (id) => localize(findCard(board.columns, id)?.card.title, lang)
+
+  const handleDragStart = ({ active }) => {
+    lastOver.current = null
+    setActiveId(active.id)
+    setPreview(board.columns)
   }
 
-  // Pointer drag & drop
-  const { drag, bind, overlayRef } = useCardDrag((id, column, index) => {
-    const p = move(id, column, index)
-    if (p) announce(t.dropped(titleOf(p.from.card), t.columns[column], p.pos, p.total))
-  })
+  // Over another column: move the card there in the preview, so that list opens a gap for it.
+  // (Inside one column the sortable list makes room by itself.)
+  const handleDragOver = ({ active, over }) => {
+    if (window.__kbDebug) console.info('OVER', over?.id, JSON.stringify(preview && Object.fromEntries(Object.entries(preview).map(([k, v]) => [k, v.map((c) => c.id.slice(5))]))))
+    if (!over || !preview) return
+    const from = findCard(preview, active.id)
+    const to = dropTarget(preview, active, over)
+    if (!from || !to || from.column === to.column) return
+    setPreview(moveCard(preview, active.id, to.column, to.index))
+  }
 
-  // Keyboard drag & drop: Space picks up, arrows move, Space drops, Escape restores.
-  const onHandleKey = (e, id) => {
-    const from = findCard(board, id)
-    if (!from) return
-    const title = titleOf(from.card)
+  const handleDragEnd = ({ active, over }) => {
+    if (window.__kbDebug) console.info('END', over?.id)
+    let final = preview
+    setPreview(null)
+    setActiveId(null)
+    if (!final) return
 
-    if (picked?.id !== id) {
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault()
-        setPicked({ id, origin: { column: from.column, index: from.index } })
-        announce(t.pickedUp(title, t.columns[from.column], from.index + 1, board[from.column].length))
-      }
-      return
+    // Inside one column the list only showed the new order while dragging: now make it real.
+    const from = findCard(final, active.id)
+    const overPlace = over ? findCard(final, over.id) : null
+    if (from && overPlace && overPlace.column === from.column && overPlace.index !== from.index) {
+      final = { ...final, [from.column]: arrayMove(final[from.column], from.index, overPlace.index) }
     }
 
-    const col = COLUMNS.indexOf(from.column)
-    const targets = {
-      ArrowUp: from.index > 0 && { column: from.column, index: from.index - 1 },
-      ArrowDown: from.index < board[from.column].length - 1 && { column: from.column, index: from.index + 1 },
-      ArrowLeft: col > 0 && { column: COLUMNS[col - 1], index: from.index },
-      ArrowRight: col < COLUMNS.length - 1 && { column: COLUMNS[col + 1], index: from.index },
-    }
-
-    if (e.key in targets) {
-      e.preventDefault()
-      const to = targets[e.key]
-      if (!to) return
-      const p = move(id, to.column, to.index, 'handle')
-      announce(t.position(t.columns[to.column], p.pos, p.total))
-    } else if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault()
-      setPicked(null)
-      announce(t.dropped(title, t.columns[from.column], from.index + 1, board[from.column].length))
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      move(id, picked.origin.column, picked.origin.index, 'handle')
-      setPicked(null)
-      announce(t.cancelled(title))
-    } else if (e.key === 'Tab') {
-      setPicked(null)
-    }
+    const start = findCard(board.columns, active.id)
+    const end = findCard(final, active.id)
+    if (!start || !end) return
+    dropped.current = t.dnd.position(t.columns[end.column], end.index + 1, final[end.column].length)
+    if (start.column !== end.column || start.index !== end.index) onMoveCard(active.id, end.column, end.index)
   }
 
-  // Clicking elsewhere drops a picked-up card where it is (but not the blur caused by our own move).
-  const onHandleBlur = (id) => {
-    if (picked?.id === id && !focusTarget.current) setPicked(null)
+  const handleDragCancel = () => {
+    setPreview(null)
+    setActiveId(null)
   }
 
-  const moveTo = (id, column) => {
-    const p = move(id, column, undefined, 'select')
-    if (p) announce(t.dropped(titleOf(p.from.card), t.columns[column], p.pos, p.total))
+  // What screen readers hear during a drag (dnd-kit reads these out in its own live region).
+  const placeOf = (over) => {
+    const sortable = over?.data.current?.sortable
+    if (sortable) return t.dnd.position(t.columns[sortable.containerId], sortable.index + 1, sortable.items.length)
+    if (over && COLUMNS.includes(over.id)) return t.dnd.column(t.columns[over.id])
+    return ''
+  }
+  // Still over its own starting place: nothing new to say (undefined = no announcement).
+  const atStart = (active, over) => {
+    const start = findCard(board.columns, active.id)
+    const sortable = over.data.current?.sortable
+    return over.id === active.id && start?.column === sortable?.containerId && start?.index === sortable?.index
+  }
+  const announcements = {
+    onDragStart: ({ active }) => t.dnd.start(titleOf(active.id), placeOf(active)),
+    onDragOver: ({ active, over }) => (over && !atStart(active, over) ? t.dnd.over(titleOf(active.id), placeOf(over)) : undefined),
+    onDragEnd: ({ active }) => t.dnd.end(titleOf(active.id), dropped.current ?? ''),
+    onDragCancel: ({ active }) => t.dnd.cancel(titleOf(active.id)),
   }
 
-  const dragCard = drag ? findCard(board, drag.id)?.card : null
+  const active = activeId ? findCard(columns, activeId) : null
 
   return (
-    <>
-      <div className={`kb-board${drag ? ' is-dragging' : ''}`}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={detectCollisions}
+      measuring={MEASURING}
+      accessibility={{ announcements, screenReaderInstructions: { draggable: t.dnd.instructions } }}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
+      <div className={`kb-board${active ? ' is-dragging' : ''}`}>
         <div className="kb-columns">
-          {COLUMNS.map((column) => {
-            const cards = board[column]
-            const over = drag?.over?.column === column ? drag.over : null
-            // Drop slots are counted without the card being dragged.
-            const others = cards.filter((card) => card.id !== drag?.id)
-            const slotOf = new Map(others.map((card, i) => [card.id, i]))
-
-            return (
-              <section
-                key={column}
-                className={`kb-col${over ? ' is-over' : ''}`}
-                data-column={column}
-                style={{ '--kb-col': colorOf(column) }}
-                aria-labelledby={`kb-col-${column}`}
-              >
-                <header className="kb-col__head">
-                  <span className="kb-col__dot" aria-hidden="true" />
-                  <h3 id={`kb-col-${column}`}>{t.columns[column]}</h3>
-                  <span className="kb-count">
-                    <span aria-hidden="true">{cards.length}</span>
-                    <span className="visually-hidden">{t.cardsIn(cards.length)}</span>
-                  </span>
-                </header>
-
-                <ul className={`kb-list${over && over.index === others.length ? ' is-drop-end' : ''}`}>
-                  {cards.map((card) => {
-                    const lifted = drag?.id === card.id
-                    const dropBefore = over && !lifted && over.index === slotOf.get(card.id)
-                    return (
-                      <li
-                        key={card.id}
-                        className={`kb-item${lifted ? ' is-lifted' : ''}${dropBefore ? ' is-drop-before' : ''}${picked?.id === card.id ? ' is-picked' : ''}`}
-                        data-card-id={card.id}
-                        {...bind(card.id)}
-                      >
-                        <Card
-                          card={card}
-                          column={column}
-                          picked={picked?.id === card.id}
-                          onHandleKey={(e) => onHandleKey(e, card.id)}
-                          onHandleBlur={() => onHandleBlur(card.id)}
-                          onMoveTo={(to) => moveTo(card.id, to)}
-                          onEdit={() => onEdit(card, column)}
-                        />
-                      </li>
-                    )
-                  })}
-                </ul>
-
-                {cards.length === 0 && <p className="kb-empty">{t.emptyColumn}</p>}
-
-                <button type="button" className="kb-add" aria-label={t.addTo(t.columns[column])} onClick={() => onAdd(column)}>
-                  <span aria-hidden="true">+</span> {t.addCard}
-                </button>
-              </section>
-            )
-          })}
+          {COLUMNS.map((column) => (
+            <Column
+              key={column}
+              column={column}
+              cards={columns[column]}
+              members={board.members}
+              isTarget={active?.column === column}
+              onAdd={onAddCard}
+              onEdit={onEditCard}
+            />
+          ))}
         </div>
       </div>
 
-      {/* The floating copy follows the pointer; it sits outside the board so `position: fixed` is relative to the window. */}
-      {dragCard && (
-        <div className="kb-overlay" ref={overlayRef} style={{ width: drag.width }} aria-hidden="true">
-          <Card card={dragCard} column={null} preview />
-        </div>
-      )}
-    </>
+      {/* The copy that follows the pointer. It sits outside .kb-board: a container query there would
+          make position: fixed relative to the board instead of the window. */}
+      <DragOverlay className="kb-overlay" dropAnimation={reduceMotion ? null : undefined}>
+        {active && <Card card={active.card} members={board.members} done={active.column === 'done'} overlay />}
+      </DragOverlay>
+    </DndContext>
   )
 }
 

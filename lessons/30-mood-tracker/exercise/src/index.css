@@ -1,12 +1,18 @@
-/* A calm starting point: a readable font and some space around the page. */
+/* The page itself: a calm background and a readable font (the computer's own, nothing is downloaded). */
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
-  color: #1c2333;
-  background: #f7f8fa;
+  color: #16202e;
+  background: #eef3f4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  padding: 32px;
+  padding: 24px 16px 48px;
 }

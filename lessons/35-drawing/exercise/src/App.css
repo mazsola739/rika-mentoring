@@ -1,0 +1,494 @@
+/* The styles of the whole lesson are ready here, so the steps can focus on React and the canvas.
+   The class names are the ones the guide uses: app, toolbar, tools, tool, size, colors, swatch, actions,
+   action, button, board, hint, notice, side, panel, layers, layer, live. */
+
+/* ── The frame: a column in the middle of the page ─────────────────────── */
+.app {
+  display: grid;
+  gap: 16px;
+  max-width: 900px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+/* The blue band at the top */
+.app__header {
+  display: grid;
+  gap: 4px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: #026b94;
+  color: #fff;
+}
+
+.app__title {
+  margin: 0;
+  font-size: clamp(24px, 6vw, 32px);
+  line-height: 1.2;
+}
+
+.app__tagline {
+  margin: 0;
+  color: #d4eef8;
+}
+
+/* The dashed box of the exercise, before there is anything to draw on */
+.placeholder {
+  margin: 0;
+  padding: 20px 22px;
+  border: 1px dashed #b7c4cc;
+  border-radius: 16px;
+  color: #4d5b6b;
+}
+
+/* Hidden on the screen, but read out by screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A visible focus ring for everything you can reach with the Tab key */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #02739d;
+  outline-offset: 2px;
+}
+
+/* A small bold label above a control */
+.label {
+  display: block;
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── The toolbar: tools, size and colors, then the actions ─────────────── */
+.toolbar {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #d5dde3;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.tools,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actions {
+  padding-top: 12px;
+  border-top: 1px solid #d5dde3;
+}
+
+/* A tool button; aria-pressed="true" marks the tool that is on */
+.tool,
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #c9d3da;
+  border-radius: 11px;
+  background: #fff;
+  color: #16202e;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool:hover,
+.action:hover:not(:disabled) {
+  border-color: #566173;
+}
+
+.tool[aria-pressed='true'] {
+  border-color: #16202e;
+  background: #16202e;
+  color: #fff;
+}
+
+.action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The brush size: a slider with a dot that shows the size */
+.size {
+  display: block;
+  max-width: 360px;
+}
+
+.size__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.size input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #02739d;
+}
+
+.size__preview {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #d5dde3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.size__preview span {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+/* The colors: round swatches in a fieldset */
+.colors {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.colors__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+  cursor: pointer;
+}
+
+/* The chosen color gets a ring */
+.swatch[aria-pressed='true'],
+.swatch--custom.is-active {
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.2),
+    0 0 0 3px #fff,
+    0 0 0 5px #16202e;
+}
+
+/* The browser's own color input sits invisibly on top of a rainbow dot */
+.swatch--custom {
+  overflow: hidden;
+  background: conic-gradient(#f70677, #fd7701, #feb800, #01c5ac, #0197d8, #013e8e, #9a03b7, #f70677);
+}
+
+.swatch--custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch--custom:focus-within {
+  outline: 3px solid #02739d;
+  outline-offset: 3px;
+}
+
+/* Buttons (a link can look like a button too: <a className="button">) */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 18px;
+  border: 2px solid #02739d;
+  border-radius: 999px;
+  background: #fff;
+  color: #02739d;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #e4f4fb;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button--primary {
+  background: #02739d;
+  color: #fff;
+}
+
+.button--primary:hover {
+  border-color: #025a7b;
+  background: #025a7b;
+}
+
+/* In the actions row the save button goes to the right */
+.actions .button--primary {
+  margin-left: auto;
+}
+
+/* ── The drawing board: canvases stacked on white paper ─────────────────── */
+.board {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff; /* the paper: every canvas on top of it is transparent where nothing is drawn */
+  /* a frame drawn with a shadow, not a border, so the board and its canvases have exactly the same size */
+  box-shadow:
+    0 0 0 1px #c9d3da,
+    0 10px 30px rgb(22 32 46 / 0.08);
+  /* No scrolling or zooming while a finger draws on the board */
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Every canvas fills the board; the later ones lie on top of the earlier ones */
+.board canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.board canvas[hidden] {
+  display: none;
+}
+
+/* The active layer is hidden: drawing is not possible */
+.board--blocked {
+  cursor: not-allowed;
+}
+
+/* A line of help under the board */
+.hint {
+  margin: -6px 0 0;
+  color: #566173;
+  font-size: 14px;
+}
+
+/* A message that needs attention */
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff1df;
+  color: #6b3a00;
+  font-weight: 600;
+}
+
+/* ── The panels under the board: layers and drawing together ───────────── */
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #d5dde3;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+}
+
+.panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The list of layers: visible checkbox, name (choose it), up, down */
+.layers {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.layer__visible {
+  width: 22px;
+  height: 22px;
+  margin: 0 4px;
+  accent-color: #02739d;
+  cursor: pointer;
+}
+
+.layer__name {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid #d5dde3;
+  border-radius: 10px;
+  background: #fff;
+  color: #16202e;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.layer__name:hover {
+  border-color: #566173;
+}
+
+/* The layer you draw on */
+.layer__name[aria-pressed='true'] {
+  border-color: #16202e;
+  box-shadow: inset 0 0 0 1px #16202e;
+}
+
+.layer__name small {
+  color: #02739d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #d5dde3;
+  border-radius: 10px;
+  background: #fff;
+  color: #16202e;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+  border-color: #566173;
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Drawing together: a dot that pulses while other tabs are connected */
+.live__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8a96a6;
+}
+
+.live__dot.is-live {
+  background: #009fd5;
+  box-shadow: 0 0 0 0 #009fd5;
+  animation: live-pulse 1.8s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  to {
+    box-shadow: 0 0 0 8px rgb(0 159 213 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live__dot.is-live {
+    animation: none;
+  }
+}
+
+.live__status,
+.live__note {
+  margin: 0;
+}
+
+.live__drawing {
+  min-height: 1.4em;
+  margin: -6px 0 0;
+  color: #02739d;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.live__note {
+  color: #566173;
+  font-size: 14px;
+}
+
+.live__open {
+  justify-self: start;
+}
+
+/* ── Narrow screens ─────────────────────────────────────────────────────── */
+@container (max-width: 600px) {
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 420px) {
+  .toolbar {
+    padding: 12px;
+  }
+
+  .tool,
+  .action {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+
+  .actions .button--primary {
+    margin-left: 0;
+  }
+}

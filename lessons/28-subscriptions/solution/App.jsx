@@ -1,70 +1,74 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppFrame from '@shared/ui/AppFrame.jsx'
 import { useLang, useText } from '@shared/i18n.js'
 import { useLocalStorage } from './useLocalStorage.js'
-import { REMIND_DAYS, useReminders } from './useReminders.js'
+import { useToday } from './useToday.js'
+import { useRates } from './useRates.js'
+import { useReminders } from './useReminders.js'
 import { createSamples } from './sampleData.js'
-import { daysBetween, fromISODate, nextRenewal, todayISO } from './dates.js'
-import { convert, costPer, moneyFormatter } from './money.js'
-import { CATEGORIES } from './categories.js'
+import { daysBetween, fromISODate, nextRenewal } from './dates.js'
+import { costPer, moneyFormatter } from './money.js'
+import { convert } from './rates.js'
+import { monthlySpending } from './spending.js'
+import { suggestCancellations } from './cancelRules.js'
+import ReminderBanner from './ReminderBanner.jsx'
 import Totals from './Totals.jsx'
-import SubscriptionItem from './SubscriptionItem.jsx'
+import SubscriptionList from './SubscriptionList.jsx'
 import SubscriptionForm from './SubscriptionForm.jsx'
 import RemindersPanel from './RemindersPanel.jsx'
+import SpendingChart from './SpendingChart.jsx'
+import CancelSuggestions from './CancelSuggestions.jsx'
+import StatusMessage from './StatusMessage.jsx'
 import { TEXT } from './text.js'
 import './app.css'
-
-const SORTERS = {
-  renewal: (a, b) => a.days - b.days || a.name.localeCompare(b.name),
-  // Compare prices fairly: same period (monthly) and same currency (EUR).
-  price: (a, b) => convert(costPer('monthly', b), b.currency, 'EUR') - convert(costPer('monthly', a), a.currency, 'EUR'),
-  name: (a, b) => a.name.localeCompare(b.name),
-}
-
-// "Today" as a date string that updates itself after midnight while the page is open.
-const useToday = () => {
-  const [today, setToday] = useState(todayISO)
-  useEffect(() => {
-    const timer = setInterval(() => setToday(todayISO()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  return today
-}
 
 const SubscriptionTracker = () => {
   const t = useText(TEXT)
   const lang = useLang()
   const today = useToday()
-  const [subs, setSubs] = useLocalStorage('rika:subscriptions:items', createSamples)
+  const rates = useRates()
+
+  // Saved in this browser (localStorage).
+  const [subs, setSubs] = useLocalStorage('rika:subscriptions:list', createSamples)
   const [view, setView] = useLocalStorage('rika:subscriptions:view', 'monthly')
-  const [currency, setCurrency] = useLocalStorage('rika:subscriptions:currency', 'EUR')
-  const [sort, setSort] = useState('renewal')
-  const [filter, setFilter] = useState('all')
+  const [currency, setCurrency] = useLocalStorage('rika:subscriptions:currency', () => (lang === 'hu' ? 'HUF' : 'EUR'))
+  const [remindDays, setRemindDays] = useLocalStorage('rika:subscriptions:remind-days', 3)
+  const [kept, setKept] = useLocalStorage('rika:subscriptions:kept', [])
+  const [bannerHiddenOn, setBannerHiddenOn] = useLocalStorage('rika:subscriptions:banner-hidden', null)
+
+  // Only for this visit.
   const [editingId, setEditingId] = useState(null)
   const [message, setMessage] = useState(null) // { kind: 'added' | 'saved' | 'removed', sub }
 
-  const money = moneyFormatter(lang)
+  const money = useMemo(() => moneyFormatter(lang), [lang])
   const dateFormat = new Intl.DateTimeFormat(lang === 'hu' ? 'hu-HU' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
   const date = (iso) => dateFormat.format(fromISODate(iso))
 
-  // Derived data: next renewal and days left are computed, never stored.
+  // Any price in the currency the totals are shown in, with the current exchange rates.
+  const toDisplay = useCallback((amount, from) => convert(amount, from, currency, rates.table), [currency, rates.table])
+
+  // Derived data: the next renewal, the days left and the costs in one currency are computed, never stored.
   const enriched = useMemo(
     () =>
       subs.map((s) => {
         const next = nextRenewal(s.startDate, s.cycle, today)
-        return { ...s, next, days: daysBetween(today, next) }
+        return {
+          ...s,
+          next,
+          days: daysBetween(today, next),
+          monthly: toDisplay(costPer('monthly', s), s.currency),
+          yearly: toDisplay(costPer('yearly', s), s.currency),
+        }
       }),
-    [subs, today],
+    [subs, today, toDisplay],
   )
 
-  const visible = enriched.filter((s) => filter === 'all' || s.category === filter).sort(SORTERS[sort])
-  const editing = enriched.find((s) => s.id === editingId) ?? null
-
+  // Renewals within the reminder window, with the texts of their notifications.
   const upcoming = useMemo(
     () =>
       enriched
-        .filter((s) => s.days <= REMIND_DAYS)
-        .sort(SORTERS.renewal)
+        .filter((s) => s.days <= remindDays)
+        .sort((a, b) => a.days - b.days)
         .map((s) => {
           const badge = t.badge(s.days)
           return {
@@ -76,10 +80,12 @@ const SubscriptionTracker = () => {
             body: t.reminders.notifyBody(badge, money(s.amount, s.currency)),
           }
         }),
-    // `money` and `t` are derived from `lang`, so listing `lang` is enough.
-    [enriched, lang],
+    [enriched, remindDays, t, money],
   )
   const reminders = useReminders(upcoming)
+
+  const months = useMemo(() => monthlySpending(subs, today, toDisplay), [subs, today, toDisplay])
+  const suggestions = useMemo(() => suggestCancellations(enriched), [enriched])
 
   const save = (sub) => {
     const exists = subs.some((s) => s.id === sub.id)
@@ -89,18 +95,19 @@ const SubscriptionTracker = () => {
   }
 
   const remove = (sub) => {
+    // Keep the stored version (without the computed fields), so Undo can put it back as it was.
+    const original = subs.find((s) => s.id === sub.id)
     setSubs((list) => list.filter((s) => s.id !== sub.id))
     if (editingId === sub.id) setEditingId(null)
-    setMessage({ kind: 'removed', sub })
+    setMessage({ kind: 'removed', sub: original })
   }
 
   const undo = () => {
-    const { sub } = message
-    setSubs((list) => [...list, { id: sub.id, name: sub.name, amount: sub.amount, currency: sub.currency, cycle: sub.cycle, startDate: sub.startDate, category: sub.category }])
+    setSubs((list) => [...list, message.sub])
     setMessage(null)
   }
 
-  // Status messages fade out after a while; the cleanup cancels the timer if a new one comes.
+  // Status messages disappear after a while; the cleanup cancels the timer when a new one comes.
   useEffect(() => {
     if (!message) return
     const timer = setTimeout(() => setMessage(null), 8000)
@@ -115,70 +122,38 @@ const SubscriptionTracker = () => {
         ? t.form.saved(message.sub.name)
         : t.form.added(message.sub.name))
 
-  const presentCategories = CATEGORIES.filter((c) => subs.some((s) => s.category === c.key))
+  const editing = enriched.find((s) => s.id === editingId) ?? null
 
   return (
     <div className="sb">
-      <Totals subs={subs} view={view} onView={setView} currency={currency} onCurrency={setCurrency} money={money} t={t} />
+      {reminders.fallback && upcoming.length > 0 && bannerHiddenOn !== today && (
+        <ReminderBanner upcoming={upcoming} onHide={() => setBannerHiddenOn(today)} t={t} />
+      )}
 
-      <section className="sb-card sb-list" aria-labelledby="sb-list-title">
-        <div className="sb-list__head">
-          <h3 id="sb-list-title">{t.list.title}</h3>
-          <div className="sb-row">
-            <label className="sb-inline-field">
-              <span>{t.list.sort}</span>
-              <select className="input" value={sort} onChange={(e) => setSort(e.target.value)}>
-                {Object.keys(SORTERS).map((key) => (
-                  <option key={key} value={key}>
-                    {t.list.sorts[key]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="sb-inline-field">
-              <span>{t.list.filter}</span>
-              <select className="input" value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option value="all">{t.list.all}</option>
-                {presentCategories.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {t.categories[c.key]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
+      <Totals
+        subs={enriched}
+        view={view}
+        onView={setView}
+        currency={currency}
+        onCurrency={setCurrency}
+        toDisplay={toDisplay}
+        rates={rates}
+        money={money}
+        date={date}
+        lang={lang}
+        t={t}
+      />
 
-        <div className="sb-status" role="status">
-          {messageText && (
-            <>
-              <span>{messageText}</span>
-              {message.kind === 'removed' && (
-                <button type="button" className="sb-link" onClick={undo}>
-                  {t.list.undo}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-
-        {visible.length ? (
-          <ul className="sb-items">
-            {visible.map((sub) => (
-              <SubscriptionItem key={sub.id} sub={sub} view={view} money={money} date={date} onEdit={setEditingId} onRemove={remove} t={t} />
-            ))}
-          </ul>
-        ) : (
-          <div className="sb-empty">
-            <p>{subs.length ? t.list.emptyFilter : t.list.empty}</p>
-            {!subs.length && (
-              <button type="button" className="btn btn--ghost" onClick={() => setSubs(createSamples())}>
-                {t.reset}
-              </button>
-            )}
-          </div>
-        )}
-      </section>
+      <SubscriptionList
+        subs={enriched}
+        view={view}
+        money={money}
+        date={date}
+        onEdit={setEditingId}
+        onRemove={remove}
+        onReset={() => setSubs(createSamples(today))}
+        t={t}
+      />
 
       <div className="sb-columns">
         {/* key: switching between "add" and "edit X" remounts the form with fresh state. */}
@@ -190,10 +165,26 @@ const SubscriptionTracker = () => {
           onCancel={() => setEditingId(null)}
           t={t}
         />
-        <RemindersPanel upcoming={upcoming} reminders={reminders} t={t} />
+        <RemindersPanel upcoming={upcoming} reminders={reminders} remindDays={remindDays} onRemindDays={setRemindDays} t={t} />
       </div>
 
+      <SpendingChart months={months} currency={currency} money={money} lang={lang} t={t} />
+
+      <CancelSuggestions
+        suggestions={suggestions}
+        kept={kept}
+        onKeep={(id) => setKept((list) => [...list, id])}
+        onShowKept={() => setKept([])}
+        onCancelled={remove}
+        money={money}
+        currency={currency}
+        date={date}
+        t={t}
+      />
+
       <p className="sb-foot">{t.saved}</p>
+
+      <StatusMessage text={messageText} onUndo={message?.kind === 'removed' ? undo : null} undoLabel={t.list.undo} />
     </div>
   )
 }

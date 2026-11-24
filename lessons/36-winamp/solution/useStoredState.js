@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function read(key, fallback) {
+const read = (key, fallback) => {
   try {
     const raw = localStorage.getItem(key)
     return raw === null ? fallback : JSON.parse(raw)
@@ -9,7 +9,7 @@ function read(key, fallback) {
   }
 }
 
-// useState that is remembered in localStorage (volume, shuffle, repeat).
+// useState that is remembered in localStorage (volume, shuffle, repeat, skin).
 export const useStoredState = (key, initial) => {
   const [value, setValue] = useState(() => read(key, initial))
   useEffect(() => {

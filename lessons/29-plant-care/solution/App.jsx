@@ -1,15 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import AppFrame from '@shared/ui/AppFrame.jsx'
 import { useLang, useText } from '@shared/i18n.js'
-import { useNow, usePlants } from './usePlants.js'
+import { usePlants } from './usePlants.js'
+import { useNow } from './useNow.js'
+import { useCareGuide } from './useCareGuide.js'
+import { useWateringReminders } from './useWateringReminders.js'
+import { useServiceWorker } from './useServiceWorker.js'
+import { useInstallPrompt } from './useInstallPrompt.js'
+import { useOnlineStatus } from './useOnlineStatus.js'
 import { byThirst, waterStatus, watered } from './plantMath.js'
 import { createSamplePlants } from './samplePlants.js'
+import Summary from './Summary.jsx'
 import PlantCard from './PlantCard.jsx'
 import PlantForm from './PlantForm.jsx'
+import RemindersPanel from './RemindersPanel.jsx'
+import PwaPanel from './PwaPanel.jsx'
 import { TEXT, tx } from './text.js'
 import './app.css'
 
-function makeFormatters(lang) {
+const makeFormatters = (lang) => {
   const locale = lang === 'hu' ? 'hu-HU' : 'en-GB'
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   const dateTime = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -23,9 +32,27 @@ const PlantCare = () => {
   const t = useText(TEXT)
   const lang = useLang()
   const now = useNow()
+  const online = useOnlineStatus()
   const [plants, setPlants, saveFailed] = usePlants()
+  const guide = useCareGuide()
+  const offline = useServiceWorker()
+  const install = useInstallPrompt()
   const [watering, setWatering] = useState(null) // { ids, before } for the undo message
   const fmt = makeFormatters(lang)
+
+  // The text of a reminder, in the current language. useCallback keeps it the same function
+  // between renders, so the reminder effect does not run again for nothing.
+  const reminderMessage = useCallback(
+    (due) => {
+      if (due.length === 1) {
+        const plant = due[0]
+        return { title: t.notify.oneTitle(tx(plant.name, lang)), body: t.notify.oneBody(waterStatus(plant, new Date()).days) }
+      }
+      return { title: t.notify.manyTitle(due.length), body: due.map((plant) => tx(plant.name, lang)).join(', ') }
+    },
+    [t, lang],
+  )
+  const reminders = useWateringReminders(plants, now, reminderMessage)
 
   const thirsty = plants.filter((p) => waterStatus(p, now).state === 'thirsty')
 
@@ -62,24 +89,19 @@ const PlantCare = () => {
 
   return (
     <div className="pc">
-      <section className={`pc-summary${thirsty.length ? ' solid' : ''}`}>
-        <div>
-          <p className="pc-summary__title">{thirsty.length ? t.summary.thirsty(thirsty.length) : t.summary.happy}</p>
-          <p className="pc-summary__sub">{t.summary.total(plants.length)}</p>
-        </div>
-        <div className="pc-row">
-          {thirsty.length > 1 && (
-            <button type="button" className="btn pc-summary__btn" onClick={() => water(thirsty.map((p) => p.id))}>
-              <span aria-hidden="true">💧</span> {t.summary.waterAll}
-            </button>
-          )}
-          {plants.length > 1 && (
-            <button type="button" className="btn btn--ghost" onClick={sortByThirst}>
-              {t.summary.sort}
-            </button>
-          )}
-        </div>
-      </section>
+      {!online && (
+        <p className="pc-offline" role="status">
+          {t.offline}
+        </p>
+      )}
+
+      <Summary
+        total={plants.length}
+        thirsty={thirsty.length}
+        onWaterAll={() => water(thirsty.map((p) => p.id))}
+        onSort={sortByThirst}
+        t={t}
+      />
 
       {saveFailed && (
         <p className="pc-alert" role="alert">
@@ -106,6 +128,7 @@ const PlantCare = () => {
               plant={plant}
               now={now}
               fmt={fmt}
+              guide={guide}
               lang={lang}
               t={t}
               onWater={water}
@@ -123,7 +146,12 @@ const PlantCare = () => {
         </div>
       )}
 
-      <PlantForm lang={lang} t={t} onSave={add} />
+      <PlantForm guide={guide} lang={lang} t={t} onSave={add} />
+
+      <section className="pc-extras" aria-label={t.extras}>
+        <RemindersPanel reminders={reminders} t={t} />
+        <PwaPanel install={install} offline={offline} t={t} />
+      </section>
 
       <p className="pc-foot">{t.saved}</p>
     </div>

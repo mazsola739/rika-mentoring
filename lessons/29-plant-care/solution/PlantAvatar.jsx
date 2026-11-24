@@ -6,8 +6,7 @@ const COLORS = [PEACOCK.teal, PEACOCK.tealLight, PEACOCK.blue, PEACOCK.plum, PEA
 const LIGHT = new Set([PEACOCK.tealLight, PEACOCK.gold])
 
 // A plant keeps its color: samples store one, other plants get one from their id.
-// (Plants saved by an older version may still have a `pattern` key; it is not needed any more.)
-export function plantColor(plant) {
+export const plantColor = (plant) => {
   if (plant?.color) return plant.color
   let hash = 0
   for (const char of String(plant?.id ?? '')) hash = (hash * 31 + char.codePointAt(0)) >>> 0

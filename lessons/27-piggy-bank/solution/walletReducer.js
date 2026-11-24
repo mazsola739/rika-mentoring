@@ -1,64 +1,61 @@
-import { createSampleWallet } from './sampleData.js'
-import { lastMonths, monthKeyOf } from './money.js'
+import { bookDueRecurring } from './recurring.js'
+import { createSampleState } from './sampleData.js'
 
-export const STORAGE_KEY = 'rika:piggy-bank:wallet'
+// A fresh start: one empty wallet, nothing else.
+export const createEmptyState = () => ({
+  wallets: [{ id: 'main', name: { en: 'My wallet', hu: 'Pénztárcám' }, currency: 'EUR', goal: null }],
+  activeWalletId: 'main',
+  transactions: [],
+  recurring: [],
+  totalCurrency: 'EUR',
+})
 
-// Lazy initializer for useReducer: runs once, reads the saved wallet or builds the sample one.
-export function loadWallet() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (saved && Array.isArray(saved.transactions)) return { goal: null, ...saved }
-  } catch {
-    // broken JSON or blocked storage: start with the sample wallet
-  }
-  return createSampleWallet()
-}
+const updateWallet = (state, id, changes) => ({
+  ...state,
+  wallets: state.wallets.map((wallet) => (wallet.id === id ? { ...wallet, ...changes } : wallet)),
+})
 
 // The reducer is a pure function: same state + same action → same new state.
-// That is why ids and dates are created *before* dispatching, not in here.
-export function walletReducer(state, action) {
+// That is why ids, Date.now() and today's date are made *before* dispatching, never in here.
+// Components only say what happened (an action); this one place decides how the state changes.
+export const walletReducer = (state, action) => {
   switch (action.type) {
-    case 'added':
+    case 'transactionAdded':
       return { ...state, transactions: [...state.transactions, action.transaction] }
-    case 'removed':
-      return { ...state, transactions: state.transactions.filter((t) => t.id !== action.id) }
+    case 'transactionRemoved':
+      return { ...state, transactions: state.transactions.filter((x) => x.id !== action.id) }
     case 'goalSet':
-      return { ...state, goal: action.goal }
+      return updateWallet(state, action.walletId, { goal: action.goal })
     case 'goalCleared':
-      return { ...state, goal: null }
-    case 'cleared':
-      return { ...state, transactions: [] }
+      return updateWallet(state, action.walletId, { goal: null })
+    case 'walletAdded':
+      return { ...state, wallets: [...state.wallets, action.wallet], activeWalletId: action.wallet.id }
+    case 'walletSelected':
+      return { ...state, activeWalletId: action.id }
+    case 'walletRemoved': {
+      const wallets = state.wallets.filter((wallet) => wallet.id !== action.id)
+      if (wallets.length === 0) return state // the last wallet always stays
+      return {
+        ...state,
+        wallets,
+        activeWalletId: state.activeWalletId === action.id ? wallets[0].id : state.activeWalletId,
+        transactions: state.transactions.filter((x) => x.walletId !== action.id),
+        recurring: state.recurring.filter((rule) => rule.walletId !== action.id),
+      }
+    }
+    case 'recurringAdded':
+      // A new rule may already be due (its first day is today or earlier): book it right away.
+      return bookDueRecurring({ ...state, recurring: [...state.recurring, action.rule] }, action.today)
+    case 'recurringRemoved':
+      // Stopping a rule keeps the transactions it has already booked.
+      return { ...state, recurring: state.recurring.filter((rule) => rule.id !== action.id) }
+    case 'totalCurrencyChanged':
+      return { ...state, totalCurrency: action.currency }
     case 'sampleLoaded':
-      return createSampleWallet()
+      return bookDueRecurring(createSampleState(action.today), action.today)
+    case 'reset':
+      return createEmptyState()
     default:
       throw new Error(`Unknown action: ${action.type}`)
   }
 }
-
-// ── Derived data (selectors) ────────────────────────────────
-export const signedAmount = (t) => (t.type === 'deposit' ? t.amount : -t.amount)
-
-export const balanceOf = (transactions) => transactions.reduce((sum, t) => sum + signedAmount(t), 0)
-
-export const totalsOf = (transactions) =>
-  transactions.reduce(
-    (acc, t) => {
-      acc[t.type === 'deposit' ? 'income' : 'expense'] += t.amount
-      return acc
-    },
-    { income: 0, expense: 0 },
-  )
-
-// Income and expense per month for the last `count` months, oldest first.
-export function monthlySeries(transactions, count = 6, today = new Date()) {
-  const months = lastMonths(count, today)
-  const byMonth = Object.fromEntries(months.map((key) => [key, { key, income: 0, expense: 0 }]))
-  for (const t of transactions) {
-    const bucket = byMonth[monthKeyOf(t.date)]
-    if (bucket) bucket[t.type === 'deposit' ? 'income' : 'expense'] += t.amount
-  }
-  return months.map((key) => byMonth[key])
-}
-
-// Newest first; same day → the one added later comes first.
-export const byNewest = (a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? 0) - (a.createdAt ?? 0)

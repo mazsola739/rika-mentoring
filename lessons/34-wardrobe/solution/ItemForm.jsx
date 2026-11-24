@@ -2,44 +2,51 @@ import { useId, useState } from 'react'
 import { useText } from '@shared/i18n.js'
 import { TEXT } from './text.js'
 import { CATEGORIES, OCCASIONS, SEASONS, uid } from './data.js'
-import { downscaleImage } from './image.js'
 import ColorPicker from './ColorPicker.jsx'
+import PhotoField from './PhotoField.jsx'
+import BackgroundRemover from './BackgroundRemover.jsx'
 
-const EMPTY = { name: '', category: 'top', color: 'black', season: 'all', occasion: 'casual', photo: null }
+const EMPTY = {
+  name: '',
+  category: 'top',
+  color: 'black',
+  season: 'all',
+  occasion: 'casual',
+  photo: null, // the resized photo (JPEG data URL)
+  cutout: null, // the same photo without its background (WebP or PNG data URL), or null
+  tolerance: 20,
+}
 
 const ItemForm = ({ onAdd, onCancel, canCancel }) => {
   const t = useText(TEXT)
   const f = t.form
   const id = useId()
   const [draft, setDraft] = useState(EMPTY)
-  const [photoState, setPhotoState] = useState('idle') // 'idle' | 'processing' | 'notImage' | 'readFailed'
+  const [photoStatus, setPhotoStatus] = useState('idle')
+  const [removing, setRemoving] = useState(false) // is the background remover open?
 
   const set = (field) => (value) => setDraft((d) => ({ ...d, [field]: value }))
 
-  const pickPhoto = async (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = '' // so choosing the same file again still fires onChange
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setPhotoState('notImage')
-      return
-    }
-    setPhotoState('processing')
-    try {
-      const photo = await downscaleImage(file, 400)
-      setDraft((d) => ({ ...d, photo }))
-      setPhotoState('idle')
-    } catch {
-      setPhotoState('readFailed')
-    }
+  // A new photo (or none) also drops the old cut-out.
+  const changePhoto = (photo) => {
+    setDraft((d) => ({ ...d, photo, cutout: null }))
+    setRemoving(false)
+  }
+
+  const applyCutout = (cutout, tolerance) => {
+    setDraft((d) => ({ ...d, cutout, tolerance }))
+    setRemoving(false)
   }
 
   const submit = (event) => {
     event.preventDefault()
     const name = draft.name.trim()
-    if (!name || photoState === 'processing') return
-    onAdd({ ...draft, name, id: uid(), createdAt: Date.now() })
-    setDraft((d) => ({ ...EMPTY, category: d.category, season: d.season, occasion: d.occasion }))
+    if (!name || photoStatus === 'processing') return
+    const { photo, cutout, tolerance, ...fields } = draft
+    onAdd({ ...fields, name, photo: cutout ?? photo, cutout: Boolean(cutout), id: uid(), createdAt: Date.now() })
+    // Keep the choices that often repeat when adding several pieces in a row.
+    setDraft((d) => ({ ...EMPTY, category: d.category, season: d.season, occasion: d.occasion, tolerance }))
+    setRemoving(false)
   }
 
   return (
@@ -49,30 +56,15 @@ const ItemForm = ({ onAdd, onCancel, canCancel }) => {
       </h3>
 
       <div className="wr-form__grid">
-        <div className="wr-photo">
-          <span className="wr-label">{f.photo}</span>
-          <div className="wr-photo__preview">
-            {draft.photo ? <img src={draft.photo} alt="" /> : <span className="wr-photo__empty" aria-hidden="true" />}
-          </div>
-          <label className="btn btn--ghost wr-photo__pick">
-            {draft.photo ? f.changePhoto : f.choosePhoto}
-            <input type="file" accept="image/*" className="visually-hidden" onChange={pickPhoto} />
-          </label>
-          {draft.photo && (
-            <button type="button" className="wr-link" onClick={() => set('photo')(null)}>
-              {f.removePhoto}
-            </button>
-          )}
-          <p className={`wr-hint${photoState === 'notImage' || photoState === 'readFailed' ? ' is-error' : ''}`} aria-live="polite">
-            {photoState === 'processing'
-              ? f.processing
-              : photoState === 'notImage'
-                ? f.notImage
-                : photoState === 'readFailed'
-                  ? f.readFailed
-                  : f.photoHint}
-          </p>
-        </div>
+        <PhotoField
+          photo={draft.photo}
+          cutout={draft.cutout}
+          status={photoStatus}
+          setStatus={setPhotoStatus}
+          onPhoto={changePhoto}
+          onRemoveBackground={() => setRemoving(true)}
+          onRestoreBackground={() => set('cutout')(null)}
+        />
 
         <div className="wr-form__fields">
           <label className="field">
@@ -126,8 +118,17 @@ const ItemForm = ({ onAdd, onCancel, canCancel }) => {
         </div>
       </div>
 
+      {removing && draft.photo && (
+        <BackgroundRemover
+          src={draft.photo}
+          initialTolerance={draft.tolerance}
+          onApply={applyCutout}
+          onCancel={() => setRemoving(false)}
+        />
+      )}
+
       <div className="wr-actions">
-        <button type="submit" className="btn" disabled={!draft.name.trim() || photoState === 'processing'}>
+        <button type="submit" className="btn" disabled={!draft.name.trim() || photoStatus === 'processing'}>
           {f.submit}
         </button>
         {canCancel && (

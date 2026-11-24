@@ -29,6 +29,39 @@ const PATHS = {
       <circle cx="16.6" cy="16" r="2.4" />
     </>
   ),
+  city: (
+    <>
+      <path d="M3 20h18M5 20V9h5v11M10 20V4h6v16M16 20v-8h3v8" />
+      <path d="M12.5 7.5h1M12.5 10.5h1M7 12h1" />
+    </>
+  ),
+  forest: (
+    <>
+      <path d="M8 3l-4.5 9h3L3 18h10l-3.5-6h3z" />
+      <path d="M8 18v3M17 7l-3 6h2l-2.5 5h7L18 13h2z" />
+      <path d="M17 18v3" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  trash: (
+    <>
+      <path d="M4.5 7h15M9.5 7V4.5h5V7" />
+      <path d="M6.5 7l1 12.5h9l1-12.5" />
+    </>
+  ),
+  people: (
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3 19.5a6 6 0 0 1 12 0" />
+      <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.2a6 6 0 0 1 3.5 5.3" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M14 4.5h5.5V10M19.5 4.5L11 13" />
+      <path d="M17 14v5.5H4.5V7H10" />
+    </>
+  ),
 }
 
 const Icon = ({ name, size = 20 }) => {

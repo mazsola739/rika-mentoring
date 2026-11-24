@@ -1,9 +1,9 @@
 import { useText } from '@shared/i18n.js'
 import { TEXT } from './text.js'
-import { BPM, CHORDS } from './lofiLoop.js'
+import { BPM } from './sounds/generateSounds.js'
 import Icon from './Icon.jsx'
 
-const MusicCard = ({ playing, loading, error, chord, volume, onToggle, onVolume }) => {
+const MusicCard = ({ ready, playing, volume, status, onToggle, onVolume }) => {
   const t = useText(TEXT)
   const label = playing ? t.pauseMusic : t.playMusic
 
@@ -16,6 +16,7 @@ const MusicCard = ({ playing, loading, error, chord, volume, onToggle, onVolume 
           </h2>
           <p className="lr-music__meta">{t.loopMeta(BPM)}</p>
         </div>
+        {/* Equalizer bars: pure CSS, they only move while the music plays. */}
         <span className="lr-eq" aria-hidden="true">
           <span />
           <span />
@@ -26,6 +27,7 @@ const MusicCard = ({ playing, loading, error, chord, volume, onToggle, onVolume 
           type="button"
           className="lr-round lr-round--accent"
           onClick={onToggle}
+          disabled={!ready}
           aria-pressed={playing}
           aria-label={label}
           title={label}
@@ -33,14 +35,6 @@ const MusicCard = ({ playing, loading, error, chord, volume, onToggle, onVolume 
           <Icon name={playing ? 'pause' : 'play'} />
         </button>
       </div>
-
-      <ol className="lr-chords" aria-label={t.chords}>
-        {CHORDS.map((c, i) => (
-          <li key={c.name} className={i === chord ? 'is-current' : undefined} aria-current={i === chord ? 'true' : undefined}>
-            {c.name}
-          </li>
-        ))}
-      </ol>
 
       <label className="lr-slider">
         <span>{t.musicVolume}</span>
@@ -56,7 +50,7 @@ const MusicCard = ({ playing, loading, error, chord, volume, onToggle, onVolume 
       </label>
 
       <p className="lr-status" aria-live="polite">
-        {error ? t.musicError : loading ? t.preparing : ''}
+        {status}
       </p>
     </section>
   )

@@ -2,7 +2,25 @@ import { useState } from 'react'
 import { useText } from '@shared/i18n.js'
 import { TEXT } from './text.js'
 import { formatTime } from './formatTime.js'
+import { ACCEPT } from './audioFiles.js'
 
+const Badge = ({ track }) => {
+  const t = useText(TEXT)
+  if (track.broken) return <span className="wa-badge is-error">{t.broken}</span>
+  if (track.kind === 'demo') return <span className="wa-badge">{t.demo}</span>
+  if (track.kind === 'online') return <span className="wa-badge">{t.online}</span>
+  return null
+}
+
+const Notice = ({ notice }) => {
+  const t = useText(TEXT)
+  if (notice?.type === 'added') return t.added(notice.count, notice.skipped)
+  if (notice?.type === 'addedOnline') return t.addedOnline(notice.count, notice.source)
+  if (notice?.type === 'cannotPlay') return <span className="is-error">{t.cannotPlay(notice.title)}</span>
+  return null
+}
+
+// The playlist window: the tracks, the file picker (and drop zone), the total length.
 const Playlist = ({ player }) => {
   const t = useText(TEXT)
   const [dragging, setDragging] = useState(false)
@@ -20,7 +38,7 @@ const Playlist = ({ player }) => {
       className={`wa-window wa-list${dragging ? ' is-dragging' : ''}`}
       aria-labelledby="wa-list-title"
       onDragOver={(e) => {
-        e.preventDefault()
+        e.preventDefault() // without this the browser would open the dropped file itself
         setDragging(true)
       }}
       onDragLeave={(e) => {
@@ -35,7 +53,7 @@ const Playlist = ({ player }) => {
         <span className="wa-titlebar__lines" aria-hidden="true" />
       </div>
 
-      <div className="wa-list__body">
+      <div className="wa-screen wa-list__body">
         {demoState === 'loading' && <p className="wa-list__msg">{t.generating}</p>}
         {demoState === 'error' && (
           <p className="wa-list__msg is-error" role="alert">
@@ -60,8 +78,7 @@ const Playlist = ({ player }) => {
                     <span className="wa-track__num">{i + 1}.</span>
                     <span className="wa-track__title">
                       {track.title}
-                      {track.kind === 'demo' && <span className="wa-badge">{t.demo}</span>}
-                      {track.broken && <span className="wa-badge is-error">{t.broken}</span>}
+                      <Badge track={track} />
                     </span>
                     <span className="wa-track__time">
                       {isCurrent && playing && <span aria-hidden="true">▶ </span>}
@@ -89,12 +106,12 @@ const Playlist = ({ player }) => {
           + {t.addFiles}
           <input
             type="file"
-            accept="audio/*,.mp3,.wav,.ogg,.oga,.opus,.m4a,.aac,.flac"
+            accept={ACCEPT}
             multiple
             className="visually-hidden"
             onChange={(e) => {
               if (e.target.files.length) player.addFiles(e.target.files)
-              e.target.value = ''
+              e.target.value = '' // so the same file can be picked again
             }}
           />
         </label>
@@ -103,8 +120,7 @@ const Playlist = ({ player }) => {
       </div>
 
       <p className="wa-notice" aria-live="polite">
-        {notice?.type === 'added' && t.added(notice.count, notice.skipped)}
-        {notice?.type === 'cannotPlay' && <span className="is-error">{t.cannotPlay(notice.title)}</span>}
+        <Notice notice={notice} />
       </p>
     </section>
   )

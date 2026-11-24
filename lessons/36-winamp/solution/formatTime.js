@@ -1,5 +1,5 @@
-// 75.4 → "1:15"
-export function formatTime(seconds) {
+// 75.4 → "1:15", 3725 → "1:02:05"
+export const formatTime = (seconds) => {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
   const total = Math.floor(seconds)
   const h = Math.floor(total / 3600)

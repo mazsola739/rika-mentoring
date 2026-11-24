@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function read(key, fallback) {
+const read = (key, fallback) => {
   try {
     const raw = localStorage.getItem(key)
     return raw === null ? fallback : JSON.parse(raw)
@@ -11,7 +11,7 @@ function read(key, fallback) {
 
 // useState + localStorage. The third value tells if the last save failed (e.g. storage is full
 // because of too many photos), so the UI can warn instead of silently losing data.
-export const useStoredState = (key, initial) => {
+const useStoredState = (key, initial) => {
   const [value, setValue] = useState(() => read(key, initial))
   const [saveFailed, setSaveFailed] = useState(false)
 
@@ -26,3 +26,5 @@ export const useStoredState = (key, initial) => {
 
   return [value, setValue, saveFailed]
 }
+
+export default useStoredState

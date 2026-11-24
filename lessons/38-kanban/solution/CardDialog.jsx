@@ -1,32 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useLang, useText } from '@shared/i18n.js'
-import { COLUMNS, PRIORITIES, localize } from './boardReducer.js'
+import { COLUMNS, PRIORITIES, keepIfSame, localize } from './kanbanReducer.js'
+import useModalDialog from './useModalDialog.js'
+import { CloseIcon } from './icons.jsx'
 import { TEXT } from './text.js'
 
-// Add / edit form in a native modal <dialog> (focus trap and Esc come with the platform).
-const CardDialog = ({ card, column, onSave, onDelete, onClose }) => {
+// Add or edit a card. `card` is null when a new card is added to `column`.
+const CardDialog = ({ card, column, members, onSave, onDelete, onClose }) => {
   const lang = useLang()
   const t = useText(TEXT)
-  const f = t.form
-  const dialogRef = useRef(null)
-  const pressedBackdrop = useRef(false)
+  const f = t.cardForm
+  const { dialogProps, close } = useModalDialog(onClose)
   const [form, setForm] = useState(() => ({
     title: card ? localize(card.title, lang) : '',
     description: card ? localize(card.description, lang) : '',
     priority: card?.priority ?? 'medium',
     column,
+    due: card?.due ?? '',
+    assignee: card?.assignee ?? '',
   }))
   const [submitted, setSubmitted] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (dialog && !dialog.open) dialog.showModal()
-  }, [])
-
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))
   const titleMissing = !form.title.trim()
-  const close = () => dialogRef.current?.close()
 
   const submit = (e) => {
     e.preventDefault()
@@ -35,26 +32,27 @@ const CardDialog = ({ card, column, onSave, onDelete, onClose }) => {
       e.currentTarget.elements.title.focus()
       return
     }
-    onSave({ title: form.title.trim(), description: form.description.trim(), priority: form.priority, column: form.column })
-    close() // native close() also gives focus back to the button that opened the dialog
+    const title = form.title.trim()
+    const description = form.description.trim()
+    onSave({
+      // An unchanged sample text stays bilingual.
+      title: card ? keepIfSame(card.title, title, lang) : title,
+      description: card ? keepIfSame(card.description, description, lang) : description,
+      priority: form.priority,
+      column: form.column,
+      due: form.due,
+      assignee: form.assignee,
+    })
+    close() // the native close() also gives the focus back to the button that opened the dialog
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="kb-dialog"
-      aria-labelledby="kb-dialog-title"
-      onClose={onClose}
-      onPointerDown={(e) => (pressedBackdrop.current = e.target === e.currentTarget)}
-      onClick={(e) => {
-        if (pressedBackdrop.current && e.target === e.currentTarget) close()
-      }}
-    >
+    <dialog className="kb-dialog" aria-labelledby="kb-card-dialog-title" {...dialogProps}>
       <form className="kb-form" noValidate onSubmit={submit}>
         <div className="kb-form__head">
-          <h3 id="kb-dialog-title">{card ? f.editTitle : f.addTitle}</h3>
+          <h3 id="kb-card-dialog-title">{card ? f.editTitle : f.addTitle}</h3>
           <button type="button" className="kb-icon-btn" aria-label={f.close} onClick={close}>
-            <span aria-hidden="true">✕</span>
+            <CloseIcon />
           </button>
         </div>
 
@@ -65,11 +63,12 @@ const CardDialog = ({ card, column, onSave, onDelete, onClose }) => {
             name="title"
             value={form.title}
             onChange={set('title')}
+            autoComplete="off"
             aria-invalid={submitted && titleMissing ? true : undefined}
-            aria-describedby={submitted && titleMissing ? 'kb-title-error' : undefined}
+            aria-describedby={submitted && titleMissing ? 'kb-card-title-error' : undefined}
           />
           {submitted && titleMissing && (
-            <small id="kb-title-error" className="kb-error">
+            <small id="kb-card-title-error" className="kb-error">
               {f.required}
             </small>
           )}
@@ -82,19 +81,19 @@ const CardDialog = ({ card, column, onSave, onDelete, onClose }) => {
           <textarea className="input kb-textarea" name="description" rows="3" value={form.description} onChange={set('description')} />
         </label>
 
-        <div className="kb-form__row">
-          <fieldset className="kb-radios">
-            <legend>{t.priority}</legend>
-            <div className="kb-radios__options">
-              {PRIORITIES.map((p) => (
-                <label key={p} className="kb-radio">
-                  <input type="radio" name="priority" value={p} checked={form.priority === p} onChange={set('priority')} />
-                  <span>{t.priorities[p]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+        <fieldset className="kb-radios">
+          <legend>{t.priority}</legend>
+          <div className="kb-radios__options">
+            {PRIORITIES.map((p) => (
+              <label key={p} className="kb-radio">
+                <input type="radio" name="priority" value={p} checked={form.priority === p} onChange={set('priority')} />
+                <span>{t.priorities[p]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
+        <div className="kb-form__row">
           <label className="field">
             <span>{f.column}</span>
             <select className="input" name="column" value={form.column} onChange={set('column')}>
@@ -105,7 +104,37 @@ const CardDialog = ({ card, column, onSave, onDelete, onClose }) => {
               ))}
             </select>
           </label>
+
+          <label className="field">
+            <span>
+              {f.due} <small>({f.optional})</small>
+            </span>
+            <input className="input" type="date" name="due" value={form.due} onChange={set('due')} />
+          </label>
         </div>
+
+        <label className="field">
+          <span>{f.assignee}</span>
+          <select
+            className="input"
+            name="assignee"
+            value={form.assignee}
+            onChange={set('assignee')}
+            aria-describedby={members.length === 0 ? 'kb-no-team' : undefined}
+          >
+            <option value="">{f.nobody}</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+          </select>
+          {members.length === 0 && (
+            <small id="kb-no-team" className="kb-hint">
+              {f.noTeam}
+            </small>
+          )}
+        </label>
 
         {confirming ? (
           <div className="kb-confirm" role="alert">

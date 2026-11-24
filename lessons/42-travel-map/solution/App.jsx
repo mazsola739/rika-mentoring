@@ -1,61 +1,90 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import AppFrame, { useLesson } from '@shared/ui/AppFrame.jsx'
 import { useLang, useText } from '@shared/i18n.js'
-import { useLocalStorage } from './useLocalStorage.js'
-import { STATUSES, createId, isPlaceList, localeOf, localize, samplePlaces } from './places.js'
+import { STATUSES, localize } from './places.js'
+import { ISLANDS, MAP, isOnMap } from './world.js'
+import { travelStats } from './stats.js'
+import { flyTo, prefersReducedMotion, showIsland, showPlaces, toLatLng, toPoint } from './mapUnits.js'
+import { usePlaces } from './usePlaces.js'
+import { useSharedMap } from './useSharedMap.js'
 import MapView, { WORLD_IMAGE } from './MapView.jsx'
+import MapLegend from './MapLegend.jsx'
 import PlaceForm from './PlaceForm.jsx'
 import PlaceList from './PlaceList.jsx'
+import TravelStats from './TravelStats.jsx'
+import WorldStats from './WorldStats.jsx'
+import SharePanel from './SharePanel.jsx'
+import SharedBanner from './SharedBanner.jsx'
 import { TEXT } from './text.js'
 import './app.css'
 
 const matchesFilter = (place, filter) => filter === 'all' || place.status === filter
 
+// Keeps a point on the map (the centre of the view can be out in the margin around it).
+const clampToMap = ({ x, y }) => ({ x: Math.min(MAP.width, Math.max(0, x)), y: Math.min(MAP.height, Math.max(0, y)) })
+
 const TravelMap = () => {
   const lang = useLang()
   const t = useText(TEXT)
   const { palette } = useLesson()
-  const [places, setPlaces, saveFailed] = useLocalStorage('rika:travel-map:places:huebloom', samplePlaces, isPlaceList)
+  const { places, saveFailed, addPlace, updatePlace, removePlace, toggleStatus, addPlaces, resetPlaces } = usePlaces()
+  const [shared, closeShared] = useSharedMap()
+  const [map, setMap] = useState(null) // the Leaflet map, handed up by MapView
   const [filter, setFilter] = useState('all')
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(null) // the place whose popup is open
   const [draft, setDraft] = useState(null) // the place being added or edited: { id | null, x, y, name, status, note, photo }
+  const [shareOpen, setShareOpen] = useState(false)
   const [message, setMessage] = useState('')
-  const mapApi = useRef(null)
 
-  // Marker colors from the lesson palette. useMemo keeps the object stable, so markers are not redrawn for nothing.
-  const colors = useMemo(() => ({ been: palette.colors[2], want: palette.colors[4], draft: palette.colors[5] }), [palette])
+  // A map from a share link is shown instead of your own, and it can only be looked at.
+  const viewing = shared?.places ?? null
+  const readOnly = viewing !== null
+  const shown = viewing ?? places
 
-  const visible = places.filter((p) => matchesFilter(p, filter))
-  const draftId = draft?.id
+  // The two status colours from the lesson palette, for the pins (CSS) and the islands (GeoJSON styles).
+  const colors = useMemo(() => ({ been: palette.colors[1], want: palette.colors[4] }), [palette])
+  const stats = useMemo(() => travelStats(shown), [shown])
+  const visible = shown.filter((p) => matchesFilter(p, filter))
+  // The place being edited is shown by the draft pin instead of its own.
+  const mapPlaces = visible.filter((p) => p.id !== draft?.id)
+  // Only the coordinates matter to the draft pin, so typing in the form does not move it.
   const draftX = draft?.x
   const draftY = draft?.y
-  // Only the coordinates matter to the map, so typing in the form does not redraw the pin.
   const draftPoint = useMemo(() => (draftX === undefined ? null : { x: draftX, y: draftY }), [draftX, draftY])
-  // The map gets plain-string names, and the place being edited is shown by the draft pin instead.
-  const mapPlaces = useMemo(
-    () =>
-      places
-        .filter((p) => matchesFilter(p, filter) && p.id !== draftId)
-        .map((p) => ({ ...p, name: localize(p.name, lang) })),
-    [places, filter, draftId, lang],
-  )
 
-  const been = places.filter((p) => p.status === 'been').length
-  const percent = new Intl.NumberFormat(localeOf(lang), { style: 'percent', maximumFractionDigits: 0 })
-  const counts = { all: places.length, been, want: places.length - been }
+  // A message disappears after a few seconds; the timer is cleared if a new one comes first.
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => setMessage(''), 5000)
+    return () => clearTimeout(timer)
+  }, [message])
 
-  // `spot` is a point in map units ({ x, y }), from a map click or the map centre.
-  const startDraft = (spot) => {
-    const point = { x: Math.round(spot.x), y: Math.round(spot.y) }
-    // With a form open, a map click only moves its pin.
+  const bringMapIntoView = () =>
+    map?.getContainer().scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+
+  const mapCenter = () => clampToMap(toPoint(map.getCenter()))
+
+  // `point` is in map units ({ x, y }): from a map click, a dragged pin or the map centre.
+  const startDraft = (point) => {
     setDraft((d) => (d ? { ...d, ...point } : { id: null, ...point, name: '', status: 'want', note: '', photo: null }))
     setSelectedId(null)
   }
 
-  const addAtCenter = () => {
-    const center = mapApi.current?.center()
-    if (center) startDraft(center)
+  const handleMapClick = (point) => {
+    if (readOnly || !isOnMap(point)) return
+    // With a popup open, a click on the map only closes it (Leaflet closes it by itself).
+    if (selectedId) {
+      setSelectedId(null)
+      return
+    }
+    startDraft(point) // with the form open, this only moves its pin
   }
+
+  const newPlace = () => {
+    if (map) startDraft(mapCenter())
+  }
+
+  const moveDraft = (point) => setDraft((d) => d && { ...d, ...clampToMap(point) })
 
   const editPlace = (place) => {
     setDraft({
@@ -68,7 +97,7 @@ const TravelMap = () => {
       photo: place.photo ?? null,
     })
     setSelectedId(null)
-    mapApi.current?.focus(place)
+    map?.panTo(toLatLng(place), { animate: !prefersReducedMotion() })
   }
 
   const saveDraft = () => {
@@ -81,78 +110,77 @@ const TravelMap = () => {
       photo: draft.photo,
     }
     if (draft.id) {
-      setPlaces((list) => list.map((p) => (p.id === draft.id ? { ...p, ...data } : p)))
+      updatePlace(draft.id, data)
       setSelectedId(draft.id)
       setMessage(t.saved(data.name))
     } else {
-      const id = createId()
-      setPlaces((list) => [...list, { id, ...data }])
-      setSelectedId(id)
+      const place = addPlace(data)
+      setSelectedId(place.id)
       setMessage(t.added(data.name))
       if (!matchesFilter(data, filter)) setFilter('all')
     }
     setDraft(null)
-  }
-
-  const toggleStatus = (place) => {
-    setPlaces((list) => list.map((p) => (p.id === place.id ? { ...p, status: p.status === 'been' ? 'want' : 'been' } : p)))
+    bringMapIntoView() // the saved place opens its popup there
   }
 
   const deletePlace = (place) => {
     const name = localize(place.name, lang)
     if (!window.confirm(t.confirmDelete(name))) return
-    setPlaces((list) => list.filter((p) => p.id !== place.id))
+    removePlace(place.id)
     if (selectedId === place.id) setSelectedId(null)
     if (draft?.id === place.id) setDraft(null)
     setMessage(t.deleted(name))
   }
 
+  // From the list: the marker flies there and opens its popup (see PlaceMarker).
   const selectPlace = (place) => {
+    if (place.id === selectedId && map) flyTo(map, toLatLng(place)) // already open: just bring it back into view
     setSelectedId(place.id)
-    mapApi.current?.focus(place)
+    bringMapIntoView()
   }
 
   const changeFilter = (next) => {
     setFilter(next)
     setSelectedId(null)
-    mapApi.current?.fitTo(places.filter((p) => matchesFilter(p, next)))
+    if (map) showPlaces(map, shown.filter((p) => matchesFilter(p, next)))
+  }
+
+  const showIslandOnMap = (id) => {
+    const island = ISLANDS.features.find((f) => f.properties.id === id)
+    if (!map || !island) return
+    map.closePopup()
+    showIsland(map, island)
+    bringMapIntoView()
   }
 
   const reset = () => {
     if (!window.confirm(t.resetConfirm)) return
-    const sample = samplePlaces()
-    setPlaces(sample)
+    resetPlaces()
     setDraft(null)
     setSelectedId(null)
     setFilter('all')
-    mapApi.current?.fitTo(sample)
+    if (map) showPlaces(map, [])
   }
 
+  const leaveShared = () => {
+    closeShared()
+    setSelectedId(null)
+    setFilter('all')
+  }
+
+  const addSharedPlaces = () => {
+    const added = addPlaces(viewing, lang)
+    setMessage(added > 0 ? t.shared.addedMany(added) : t.shared.nothingNew)
+    leaveShared()
+  }
+
+  const counts = { all: stats.places, been: stats.been, want: stats.want }
+
   return (
-    <div className="tm">
-      <section className="tm-stats" aria-label={t.stats}>
-        <dl className="tm-tiles">
-          <div className="tm-tile">
-            <dt>{t.total}</dt>
-            <dd>{places.length}</dd>
-          </div>
-          {STATUSES.map((status) => (
-            <div key={status} className="tm-tile" style={{ '--pin': colors[status] }}>
-              <dt>
-                <span className="tm-dot" aria-hidden="true" />
-                {t.statuses[status]}
-              </dt>
-              <dd>{counts[status]}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="tm-progress">
-          <span>{t.visited(percent.format(places.length ? been / places.length : 0))}</span>
-          <span className="tm-progress__bar" aria-hidden="true">
-            <span style={{ width: `${places.length ? (been / places.length) * 100 : 0}%`, background: colors.been }} />
-          </span>
-        </div>
-      </section>
+    <div className="tm" style={{ '--tm-been': colors.been, '--tm-want': colors.want }}>
+      {shared && <SharedBanner shared={shared} been={stats.been} onAdd={addSharedPlaces} onClose={leaveShared} />}
+
+      <TravelStats stats={stats} />
 
       <div className="tm-toolbar">
         <div className="tm-chips" role="group" aria-label={t.filter}>
@@ -164,76 +192,115 @@ const TravelMap = () => {
           ))}
         </div>
         <div className="tm-toolbar__actions">
-          <button type="button" className="btn btn--ghost" onClick={addAtCenter}>
-            <span aria-hidden="true">+</span> {t.addCenter}
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={() => mapApi.current?.fitTo(visible)}>
+          {!readOnly && (
+            <button type="button" className="btn btn--ghost" onClick={newPlace} disabled={draft !== null}>
+              <span aria-hidden="true">+</span> {t.newPlace}
+            </button>
+          )}
+          <button type="button" className="btn btn--ghost" onClick={() => map && showPlaces(map, visible)}>
             {t.showAll}
           </button>
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              aria-expanded={shareOpen}
+              aria-controls="tm-share"
+              disabled={places.length === 0}
+              onClick={() => setShareOpen((open) => !open)}
+            >
+              {t.share}
+            </button>
+          )}
         </div>
       </div>
+
+      {shareOpen && !readOnly && places.length > 0 && <SharePanel id="tm-share" places={places} onClose={() => setShareOpen(false)} />}
 
       {saveFailed && (
         <p className="tm-warning" role="alert">
           {t.saveError}
         </p>
       )}
+      <p className="visually-hidden" role="status">
+        {message}
+      </p>
 
       <div className="tm-layout">
         <div className="tm-mapcol">
+          {/* A shared map is another map: the key gives it a fresh MapView that starts with its places in view. */}
           <MapView
-            ref={mapApi}
+            key={shared?.places ? `shared:${shared.code}` : 'mine'}
+            ref={setMap}
+            startWith={viewing}
             places={mapPlaces}
-            selectedId={selectedId}
-            draft={draftPoint}
+            islandStatuses={stats.statuses}
             colors={colors}
-            statusLabels={t.statuses}
+            selectedId={selectedId}
+            draft={readOnly ? null : draftPoint}
+            readOnly={readOnly}
             label={t.mapLabel}
-            onMapClick={startDraft}
-            onSelect={setSelectedId}
+            hintId="tm-map-hint"
+            draftTitle={t.pinTitle}
+            onMapClick={handleMapClick}
+            onDraftMove={moveDraft}
+            onOpen={setSelectedId}
+            onClose={(id) => setSelectedId((current) => (current === id ? null : current))}
+            onToggle={(place) => toggleStatus(place.id)}
+            onEdit={editPlace}
           />
-          <p className="tm-hint">{t.mapHint}</p>
+          <MapLegend />
+          <p id="tm-map-hint" className="tm-hint">
+            {readOnly ? t.sharedHint : t.mapHint}
+          </p>
           {!WORLD_IMAGE && <p className="tm-hint">{t.mapPending}</p>}
         </div>
 
-        <div className="tm-side">
-          {draft && (
+        {/* Under the map: the form, the list and the statistics (side by side on wide screens, see app.css). */}
+        <div className="tm-columns">
+          {draft && !readOnly && (
             <PlaceForm
               key={draft.id ?? 'new'}
               draft={draft}
               onChange={(patch) => setDraft((d) => d && { ...d, ...patch })}
+              onPinToCenter={() => map && moveDraft(mapCenter())}
               onSave={saveDraft}
               onCancel={() => setDraft(null)}
             />
           )}
           <section className="tm-places" aria-labelledby="tm-list-title">
-            <h3 id="tm-list-title" className="tm-side__title">
-              {t.list}
+            <h3 id="tm-list-title" className="tm-title">
+              {readOnly ? t.sharedList : t.list}
               <span className="tm-chip__count">{visible.length}</span>
             </h3>
             <PlaceList
               places={visible}
               selectedId={selectedId}
-              colors={colors}
-              emptyText={places.length === 0 ? t.empty : t.noMatches}
+              readOnly={readOnly}
+              emptyText={shown.length === 0 ? t.empty : t.noMatches}
               onSelect={selectPlace}
-              onToggle={toggleStatus}
+              onToggle={(place) => toggleStatus(place.id)}
               onEdit={editPlace}
               onDelete={deletePlace}
             />
           </section>
+          <WorldStats stats={stats} onShowIsland={showIslandOnMap} />
         </div>
       </div>
 
-      <div className="tm-footer">
-        <button type="button" className="tm-link" onClick={reset}>
-          {t.reset}
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="tm-footer">
+          <button type="button" className="tm-link" onClick={reset}>
+            {t.reset}
+          </button>
+        </div>
+      )}
 
-      <p className="visually-hidden" aria-live="polite">
-        {message}
-      </p>
+      {message && (
+        <p className="tm-toast" aria-hidden="true">
+          {message}
+        </p>
+      )}
     </div>
   )
 }

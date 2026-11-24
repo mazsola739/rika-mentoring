@@ -1,73 +1,75 @@
-import { useEffect, useReducer } from 'react'
+import { useState } from 'react'
 import AppFrame from '@shared/ui/AppFrame.jsx'
-import { useLang, useText } from '@shared/i18n.js'
-import { STORAGE_KEY, balanceOf, loadWallet, monthlySeries, totalsOf, walletReducer } from './walletReducer.js'
-import { makeFormatters, monthKeyOf, todayISO } from './money.js'
+import { useText } from '@shared/i18n.js'
+import useWallet from './useWallet.js'
+import { balanceOf, inWallet } from './totals.js'
+import { monthKeyOf, todayISO } from './dates.js'
+import WalletBar from './WalletBar.jsx'
+import BalanceCard from './BalanceCard.jsx'
 import TransactionForm from './TransactionForm.jsx'
 import GoalCard from './GoalCard.jsx'
 import MonthlyChart from './MonthlyChart.jsx'
+import CategoryChart from './CategoryChart.jsx'
 import TransactionList from './TransactionList.jsx'
+import RecurringList from './RecurringList.jsx'
+import WalletOverview from './WalletOverview.jsx'
 import { TEXT } from './text.js'
 import './app.css'
 
 const PiggyBank = () => {
   const t = useText(TEXT)
-  const lang = useLang()
-  const fmt = makeFormatters(lang)
-  // One reducer owns the whole wallet; components only describe *what happened* via dispatch.
-  const [wallet, dispatch] = useReducer(walletReducer, undefined, loadWallet)
+  // One reducer owns all the data; components only describe *what happened* with dispatch.
+  const [state, dispatch] = useWallet()
+  // The month shown in the category chart; a click on the bar chart changes it too.
+  const [reportMonth, setReportMonth] = useState(() => monthKeyOf(todayISO()))
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(wallet))
-    } catch {
-      // storage full or blocked: keep working in memory
-    }
-  }, [wallet])
-
-  const { transactions, goal } = wallet
+  // Everything below is derived from the state on each render.
+  const wallet = state.wallets.find((w) => w.id === state.activeWalletId) ?? state.wallets[0]
+  const transactions = inWallet(state.transactions, wallet.id)
+  const recurring = inWallet(state.recurring, wallet.id)
   const balance = balanceOf(transactions)
-  const thisMonthKey = monthKeyOf(todayISO())
-  const month = totalsOf(transactions.filter((x) => monthKeyOf(x.date) === thisMonthKey))
 
-  const clearAll = () => {
-    if (window.confirm(t.settings.confirmClear)) dispatch({ type: 'cleared' })
+  const loadSample = () => {
+    if (window.confirm(t.settings.confirmSample)) dispatch({ type: 'sampleLoaded', today: todayISO() })
+  }
+
+  const startOver = () => {
+    if (window.confirm(t.settings.confirmReset)) dispatch({ type: 'reset' })
   }
 
   return (
     <div className="pb">
-      <section className="pb-balance solid" aria-labelledby="pb-balance-label">
-        <div className="pb-balance__main">
-          <p id="pb-balance-label" className="pb-balance__label">
-            {t.balance}
-          </p>
-          <p className="pb-balance__value" aria-live="polite">
-            {fmt.money(balance)}
-          </p>
-          <p className="pb-balance__month">
-            <span>{t.thisMonth}:</span> <span>+{fmt.money(month.income)}</span> <span>−{fmt.money(month.expense)}</span>
-          </p>
-        </div>
-        <div className="pb-balance__art" aria-hidden="true" />
-      </section>
+      <WalletBar wallets={state.wallets} activeId={wallet.id} dispatch={dispatch} />
 
+      <BalanceCard wallet={wallet} balance={balance} transactions={transactions} />
+
+      {/* key={wallet.id}: a new wallet gets a fresh form, goal editor and list filters */}
       <div className="pb-columns">
-        <TransactionForm balance={balance} onAdd={(transaction) => dispatch({ type: 'added', transaction })} fmt={fmt} t={t} />
-        <GoalCard goal={goal} balance={balance} dispatch={dispatch} fmt={fmt} lang={lang} t={t} />
+        <TransactionForm key={`form-${wallet.id}`} wallet={wallet} balance={balance} dispatch={dispatch} />
+        <GoalCard key={`goal-${wallet.id}`} wallet={wallet} balance={balance} dispatch={dispatch} />
       </div>
 
-      <MonthlyChart series={monthlySeries(transactions)} fmt={fmt} t={t} />
+      <MonthlyChart transactions={transactions} currency={wallet.currency} selectedMonth={reportMonth} onSelectMonth={setReportMonth} />
+      <CategoryChart transactions={transactions} currency={wallet.currency} month={reportMonth} onMonthChange={setReportMonth} />
 
-      <TransactionList transactions={transactions} dispatch={dispatch} fmt={fmt} lang={lang} t={t} />
+      <TransactionList key={`list-${wallet.id}`} wallet={wallet} transactions={transactions} dispatch={dispatch} />
+      <RecurringList rules={recurring} currency={wallet.currency} dispatch={dispatch} />
+
+      <WalletOverview
+        wallets={state.wallets}
+        transactions={state.transactions}
+        totalCurrency={state.totalCurrency}
+        dispatch={dispatch}
+      />
 
       <footer className="pb-foot">
         <span>{t.saved}</span>
         <span className="pb-row">
-          <button type="button" className="pb-link" onClick={() => dispatch({ type: 'sampleLoaded' })}>
+          <button type="button" className="pb-link" onClick={loadSample}>
             {t.settings.sample}
           </button>
-          <button type="button" className="pb-link pb-link--danger" onClick={clearAll} disabled={!transactions.length}>
-            {t.settings.clear}
+          <button type="button" className="pb-link pb-link--danger" onClick={startOver}>
+            {t.settings.reset}
           </button>
         </span>
       </footer>
@@ -75,12 +77,10 @@ const PiggyBank = () => {
   )
 }
 
-const App = () => {
-  return (
-    <AppFrame slug="piggy-bank">
-      <PiggyBank />
-    </AppFrame>
-  )
-}
+const App = () => (
+  <AppFrame slug="piggy-bank">
+    <PiggyBank />
+  </AppFrame>
+)
 
 export default App

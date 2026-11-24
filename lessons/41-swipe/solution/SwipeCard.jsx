@@ -1,96 +1,76 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useLang, useText } from '@shared/i18n.js'
 import { TEXT, genreLabel } from './text.js'
-import ShowArt from './ShowArt.jsx'
 
-const SWIPE_DISTANCE = 110 // px: dragging farther than this decides
-const FLICK_SPEED = 0.6 // px/ms: a quick flick decides even over a short distance
+const SWIPE_DISTANCE = 110 // px: letting go farther than this decides
+const FLICK_SPEED = 600 // px/s: a quick flick decides even over a shorter distance
+const FLY_DISTANCE = 600 // px: far enough to leave the stage
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
-
-// One card of the stack. Only the top card listens to the pointer.
-// `leaving` ('like' | 'nope') makes the card fly out; the parent commits the decision afterwards.
-const SwipeCard = ({ show, depth, layer, leaving, locked, onSwipe }) => {
+// One card of the stack. Only the top card can be dragged.
+// `leaving` ('yes' | 'no') makes the card fly off the stage; onLeft runs when it is gone.
+const SwipeCard = ({ show, isTop, depth, layer, leaving, onSwipe, onLeft }) => {
   const lang = useLang()
   const t = useText(TEXT)
-  const [offset, setOffset] = useState(null) // { x, y } while the pointer is down
-  const [broken, setBroken] = useState(false)
-  const start = useRef(null)
-  const interactive = depth === 0 && !leaving && !locked
+  const reduceMotion = useReducedMotion()
+  const active = isTop && !leaving
 
-  const handlers = interactive
-    ? {
-        onPointerDown(e) {
-          if (e.button !== 0) return
-          // Pointer capture: the card keeps getting events even if the pointer leaves it.
-          e.currentTarget.setPointerCapture(e.pointerId)
-          start.current = { x: e.clientX, y: e.clientY, time: performance.now(), pointerId: e.pointerId }
-          setOffset({ x: 0, y: 0 })
-        },
-        onPointerMove(e) {
-          const s = start.current
-          if (!s || s.pointerId !== e.pointerId) return
-          setOffset({ x: e.clientX - s.x, y: (e.clientY - s.y) * 0.35 })
-        },
-        onPointerUp(e) {
-          const s = start.current
-          if (!s || s.pointerId !== e.pointerId) return
-          start.current = null
-          const dx = e.clientX - s.x
-          const speed = Math.abs(dx) / Math.max(1, performance.now() - s.time)
-          if (Math.abs(dx) > SWIPE_DISTANCE || (speed > FLICK_SPEED && Math.abs(dx) > 30)) {
-            // Keep the offset so the card flies on from where it is; spring back if the swipe was refused.
-            if (!onSwipe(dx > 0 ? 'like' : 'nope')) setOffset(null)
-          } else {
-            setOffset(null) // not far enough: spring back
-          }
-        },
-        onPointerCancel() {
-          start.current = null
-          setOffset(null)
-        },
-      }
-    : {}
+  // x follows the pointer while the card is dragged. A motion value changes without re-rendering React,
+  // and the values made from it with useTransform follow along: the tilt and the two stamps.
+  const x = useMotionValue(0)
+  const rotate = useTransform(x, [-200, 0, 200], [-18, 0, 18])
+  const yesOpacity = useTransform(x, [20, SWIPE_DISTANCE], [0, 1])
+  const noOpacity = useTransform(x, [-SWIPE_DISTANCE, -20], [1, 0])
 
-  // -1 … 1: how far the card is towards "nope" or "like". Drives rotation and the stamps.
-  const progress = leaving ? (leaving === 'like' ? 1 : -1) : offset ? clamp(offset.x / SWIPE_DISTANCE, -1, 1) : 0
+  const onLeftRef = useRef(onLeft)
+  useEffect(() => {
+    onLeftRef.current = onLeft
+  })
 
-  let transform
-  if (leaving) {
-    const dir = leaving === 'like' ? 1 : -1
-    transform = `translate(${dir * 150}%, ${offset?.y ?? 0}px) rotate(${dir * 24}deg)`
-  } else if (offset) {
-    transform = `translate(${offset.x}px, ${offset.y}px) rotate(${clamp(offset.x * 0.07, -20, 20)}deg)`
-  } else {
-    transform = `translateY(${depth * 14}px) scale(${1 - depth * 0.05})`
+  // A swipe, a button or a key set `leaving`: animate x off the stage, from wherever the card is now.
+  useEffect(() => {
+    if (!leaving) return
+    const controls = animate(x, leaving === 'yes' ? FLY_DISTANCE : -FLY_DISTANCE, {
+      duration: reduceMotion ? 0 : 0.3,
+      ease: 'easeIn',
+      onComplete: () => onLeftRef.current(),
+    })
+    return () => controls.stop()
+  }, [leaving, reduceMotion, x])
+
+  // Let go: far or fast enough decides, otherwise the card springs back to the middle.
+  const handleDragEnd = (event, info) => {
+    const far = Math.abs(info.offset.x) > SWIPE_DISTANCE
+    const flick = Math.abs(info.velocity.x) > FLICK_SPEED && Math.abs(info.offset.x) > 30
+    if (far || flick) {
+      onSwipe(info.offset.x > 0 ? 'yes' : 'no')
+    } else {
+      animate(x, 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 30 })
+    }
   }
 
-  const summary = show.summary?.[lang] || show.summary?.en || ''
-  const summaryLang = show.summary?.[lang] ? undefined : 'en'
-
   return (
-    <article
-      className={`sw-card${offset && !leaving ? ' is-dragging' : ''}${leaving ? ' is-leaving' : ''}${interactive ? ' is-top' : ''}`}
-      style={{ transform, zIndex: layer }}
-      aria-hidden={depth > 0 || leaving ? true : undefined}
-      inert={!interactive}
-      {...handlers}
+    <motion.article
+      className={`sw-card${active ? ' is-top' : ''}`}
+      style={{ x, rotate, zIndex: layer }}
+      // The cards below sit a little lower and smaller; they grow into place when the top card leaves.
+      initial={false}
+      animate={{ y: depth * 14, scale: 1 - depth * 0.05 }}
+      transition={{ duration: 0.25 }}
+      drag={active ? 'x' : false}
+      dragMomentum={false}
+      onDragEnd={handleDragEnd}
+      aria-hidden={active ? undefined : true}
+      inert={!active}
     >
-      <div className="sw-card__media">
-        {/* No poster (offline list) or a poster that failed to load: flat colour with initials. */}
-        {broken || !show.image ? (
-          <ShowArt name={show.name} className="sw-card__fallback" />
-        ) : (
-          <img src={show.image} alt={t.poster(show.name)} draggable={false} onError={() => setBroken(true)} />
-        )}
-      </div>
+      <img className="sw-card__poster" src={show.image} alt="" draggable={false} />
 
-      <span className="sw-stamp sw-stamp--like" style={{ opacity: Math.max(0, progress) }} aria-hidden="true">
-        {t.likeStamp}
-      </span>
-      <span className="sw-stamp sw-stamp--nope" style={{ opacity: Math.max(0, -progress) }} aria-hidden="true">
-        {t.nopeStamp}
-      </span>
+      <motion.span className="sw-stamp sw-stamp--yes" style={{ opacity: yesOpacity }} aria-hidden="true">
+        {t.yesStamp}
+      </motion.span>
+      <motion.span className="sw-stamp sw-stamp--no" style={{ opacity: noOpacity }} aria-hidden="true">
+        {t.noStamp}
+      </motion.span>
 
       <div className="sw-card__info">
         <h3 className="sw-card__name">{show.name}</h3>
@@ -102,20 +82,17 @@ const SwipeCard = ({ show, depth, layer, leaving, locked, onSwipe }) => {
             </span>
           )}
         </p>
-        {show.genres.length > 0 && (
-          <ul className="sw-genres">
-            {show.genres.slice(0, 3).map((genre) => (
-              <li key={genre}>{genreLabel(genre, lang)}</li>
-            ))}
-          </ul>
-        )}
-        {summary && (
-          <p className="sw-card__summary" lang={summaryLang}>
-            {summary}
-          </p>
-        )}
+        <ul className="sw-tags">
+          {show.genres.slice(0, 3).map((genre) => (
+            <li key={genre}>{genreLabel(genre, lang)}</li>
+          ))}
+        </ul>
+        {/* The API has English summaries only. */}
+        <p className="sw-card__summary" lang="en">
+          {show.summary}
+        </p>
       </div>
-    </article>
+    </motion.article>
   )
 }
 

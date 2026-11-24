@@ -1,16 +1,15 @@
 // Phone photos are several MB, but localStorage only holds about 5 MB in total.
 // So we draw the image onto a small canvas (max 400 px) and keep a compressed JPEG data URL.
 
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
+const loadImage = (src) =>
+  new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve(img)
     img.onerror = () => reject(new Error('decode'))
     img.src = src
   })
-}
 
-export async function resizeImage(file, maxSize = 400, quality = 0.82) {
+export const resizeImage = async (file, maxSize = 400, quality = 0.82) => {
   if (!file.type.startsWith('image/')) throw new Error('type')
 
   // An object URL points at the file without reading it into a string first.

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLang, useText } from '@shared/i18n.js'
-import { STATUSES, formatCoords } from './places.js'
+import { STATUSES } from './places.js'
+import { describeSpot } from './world.js'
 import { resizeImage } from './resizeImage.js'
 import { TEXT } from './text.js'
 
 // A controlled form: the draft lives in the parent, because clicks on the map move its pin too.
-const PlaceForm = ({ draft, onChange, onSave, onCancel }) => {
+const PlaceForm = ({ draft, onChange, onPinToCenter, onSave, onCancel }) => {
   const lang = useLang()
   const t = useText(TEXT)
   const f = t.form
@@ -13,6 +14,7 @@ const PlaceForm = ({ draft, onChange, onSave, onCancel }) => {
   const [submitted, setSubmitted] = useState(false)
   const [photoState, setPhotoState] = useState('idle') // 'idle' | 'busy' | 'error'
   const missing = !draft.name.trim()
+  const where = describeSpot(draft, lang)
 
   // Opening the form moves focus to the first field.
   useEffect(() => {
@@ -46,11 +48,14 @@ const PlaceForm = ({ draft, onChange, onSave, onCancel }) => {
     <form className="tm-form" noValidate onSubmit={submit} aria-labelledby="tm-form-title">
       <div className="tm-form__head">
         <h3 id="tm-form-title">{draft.id ? f.editTitle : f.newTitle}</h3>
-        <p className="tm-form__coords">
+        <p className="tm-form__where" aria-live="polite">
           <span className="tm-dot tm-dot--draft" aria-hidden="true" />
-          {formatCoords(draft.x, draft.y, lang)}
+          {t.square(where.square)} · {where.island ?? t.cloudSea}
         </p>
         <p className="tm-form__hint">{f.moveHint}</p>
+        <button type="button" className="tm-link tm-form__center" onClick={onPinToCenter}>
+          {f.pinToCenter}
+        </button>
       </div>
 
       <label className="field">
@@ -59,6 +64,7 @@ const PlaceForm = ({ draft, onChange, onSave, onCancel }) => {
           ref={nameRef}
           className="input"
           value={draft.name}
+          maxLength={80}
           placeholder={f.namePlaceholder}
           onChange={(e) => onChange({ name: e.target.value })}
           aria-invalid={submitted && missing ? true : undefined}
@@ -76,7 +82,13 @@ const PlaceForm = ({ draft, onChange, onSave, onCancel }) => {
         <div className="tm-radios__options">
           {STATUSES.map((status) => (
             <label key={status} className={`tm-radio tm-radio--${status}`}>
-              <input type="radio" name="tm-status" value={status} checked={draft.status === status} onChange={() => onChange({ status })} />
+              <input
+                type="radio"
+                name="tm-status"
+                value={status}
+                checked={draft.status === status}
+                onChange={() => onChange({ status })}
+              />
               <span>{t.statuses[status]}</span>
             </label>
           ))}
@@ -94,11 +106,11 @@ const PlaceForm = ({ draft, onChange, onSave, onCancel }) => {
         <span className="tm-photo__label">
           {f.photo} <small>({f.optional})</small>
         </span>
-        {draft.photo && <img className="tm-photo__preview" src={draft.photo} alt={f.photoAlt(draft.name.trim())} />}
+        {draft.photo && <img className="tm-photo__preview" src={draft.photo} alt={t.photoOf(draft.name.trim())} />}
         <div className="tm-photo__actions">
           <label className={`btn btn--ghost tm-file${photoState === 'busy' ? ' is-busy' : ''}`}>
             <input type="file" accept="image/*" className="visually-hidden" onChange={pickPhoto} disabled={photoState === 'busy'} />
-            {draft.photo ? f.changePhoto : f.addPhoto}
+            {photoState === 'busy' ? f.photoBusy : draft.photo ? f.changePhoto : f.addPhoto}
           </label>
           {draft.photo && (
             <button type="button" className="tm-link" onClick={() => onChange({ photo: null })}>

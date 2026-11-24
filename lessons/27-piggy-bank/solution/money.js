@@ -1,51 +1,58 @@
-// Money is stored in cents (integers): 0.1 + 0.2 !== 0.3 in JavaScript, but 10 + 20 === 30.
+import { decimalsOf } from './currencies.js'
+import { fromISODate } from './dates.js'
 
-export const CURRENCY = 'EUR'
+// Every amount is a whole number: the value × 100 (cents for euros, the same for every currency).
+// 0.1 + 0.2 !== 0.3 in JavaScript, but 10 + 20 === 30.
 
 export const localeOf = (lang) => (lang === 'hu' ? 'hu-HU' : 'en-GB')
 
-export function makeFormatters(lang) {
+// All number and date formatting for one language. useFormatters() calls this once per language.
+export const makeFormatters = (lang) => {
   const locale = localeOf(lang)
-  const money = new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY })
-  const whole = new Intl.NumberFormat(locale, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 })
+  // One Intl.NumberFormat per currency and number of decimals, made the first time it is needed.
+  // narrowSymbol: the short sign people write (€, £, $, Ft) instead of a code like "EUR".
+  const moneyFormats = {}
+  const moneyFormat = (currency, digits) =>
+    (moneyFormats[`${currency}-${digits}`] ??= new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }))
+  const money = (cents, currency) => moneyFormat(currency, decimalsOf(currency)).format(cents / 100)
+
   const day = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
   const monthShort = new Intl.DateTimeFormat(locale, { month: 'short' })
   const monthLong = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  const currencyNames = new Intl.DisplayNames(locale, { type: 'currency' })
+
   return {
-    money: (cents) => money.format(cents / 100),
-    whole: (cents) => whole.format(cents / 100),
-    signed: (cents, type) => `${type === 'deposit' ? '+' : '−'}${money.format(cents / 100)}`,
+    money,
+    // Without decimals, for chart axes: "€30", "12 000 Ft"
+    whole: (cents, currency) => moneyFormat(currency, 0).format(cents / 100),
+    signed: (cents, type, currency) => `${type === 'deposit' ? '+' : '−'}${money(cents, currency)}`,
+    number: (value) => number.format(value),
     day: (iso) => day.format(fromISODate(iso)),
     monthShort: (key) => monthShort.format(fromISODate(`${key}-01`)),
     monthLong: (key) => monthLong.format(fromISODate(`${key}-01`)),
     percent: (ratio) => percent.format(ratio),
+    currencyName: (code) => currencyNames.of(code),
   }
 }
 
-// "12", "12.5", "12,50" → 1250 cents. Anything else → NaN.
-export function parseAmount(text) {
+// "12", "12.5", "12,50" → 1250. With 0 decimals (forints) only whole numbers count. Anything else → NaN.
+export const parseAmount = (text, decimals = 2) => {
   const clean = text.trim().replace(/\s/g, '')
-  if (!/^\d+([.,]\d{1,2})?$/.test(clean)) return NaN
+  const pattern = decimals > 0 ? /^\d+([.,]\d{1,2})?$/ : /^\d+$/
+  if (!pattern.test(clean)) return NaN
   return Math.round(Number(clean.replace(',', '.')) * 100)
 }
 
-export const centsToInput = (cents) => (cents / 100).toFixed(2)
-
-// Dates are local calendar days as "YYYY-MM-DD" strings: easy to sort, compare and store.
-const pad = (n) => String(n).padStart(2, '0')
-export const toISODate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-export const fromISODate = (iso) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-export const todayISO = () => toISODate(new Date())
-export const monthKeyOf = (iso) => iso.slice(0, 7)
-
-// The last `count` month keys, oldest first, e.g. ["2026-06", …, "2026-11"].
-export function lastMonths(count, today = new Date()) {
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(today.getFullYear(), today.getMonth() - (count - 1 - i), 1)
-    return toISODate(d).slice(0, 7)
-  })
+// 1250 → "12.50" (or "12,50" in Hungarian), to put a saved amount back into an input.
+export const centsToInput = (cents, decimals, lang) => {
+  const text = (cents / 100).toFixed(decimals)
+  return lang === 'hu' ? text.replace('.', ',') : text
 }

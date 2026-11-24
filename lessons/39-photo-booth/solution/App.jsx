@@ -1,264 +1,233 @@
 import { useEffect, useRef, useState } from 'react'
 import AppFrame, { useLesson } from '@shared/ui/AppFrame.jsx'
 import { useLang, useText } from '@shared/i18n.js'
-import { TEXT } from './text.js'
-import { useCamera } from './useCamera.js'
-import { FILTER_KEYS, cssFilter } from './filters.js'
-import { canvasToBlob, composeSingle, composeStrip, grabFrame } from './compose.js'
+import useCamera from './useCamera.js'
+import useShutter from './useShutter.js'
+import useGallery, { MAX_PICTURES } from './useGallery.js'
+import useFaceTracking, { canDetectFaces } from './useFaceTracking.js'
+import { cssFilter } from './filters.js'
+import { canvasToBlob, capturePhoto } from './capture.js'
+import { frameBackground, frameSingle, frameStrip } from './frames.js'
+import { encodeGif, recordFrames } from './gif.js'
+import { DEFAULT_FACE, loadStickerImages, placeOnFace } from './stickers.js'
+import CameraOverlay from './CameraOverlay.jsx'
+import ShutterOverlay from './ShutterOverlay.jsx'
+import StickerLayer from './StickerLayer.jsx'
+import ChipRow from './ChipRow.jsx'
+import LookSettings from './LookSettings.jsx'
+import StickerPicker from './StickerPicker.jsx'
 import Gallery from './Gallery.jsx'
+import { TEXT } from './text.js'
 import './app.css'
 
-const SHOTS = { single: 1, strip: 4 }
+const MODES = ['photo', 'strip', 'gif']
+const SHOTS = { photo: 1, strip: 4, gif: 1 } // a GIF is one "shot": a burst of frames
+const TIMERS = [0, 3, 5] // seconds of countdown
+const GIF = { frames: 10, interval: 150, delay: 120, width: 320 } // ms between frames when recording / playing
 
-// A timer as a Promise that can be cancelled with an AbortController.
-function sleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    const id = setTimeout(resolve, ms)
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(id)
-        reject(new DOMException('Cancelled', 'AbortError'))
-      },
-      { once: true },
-    )
-  })
-}
-
-const uid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-
-const CameraOverlay = ({ camera, t }) => {
-  if (camera.status === 'live') return null
-  if (camera.status === 'requesting') {
-    return (
-      <div className="pb-overlay" role="status">
-        <span className="pb-spinner" aria-hidden="true" />
-        <h3>{t.requesting.title}</h3>
-        <p>{t.requesting.text}</p>
-      </div>
-    )
-  }
-  if (camera.status === 'error') {
-    return (
-      <div className="pb-overlay" role="alert">
-        <h3>{t.errorTitle}</h3>
-        <p>{t.errors[camera.error] ?? t.errors.unknown}</p>
-        {camera.error !== 'insecure' && camera.error !== 'unsupported' && (
-          <button type="button" className="btn" onClick={camera.start}>
-            {t.retry}
-          </button>
-        )}
-      </div>
-    )
-  }
-  return (
-    <div className="pb-overlay">
-      <svg className="pb-overlay__icon" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
-        <path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-        <circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      </svg>
-      <h3>{t.intro.title}</h3>
-      <p>{t.intro.text}</p>
-      <button type="button" className="btn" onClick={camera.start}>
-        {t.intro.button}
-      </button>
-    </div>
-  )
+// Turns the shots into the finished picture file (a JPEG or a GIF Blob).
+const makePicture = async (mode, shots, frame) => {
+  // The canvas can only write with fonts the page has already loaded.
+  await Promise.all([document.fonts?.load('700 40px "Plus Jakarta Sans"'), document.fonts?.load('500 20px Inter')])
+  if (mode === 'gif') return encodeGif(shots[0].map((photo) => frameSingle(photo, frame)), GIF.delay)
+  return canvasToBlob(mode === 'strip' ? frameStrip(shots, frame) : frameSingle(shots[0], frame))
 }
 
 const PhotoBooth = () => {
   const t = useText(TEXT)
   const lang = useLang()
   const { palette } = useLesson()
-  // The <video> element shows the camera stream; we also read frames from it for photos.
+  // The <video> shows the camera; photos are drawn from it onto a canvas.
   const videoRef = useRef(null)
   const camera = useCamera(videoRef)
+  const shutter = useShutter()
+  const gallery = useGallery()
 
-  const [mode, setMode] = useState('single')
-  const [filter, setFilter] = useState('none')
-  const [frameColor, setFrameColor] = useState(palette.solid)
-  const [busy, setBusy] = useState(false)
-  const [count, setCount] = useState(null) // 3, 2, 1 during the countdown
-  const [shot, setShot] = useState(0) // which shot of the strip is being taken
-  const [flash, setFlash] = useState(0) // increases on every shot to replay the flash animation
-  const [photos, setPhotos] = useState([]) // { id, url, kind, createdAt } – this session only
+  const [mode, setMode] = useState('photo')
+  const [timer, setTimer] = useState(3)
+  const [look, setLook] = useState({ filter: 'none', style: 'instant', color: palette.solid, caption: '', showDate: true })
+  const [stickers, setStickers] = useState([]) // [{ kind, x, y, size }]: where the user put them
+  const [activeKind, setActiveKind] = useState(null) // the sticker the size slider changes
+  const [followFace, setFollowFace] = useState(true)
+  const [recording, setRecording] = useState(false)
+  const [working, setWorking] = useState(false) // putting the picture together after the shots
+  const [message, setMessage] = useState(null) // { key, mode }
   const [selectedId, setSelectedId] = useState(null)
-  const [message, setMessage] = useState(null)
 
-  const abortRef = useRef(null)
-  const photosRef = useRef(photos)
+  const live = camera.status === 'live'
+  const busy = shutter.busy || working
+  const { cancel } = shutter
+
+  // Face tracking runs only when it can do something: camera on and at least one sticker.
+  const face = useFaceTracking(videoRef, followFace && live && stickers.length > 0)
+  const tracking = face.status === 'tracking'
+  const faceHint = !canDetectFaces ? 'unsupported' : !followFace ? 'off' : face.status === 'idle' ? 'waiting' : face.status
+  // On a face, every sticker sits in its place there; otherwise where the user dragged it.
+  const placed = tracking ? stickers.map((s) => placeOnFace(s.kind, face.face)) : stickers
+
+  // Shooting takes seconds, and the face moves meanwhile: a ref always holds the latest positions.
+  const placedRef = useRef(placed)
   useEffect(() => {
-    photosRef.current = photos
-  }, [photos])
+    placedRef.current = placed
+  })
 
-  // On unmount: cancel a running countdown and free every photo's object URL.
-  useEffect(
-    () => () => {
-      abortRef.current?.abort()
-      photosRef.current.forEach((p) => URL.revokeObjectURL(p.url))
-    },
-    [],
-  )
-
-  // Turning the camera off in the middle of a countdown cancels it.
+  // Turning the camera off cancels a running countdown.
   useEffect(() => {
-    if (camera.status !== 'live') abortRef.current?.abort()
-  }, [camera.status])
+    if (!live) cancel()
+  }, [live, cancel])
 
-  const shoot = async () => {
-    const controller = new AbortController()
-    abortRef.current = controller
-    const total = SHOTS[mode]
-    const shots = []
-    setBusy(true)
-    setMessage(null)
-    try {
-      for (let i = 0; i < total; i++) {
-        setShot(i + 1)
-        for (let n = 3; n > 0; n--) {
-          setCount(n)
-          await sleep(1000, controller.signal)
-        }
-        setCount(null)
-        const video = videoRef.current
-        if (!video?.videoWidth) throw new Error('no-frame')
-        shots.push(grabFrame(video, filter))
-        setFlash((f) => f + 1)
-        if (i < total - 1) await sleep(800, controller.signal)
-      }
-      const date = new Intl.DateTimeFormat(lang === 'hu' ? 'hu-HU' : 'en-GB', { dateStyle: 'long' }).format(new Date())
-      const text = { title: t.caption, date }
-      // Make sure the display font is loaded before the canvas writes the caption.
-      await document.fonts?.load('600 28px Fraunces').catch(() => {})
-      const canvas = total === 1 ? composeSingle(shots[0], frameColor, text) : composeStrip(shots, frameColor, text)
-      const blob = await canvasToBlob(canvas)
-      const photo = { id: uid(), url: URL.createObjectURL(blob), kind: mode, createdAt: Date.now() }
-      setPhotos((list) => [photo, ...list])
-      setSelectedId(photo.id)
-      setMessage('saved')
-    } catch (err) {
-      if (err.name !== 'AbortError') setMessage('exportFailed')
-    } finally {
-      setBusy(false)
-      setCount(null)
-      setShot(0)
+  const removeSticker = (kind) => setStickers((list) => list.filter((s) => s.kind !== kind))
+  const changeSticker = (kind, patch) => setStickers((list) => list.map((s) => (s.kind === kind ? { ...s, ...patch } : s)))
+  // A new sticker starts on the face (or where a face usually is); a second click takes it off.
+  const toggleSticker = (kind) => {
+    if (stickers.some((s) => s.kind === kind)) {
+      removeSticker(kind)
+    } else {
+      setStickers((list) => [...list, placeOnFace(kind, face.face ?? DEFAULT_FACE)])
+      setActiveKind(kind)
     }
   }
 
-  const removePhoto = (id) => {
-    const photo = photos.find((p) => p.id === id)
-    if (photo) URL.revokeObjectURL(photo.url)
-    setPhotos((list) => list.filter((p) => p.id !== id))
-    if (selectedId === id) setSelectedId(null)
+  // What goes around the picture: the frame's style and color, the caption and the date.
+  const currentFrame = () => ({
+    style: look.style,
+    color: look.color,
+    title: look.caption.trim() || t.defaultCaption,
+    dateText: look.showDate
+      ? new Intl.DateTimeFormat(lang === 'hu' ? 'hu-HU' : 'en-GB', { dateStyle: 'long' }).format(new Date())
+      : '',
+    colors: palette.colors,
+  })
+
+  // A GIF is one "shot": a quick burst of small frames.
+  const recordBurst = async (grab, signal) => {
+    setRecording(true)
+    try {
+      return await recordFrames(() => grab(GIF.width), { count: GIF.frames, interval: GIF.interval, signal })
+    } finally {
+      setRecording(false)
+    }
   }
 
-  const live = camera.status === 'live'
-  const total = SHOTS[mode]
+  const shoot = async () => {
+    const video = videoRef.current
+    const shotMode = mode
+    setMessage(null)
+    try {
+      const images = await loadStickerImages()
+      // One photo from the video, with the filter and the stickers where they are at that moment.
+      const grab = (maxWidth) => capturePhoto(video, { filter: look.filter, stickers: placedRef.current, images, maxWidth })
+      const snap = shotMode === 'gif' ? (signal) => recordBurst(grab, signal) : () => grab()
+      const shots = await shutter.run({ shots: SHOTS[shotMode], seconds: timer, snap })
+
+      setWorking(true)
+      setMessage({ key: 'working', mode: shotMode })
+      const blob = await makePicture(shotMode, shots, currentFrame())
+      const picture = await gallery.add(blob, shotMode)
+      setSelectedId(picture.id)
+      setMessage({ key: picture.stored || gallery.status === 'memory' ? 'saved' : 'notStored', mode: shotMode })
+    } catch (error) {
+      setMessage(error.name === 'AbortError' ? null : { key: 'failed' })
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const removePicture = async (id) => {
+    await gallery.remove(id)
+    setMessage({ key: 'removed' })
+  }
+
+  const messageText = !message
+    ? ''
+    : message.key === 'working' || message.key === 'saved'
+      ? t[message.key][message.mode]
+      : t[message.key]
+  const activeSticker = stickers.find((s) => s.kind === activeKind) ?? stickers.at(-1)
 
   return (
     <div className="pb">
-      {/* The stage shows the chosen frame color around the live preview. */}
-      <div className="pb-stage" style={{ '--frame': frameColor }}>
+      {/* The stage shows the frame's color around the live preview. */}
+      <div className={`pb-stage is-${look.style}`} style={{ '--frame': frameBackground(look) }}>
         <div className="pb-screen">
           <video
             ref={videoRef}
             className="pb-video"
-            style={{ filter: cssFilter(filter) }}
+            style={{ filter: cssFilter(look.filter) }}
             playsInline
             muted
             hidden={!live}
             aria-label={t.preview}
           />
-          <CameraOverlay camera={camera} t={t} />
-
-          {count !== null && (
-            <div className="pb-count" aria-hidden="true" key={`${shot}-${count}`}>
-              {count}
-            </div>
+          {live && (
+            <StickerLayer
+              stickers={placed}
+              draggable={!tracking && !busy}
+              onChange={changeSticker}
+              onRemove={removeSticker}
+              onActivate={setActiveKind}
+            />
           )}
-          {busy && total > 1 && <span className="pb-badge">{t.shotOf(shot, total)}</span>}
-          {flash > 0 && <span key={flash} className="pb-flash" aria-hidden="true" />}
-          <p className="visually-hidden" aria-live="assertive">
-            {count !== null ? t.countdown(count) : ''}
-          </p>
+          <CameraOverlay camera={camera} />
+          <ShutterOverlay shutter={shutter} total={SHOTS[mode]} recording={recording} />
         </div>
       </div>
 
-      <div className="pb-controls">
-        <fieldset className="pb-group" disabled={busy}>
-          <legend>{t.mode}</legend>
-          <div className="pb-chips">
-            {Object.keys(SHOTS).map((key) => (
-              <button key={key} type="button" className="chip" aria-pressed={mode === key} onClick={() => setMode(key)}>
-                {t.modes[key]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="pb-group" disabled={busy}>
-          <legend>{t.filter}</legend>
-          <div className="pb-chips">
-            {FILTER_KEYS.map((key) => (
-              <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-                {t.filters[key]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="pb-group" disabled={busy}>
-          <legend>{t.frame}</legend>
-          <div className="pb-swatches">
-            {palette.colors.map((color) => (
-              <button
-                key={color}
-                type="button"
-                className="pb-swatch"
-                style={{ background: color }}
-                aria-pressed={frameColor === color}
-                aria-label={t.frameColor(color)}
-                title={color}
-                onClick={() => setFrameColor(color)}
-              />
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="pb-actions">
-          {busy ? (
-            <button type="button" className="btn btn--ghost" onClick={() => abortRef.current?.abort()}>
-              {t.cancel}
-            </button>
-          ) : (
-            <button type="button" className="btn pb-shoot" onClick={shoot} disabled={!live}>
-              <span className="pb-shoot__dot" aria-hidden="true" />
-              {t.shoot[mode]}
-            </button>
-          )}
-          {live && !busy && (
-            <button type="button" className="btn btn--ghost" onClick={camera.stop}>
-              {t.turnOff}
-            </button>
-          )}
-        </div>
+      <div className="pb-actions">
+        {shutter.busy ? (
+          <button type="button" className="btn btn--ghost" onClick={cancel}>
+            {t.cancel}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn pb-shoot"
+            onClick={shoot}
+            disabled={!live || working || gallery.isFull || gallery.status === 'loading'}
+          >
+            <span className="pb-shoot__dot" aria-hidden="true" />
+            {t.shoot[mode]}
+          </button>
+        )}
+        {live && !busy && (
+          <button type="button" className="btn btn--ghost" onClick={camera.stop}>
+            {t.turnOff}
+          </button>
+        )}
       </div>
-
-      <p className={`pb-message${message === 'exportFailed' ? ' is-error' : ''}`} aria-live="polite">
-        {message ? (message === 'saved' ? t.saved : t.exportFailed) : ''}
+      <p className={`pb-message${message?.key === 'failed' || message?.key === 'notStored' ? ' is-error' : ''}`} aria-live="polite">
+        {messageText}
       </p>
+      {gallery.isFull && <p className="pb-message is-error">{t.galleryFull(MAX_PICTURES)}</p>}
 
-      <Gallery photos={photos} selectedId={selectedId} onSelect={setSelectedId} onRemove={removePhoto} />
+      <div className="pb-settings">
+        <fieldset className="pb-group pb-group--shot" disabled={busy}>
+          <legend>{t.groups.shot}</legend>
+          <ChipRow label={t.mode} options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} value={mode} onChange={setMode} />
+          <ChipRow label={t.timer} options={TIMERS.map((s) => ({ value: s, label: t.timers[s] }))} value={timer} onChange={setTimer} />
+        </fieldset>
+        <LookSettings look={look} onChange={(patch) => setLook((old) => ({ ...old, ...patch }))} disabled={busy} />
+        <StickerPicker
+          stickers={stickers}
+          onToggle={toggleSticker}
+          followFace={followFace}
+          onFollowFace={setFollowFace}
+          faceHint={faceHint}
+          active={activeSticker}
+          onResize={(kind, size) => changeSticker(kind, { size })}
+          disabled={busy}
+        />
+      </div>
+
+      <Gallery gallery={gallery} selectedId={selectedId} onSelect={setSelectedId} onRemove={removePicture} />
     </div>
   )
 }
 
-const App = () => {
-  return (
-    <AppFrame slug="photo-booth">
-      <PhotoBooth />
-    </AppFrame>
-  )
-}
+const App = () => (
+  <AppFrame slug="photo-booth">
+    <PhotoBooth />
+  </AppFrame>
+)
 
 export default App

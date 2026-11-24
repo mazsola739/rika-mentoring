@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150" viewBox="0 0 120 150">
+  <!-- A striped party hat, a sticker of the Photo Booth lesson (drawn for this site). -->
+  <defs>
+    <clipPath id="cone">
+      <path d="M60 26 L108 136 Q60 150 12 136 Z" />
+    </clipPath>
+  </defs>
+  <path d="M60 26 L108 136 Q60 150 12 136 Z" fill="#9a03b7" />
+  <g clip-path="url(#cone)" fill="none" stroke="#feb800" stroke-width="13">
+    <path d="M-10 78 L130 44" />
+    <path d="M-10 118 L130 84" />
+    <path d="M-10 158 L130 124" />
+  </g>
+  <g fill="#01c5ac">
+    <circle cx="52" cy="66" r="5" />
+    <circle cx="74" cy="100" r="5" />
+    <circle cx="40" cy="112" r="5" />
+  </g>
+  <path d="M14 136 Q60 149 106 136" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+  <circle cx="60" cy="18" r="15" fill="#f70677" />
+  <circle cx="55" cy="13" r="5" fill="#ffffff" fill-opacity="0.6" />
+</svg>

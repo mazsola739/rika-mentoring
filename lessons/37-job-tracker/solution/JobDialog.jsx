@@ -1,23 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLang, useText } from '@shared/i18n.js'
-import { STATUSES, localize, toISODate } from './jobs.js'
+import { toISODate } from './dates.js'
+import { STATUSES, localize } from './jobs.js'
 import { TEXT } from './text.js'
 
 const REQUIRED = ['company', 'role', 'applied']
 
-function emptyForm(status) {
-  return { company: '', role: '', applied: toISODate(new Date()), status, salary: '', interview: '', notes: '' }
-}
+const emptyForm = () => ({
+  company: '',
+  role: '',
+  applied: toISODate(new Date()),
+  status: 'applied',
+  salary: '',
+  interview: '',
+  resumeId: '',
+  notes: '',
+})
 
 // Add / edit form in a native <dialog>: showModal() gives focus trapping and Esc for free.
-const JobDialog = ({ job, defaultStatus = 'applied', onSave, onDelete, onClose }) => {
+// job: the application to edit, or null for a new one.
+const JobDialog = ({ job, resumes, onSave, onDelete, onClose }) => {
   const lang = useLang()
-  const t = useText(TEXT).form
-  const status = useText(TEXT).statuses
+  const text = useText(TEXT)
+  const t = text.form
   const dialogRef = useRef(null)
   const pressedBackdrop = useRef(false)
   const [form, setForm] = useState(() =>
-    job ? { ...emptyForm(job.status), ...job, notes: localize(job.notes, lang) } : emptyForm(defaultStatus),
+    job ? { ...emptyForm(), ...job, notes: localize(job.notes, lang) } : emptyForm(),
   )
   const [submitted, setSubmitted] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -58,6 +67,7 @@ const JobDialog = ({ job, defaultStatus = 'applied', onSave, onDelete, onClose }
       status: form.status,
       salary: form.salary.trim(),
       interview: form.interview,
+      resumeId: form.resumeId,
       notes: form.notes.trim(),
     })
     dialogRef.current?.close() // native close() also gives focus back to the button that opened the dialog
@@ -106,10 +116,16 @@ const JobDialog = ({ job, defaultStatus = 'applied', onSave, onDelete, onClose }
             <select className="input" {...field('status')}>
               {STATUSES.map((key) => (
                 <option key={key} value={key}>
-                  {status[key]}
+                  {text.statuses[key]}
                 </option>
               ))}
             </select>
+          </label>
+          <label className="field">
+            <span>
+              {t.interview} <small>({t.optional})</small>
+            </span>
+            <input className="input" type="datetime-local" {...field('interview')} />
           </label>
           <label className="field">
             <span>
@@ -117,11 +133,23 @@ const JobDialog = ({ job, defaultStatus = 'applied', onSave, onDelete, onClose }
             </span>
             <input className="input" placeholder={t.salaryHint} {...field('salary')} />
           </label>
-          <label className="field">
+          <label className="field jt-form__wide">
             <span>
-              {t.interview} <small>({t.optional})</small>
+              {t.resume} <small>({t.optional})</small>
             </span>
-            <input className="input" type="date" {...field('interview')} />
+            <select className="input" {...field('resumeId')} aria-describedby={resumes.length ? undefined : 'jt-no-resumes'}>
+              <option value="">{t.noResume}</option>
+              {resumes.map((resume) => (
+                <option key={resume.id} value={resume.id}>
+                  {localize(resume.label, lang)}
+                </option>
+              ))}
+            </select>
+            {resumes.length === 0 && (
+              <small id="jt-no-resumes" className="jt-form__hint">
+                {t.noResumesYet}
+              </small>
+            )}
           </label>
           <label className="field jt-form__wide">
             <span>

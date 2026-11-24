@@ -1,80 +1,49 @@
 import { useLang, useText } from '@shared/i18n.js'
-import { STATUSES, formatDate, interviewDays, localize, relativeDays } from './jobs.js'
+import { formatDate } from './dates.js'
+import { localize } from './jobs.js'
+import { EditIcon, GripIcon } from './icons.jsx'
+import InterviewBadge from './InterviewBadge.jsx'
 import { TEXT } from './text.js'
 
-export const EditIcon = () => {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-      <path
-        d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z M13.5 6.5l4 4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-// The keyboard (and touch) alternative to drag & drop: a plain <select>.
-export const StatusSelect = ({ job, onMove }) => {
-  const t = useText(TEXT)
-  return (
-    <label className="jt-status">
-      <span className="visually-hidden">{t.moveTo(job.company)}</span>
-      <select className="jt-select" value={job.status} onChange={(e) => onMove(job.id, e.target.value)}>
-        {STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {t.statuses[status]}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-export const InterviewBadge = ({ job }) => {
+// One application on the board. It only shows things: moving it is the Board's job.
+//   handleProps: what dnd-kit puts on the ⠿ handle (the keyboard starts a drag there)
+//   preview: the copy that follows the pointer while dragging (no buttons, hidden from screen readers)
+const JobCard = ({ job, now, resume, handleProps, onEdit, isDragging = false, preview = false }) => {
   const lang = useLang()
   const t = useText(TEXT)
-  const days = interviewDays(job)
-  if (days === null) return null
-
-  const tone = days < 0 ? ' is-past' : days <= 2 ? ' is-soon' : ''
-  return (
-    <p className={`jt-badge${tone}`}>
-      <span className="jt-badge__dot" aria-hidden="true" />
-      {t.interviewBadge(relativeDays(days, lang))}
-    </p>
-  )
-}
-
-const JobCard = ({ job, isDragging, onDragStart, onDragEnd, onMove, onEdit }) => {
-  const lang = useLang()
-  const t = useText(TEXT)
-  const headingId = `jt-card-${job.id}`
+  const headingId = preview ? undefined : `jt-card-${job.id}`
   const notes = localize(job.notes, lang)
 
   return (
     <article
-      className={`jt-card${isDragging ? ' is-dragging' : ''}`}
+      className={`jt-card${isDragging ? ' is-dragging' : ''}${preview ? ' is-preview' : ''}`}
       aria-labelledby={headingId}
-      draggable
-      onDragStart={(e) => {
-        // The id travels with the drag; the drop zone reads it back in onDrop.
-        e.dataTransfer.setData('text/plain', job.id)
-        e.dataTransfer.effectAllowed = 'move'
-        onDragStart(job.id)
-      }}
-      onDragEnd={onDragEnd}
+      aria-hidden={preview || undefined}
     >
       <div className="jt-card__head">
+        {preview ? (
+          <span className="jt-handle">
+            <GripIcon />
+          </span>
+        ) : (
+          <button type="button" className="jt-handle" aria-label={t.board.handle(job.company)} {...handleProps}>
+            <GripIcon />
+          </button>
+        )}
         <h4 id={headingId} className="jt-card__company">
           {job.company}
         </h4>
-        <button type="button" className="jt-icon-btn" aria-label={t.edit(job.company)} title={t.edit(job.company)} onClick={() => onEdit(job)}>
-          <EditIcon />
-        </button>
+        {!preview && (
+          <button
+            type="button"
+            className="jt-icon-btn"
+            aria-label={t.edit(job.company)}
+            title={t.edit(job.company)}
+            onClick={() => onEdit(job)}
+          >
+            <EditIcon />
+          </button>
+        )}
       </div>
       <p className="jt-card__role">{job.role}</p>
 
@@ -89,12 +58,16 @@ const JobCard = ({ job, isDragging, onDragStart, onDragEnd, onMove, onEdit }) =>
             <dd>{job.salary}</dd>
           </div>
         )}
+        {resume && (
+          <div>
+            <dt>{t.resumeOnCard}</dt>
+            <dd>{localize(resume.label, lang)}</dd>
+          </div>
+        )}
       </dl>
 
-      <InterviewBadge job={job} />
+      <InterviewBadge job={job} now={now} />
       {notes && <p className="jt-card__notes">{notes}</p>}
-
-      <StatusSelect job={job} onMove={onMove} />
     </article>
   )
 }

@@ -1,88 +1,23 @@
-import { audioBufferToWav } from './wav.js'
+import { hat, kick, noise, note, pluck, renderWav, snare, SAMPLE_RATE } from './synth.js'
 
-// Three short demo songs, synthesized with an OfflineAudioContext (it renders faster than
-// real time and needs no user gesture, because nothing is played yet), then saved as WAV.
+// The demo playlist. Real songs can be put in public/media/winamp/ and listed in its tracks.json
+// ({ "tracks": [{ "file": "song.mp3", "title": "Song" }] }); while that list is empty,
+// three short songs are composed right here in code.
 
-const RATE = 32000
-const hz = (midi) => 440 * 2 ** ((midi - 69) / 12)
+const MEDIA = new URL('../../../media/winamp/', document.baseURI)
 
-function note(ctx, out, { type = 'sine', midi, start, dur, gain = 0.1, attack = 0.01, release = 0.15, cutoff, detune = 0 }) {
-  const osc = ctx.createOscillator()
-  osc.type = type
-  osc.frequency.value = hz(midi)
-  osc.detune.value = detune
-  const amp = ctx.createGain()
-  amp.gain.setValueAtTime(0, start)
-  amp.gain.linearRampToValueAtTime(gain, start + attack)
-  amp.gain.setValueAtTime(gain, start + Math.max(attack, dur - release))
-  amp.gain.linearRampToValueAtTime(0, start + dur)
-  let node = osc
-  if (cutoff) {
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'lowpass'
-    filter.frequency.value = cutoff
-    node = osc.connect(filter)
-  }
-  node.connect(amp).connect(out)
-  osc.start(start)
-  osc.stop(start + dur + 0.05)
-}
-
-// A plucked tone: quick attack, exponential decay (e-piano, bells).
-function pluck(ctx, out, { type = 'sine', midi, start, decay = 0.8, gain = 0.1 }) {
-  const osc = ctx.createOscillator()
-  osc.type = type
-  osc.frequency.value = hz(midi)
-  const amp = ctx.createGain()
-  amp.gain.setValueAtTime(0, start)
-  amp.gain.linearRampToValueAtTime(gain, start + 0.008)
-  amp.gain.exponentialRampToValueAtTime(0.0005, start + decay)
-  osc.connect(amp).connect(out)
-  osc.start(start)
-  osc.stop(start + decay + 0.05)
-}
-
-function kick(ctx, out, start, level = 0.6) {
-  const osc = ctx.createOscillator()
-  osc.frequency.setValueAtTime(140, start)
-  osc.frequency.exponentialRampToValueAtTime(40, start + 0.12)
-  const amp = ctx.createGain()
-  amp.gain.setValueAtTime(level, start)
-  amp.gain.exponentialRampToValueAtTime(0.001, start + 0.35)
-  osc.connect(amp).connect(out)
-  osc.start(start)
-  osc.stop(start + 0.4)
-}
-
-function noise(ctx, out, buffer, start, { type = 'highpass', freq = 7000, level = 0.05, decay = 0.05 }) {
-  const src = ctx.createBufferSource()
-  src.buffer = buffer
-  const filter = ctx.createBiquadFilter()
-  filter.type = type
-  filter.frequency.value = freq
-  const amp = ctx.createGain()
-  amp.gain.setValueAtTime(level, start)
-  amp.gain.exponentialRampToValueAtTime(0.001, start + decay)
-  src.connect(filter).connect(amp).connect(out)
-  src.start(start, Math.random() * 0.5)
-  src.stop(start + decay + 0.02)
-}
-
-const snare = (ctx, out, buf, t, level = 0.3) => noise(ctx, out, buf, t, { type: 'bandpass', freq: 1800, level, decay: 0.18 })
-const hat = (ctx, out, buf, t, level = 0.05) => noise(ctx, out, buf, t, { level, decay: 0.05 })
-
-// ── The songs ──────────────────────────────────────────────
+// ── The three songs ─────────────────────────────────────────
 
 const neonHighway = {
   title: 'Neon Highway',
   bpm: 112,
+  bars: 8,
   chords: [
     { root: 45, notes: [57, 60, 64] }, // Am
     { root: 41, notes: [53, 57, 60] }, // F
     { root: 48, notes: [55, 60, 64] }, // C
     { root: 43, notes: [55, 59, 62] }, // G
   ],
-  bars: 8,
   play(ctx, out, buf, bar, t0, beat) {
     const chord = this.chords[bar % 4]
     // Octave-jumping saw bass on eighth notes
@@ -203,28 +138,39 @@ const midnightTape = {
   },
 }
 
-export const DEMO_SONGS = [neonHighway, pixelGarden, midnightTape]
+const DEMO_SONGS = [neonHighway, pixelGarden, midnightTape]
 
-async function renderSong(song) {
+const renderSong = async (song) => {
   const beat = 60 / song.bpm
   const seconds = song.bars * beat * 4 + 1.5 // + room for the last notes to ring out
-  const ctx = new OfflineAudioContext(1, Math.ceil(seconds * RATE), RATE)
-
-  const buf = ctx.createBuffer(1, RATE, RATE)
-  const data = buf.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-
-  const master = ctx.createGain()
-  master.gain.value = 0.8
-  master.connect(ctx.destination)
-
-  for (let bar = 0; bar < song.bars; bar++) song.play(ctx, master, buf, bar, 0.05 + bar * beat * 4, beat)
-
-  const rendered = await ctx.startRendering()
-  return { title: song.title, blob: audioBufferToWav(rendered), duration: rendered.duration, sampleRate: RATE, channels: 1 }
+  const { blob, duration } = await renderWav(seconds, ({ ctx, out, noiseBuffer }) => {
+    for (let bar = 0; bar < song.bars; bar++) song.play(ctx, out, noiseBuffer, bar, 0.05 + bar * beat * 4, beat)
+  })
+  return { title: song.title, blob, duration, format: `WAV · ${SAMPLE_RATE / 1000} kHz` }
 }
 
-export function renderDemoTracks() {
-  if (typeof OfflineAudioContext === 'undefined') return Promise.reject(new Error('no-offline-audio'))
+// The songs listed in public/media/winamp/tracks.json, or [] if there are none (or no list).
+const loadMediaTracks = async () => {
+  try {
+    const res = await fetch(new URL('tracks.json', MEDIA))
+    if (!res.ok) return []
+    const { tracks = [] } = await res.json()
+    return tracks
+      .filter((t) => t?.file)
+      .map((t) => ({
+        title: t.title || t.file.replace(/\.[^.]+$/, ''),
+        url: new URL(t.file, MEDIA).href,
+        format: (t.file.match(/\.([^.]+)$/)?.[1] ?? 'audio').toUpperCase(),
+      }))
+  } catch {
+    return []
+  }
+}
+
+// Resolves to the demo songs: { title, url } for real files, { title, blob, duration } for generated ones.
+export const loadDemoTracks = async () => {
+  const media = await loadMediaTracks()
+  if (media.length) return media
+  if (typeof OfflineAudioContext === 'undefined') throw new Error('no-offline-audio')
   return Promise.all(DEMO_SONGS.map(renderSong))
 }

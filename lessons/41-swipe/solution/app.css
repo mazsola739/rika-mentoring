@@ -1,26 +1,31 @@
+/* Swipe Picker. Every class starts with "sw-". Colors come from the site palette:
+   yes is the lesson's own color, no a darker peacock magenta (readable on white). */
 .sw {
-  --sw-like: #21855d;
-  --sw-nope: #013e48;
+  --sw-yes: var(--solid-text);
+  --sw-no: color-mix(in srgb, var(--magenta) 82%, var(--night));
   container-type: inline-size;
   display: grid;
   gap: 18px;
 }
 
-.sw-notice {
+.sw-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line));
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper));
 }
 
-.sw-notice p {
-  margin: 0;
-  font-size: 15px;
+.sw-genre {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+
+.sw-progress {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .sw-layout {
@@ -34,31 +39,12 @@
   min-width: 0;
 }
 
-.sw-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 10px 16px;
-}
-
-.sw-genre {
-  flex: 1 1 180px;
-  max-width: 240px;
-}
-
-.sw-progress {
-  margin: 0 0 10px;
-  color: var(--ink-soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 /* ── The stack ─────────────────────────────────────────── */
 .sw-stage {
   margin-inline: -8px;
-  padding: 18px 8px 36px;
-  overflow: hidden; /* a card flying out never makes the page scroll sideways */
+  padding: 4px 8px 30px;
+  /* A card flying off never makes the page scroll sideways; clip (not hidden) keeps the shadows below visible. */
+  overflow-x: clip;
 }
 
 .sw-deck {
@@ -73,63 +59,29 @@
   inset: 0;
   overflow: hidden;
   border-radius: 22px;
-  background: var(--sw-nope);
+  background: var(--night);
   box-shadow:
-    0 2px 6px rgb(1 30 36 / 0.12),
-    0 18px 40px rgb(1 30 36 / 0.18);
+    0 2px 6px rgb(7 11 26 / 0.12),
+    0 18px 40px rgb(7 11 26 / 0.2);
   transform-origin: 50% 90%;
-  transition:
-    transform 0.28s ease,
-    opacity 0.28s ease;
   user-select: none;
   -webkit-user-select: none;
 }
 
+/* motion sets touch-action: pan-y on a card dragged along x, so a vertical swipe still scrolls the page. */
 .sw-card.is-top {
   cursor: grab;
-  touch-action: pan-y; /* vertical swipes still scroll the page, horizontal ones move the card */
 }
 
-.sw-card.is-dragging {
+.sw-card.is-top:active {
   cursor: grabbing;
-  transition: none;
 }
 
-.sw-card.is-leaving {
-  opacity: 0;
-}
-
-.sw-card__media,
-.sw-card__media img,
-.sw-card__fallback {
+.sw-card__poster {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-/* Poster stand-in: a flat peacock colour with the show's initials (ShowArt.jsx). */
-.sw-art {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  container-type: size;
-}
-
-.sw-art__initials {
-  font: 800 72px/1 var(--font-display);
-  font-size: 30cqw;
-  letter-spacing: -0.02em;
-}
-
-/* On a card the info panel covers the lower part, so the initials sit higher. */
-.sw-card__fallback {
-  place-items: start center;
-  padding-top: 22%;
-}
-
-.sw-card__media img {
-  display: block;
   object-fit: cover;
   pointer-events: none;
 }
@@ -139,18 +91,18 @@
   inset: auto 0 0;
   display: grid;
   gap: 6px;
-  padding: 70px 18px 18px;
-  /* Nearly solid behind the text, so lettering on the poster itself does not show through */
-  background: linear-gradient(to top, rgb(1 22 26 / 0.97) 0%, rgb(1 22 26 / 0.93) 62%, rgb(1 22 26 / 0) 100%);
+  padding: 36px 18px 18px;
+  /* Solid behind the text, so the lettering of the poster never shows through. */
+  background: linear-gradient(to bottom, transparent, var(--night) 34px);
   color: #fff;
 }
 
 .sw-card__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.12;
 }
 
 .sw-card__meta {
@@ -160,10 +112,9 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.92;
 }
 
-.sw-genres {
+.sw-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -172,10 +123,10 @@
   list-style: none;
 }
 
-.sw-genres li {
+.sw-tags li {
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.16);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -184,67 +135,62 @@
   display: -webkit-box;
   margin: 2px 0 0;
   overflow: hidden;
+  color: var(--on-night);
   font-size: 13.5px;
   line-height: 1.45;
-  opacity: 0.9;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
 
 .sw-stamp {
   position: absolute;
-  top: 24px;
+  top: 22px;
   z-index: 2;
   padding: 6px 14px;
   border: 4px solid currentColor;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.92);
+  background: rgb(255 255 255 / 0.94);
   font: 800 24px/1 var(--font-body);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   pointer-events: none;
 }
 
-.sw-stamp--like {
+.sw-stamp--yes {
   left: 18px;
-  color: var(--sw-like);
+  color: var(--sw-yes);
   transform: rotate(-14deg);
 }
 
-.sw-stamp--nope {
+.sw-stamp--no {
   right: 18px;
-  color: var(--sw-nope);
+  color: var(--sw-no);
   transform: rotate(14deg);
 }
 
-/* Loading and empty states use the same footprint as a card. */
-.sw-card--skeleton,
-.sw-card--empty {
+/* Loading, error and the end of the deck use the footprint of a card. */
+.sw-message {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 12px;
   padding: 24px;
+  border: 2px dashed var(--line);
+  border-radius: 22px;
   background: var(--paper-2);
-  box-shadow: none;
-  color: var(--ink-soft);
+  color: var(--ink);
   text-align: center;
 }
 
-.sw-card--skeleton p,
-.sw-card--empty p {
+.sw-message p {
   margin: 0;
 }
 
-.sw-card--empty {
-  border: 2px dashed var(--line);
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.sw-empty__title {
+.sw-message__title {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
 }
 
@@ -276,8 +222,8 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 10px 20px;
-  border: 1px solid var(--line);
+  padding: 10px 22px;
+  border: 2px solid var(--line);
   border-radius: 999px;
   background: var(--paper);
   color: var(--ink);
@@ -289,7 +235,7 @@
 }
 
 .sw-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .sw-btn:disabled {
@@ -302,18 +248,19 @@
   line-height: 1;
 }
 
-.sw-btn--nope {
-  border-color: var(--sw-nope);
-  color: var(--sw-nope);
+.sw-btn--no {
+  border-color: var(--sw-no);
+  color: var(--sw-no);
 }
 
-.sw-btn--nope:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sw-nope) 8%, var(--paper));
+.sw-btn--no:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sw-no) 8%, var(--paper));
 }
 
 .sw-btn--undo {
   min-height: 44px;
   padding-inline: 16px;
+  border-width: 1px;
   color: var(--ink-soft);
   font-size: 14px;
 }
@@ -322,14 +269,15 @@
   background: var(--paper-2);
 }
 
-.sw-btn--like {
+.sw-btn--yes {
   border-color: var(--solid);
   background: var(--solid);
   color: var(--solid-ink);
 }
 
-.sw-btn--like:hover:not(:disabled) {
-  background: var(--solid-light);
+.sw-btn--yes:hover:not(:disabled) {
+  border-color: var(--solid-dark);
+  background: var(--solid-dark);
 }
 
 .sw-hint {
@@ -339,8 +287,49 @@
   text-align: center;
 }
 
-/* ── Liked list ────────────────────────────────────────── */
-.sw-liked {
+/* ── It's a match ──────────────────────────────────────── */
+.sw-match {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--solid);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--solid) 10%, var(--paper));
+}
+
+.sw-match img {
+  width: 52px;
+  height: 73px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sw-match__text strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--solid-text);
+}
+
+.sw-match__text p {
+  margin: 2px 0 0;
+}
+
+.sw-match .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* ── Side panels: the room and the liked shows ─────────── */
+.sw-side {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sw-panel {
   display: grid;
   align-content: start;
   gap: 12px;
@@ -350,20 +339,19 @@
   background: var(--paper-2);
 }
 
-.sw-liked__head {
+.sw-panel__head {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.sw-liked__head h3 {
+.sw-panel__head h3 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 19px;
 }
 
 .sw-count {
-  margin-left: auto;
   min-width: 28px;
   padding: 2px 9px;
   border-radius: 999px;
@@ -374,17 +362,91 @@
   text-align: center;
 }
 
-.sw-liked__list {
+.sw-panel__head .sw-count,
+.sw-room__code {
+  margin-left: auto;
+}
+
+.sw-room__code {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font: 700 14px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.12em;
+}
+
+.sw-join {
+  display: grid;
+  gap: 12px;
+}
+
+.sw-join .btn,
+.sw-room .btn {
+  justify-self: start;
+}
+
+.sw-code-input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.12em;
+}
+
+.sw-error {
+  margin: 0;
+  color: var(--sw-no);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sw-room__you,
+.sw-room__status {
+  margin: 0;
+  font-size: 14.5px;
+}
+
+.sw-room__you {
+  font-weight: 700;
+}
+
+.sw-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  vertical-align: 0.05em;
+}
+
+.sw-dot.is-on {
+  background: var(--teal);
+}
+
+.sw-matches {
   display: grid;
   gap: 8px;
-  max-height: 460px;
+}
+
+.sw-matches h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.sw-list {
+  display: grid;
+  gap: 8px;
+  max-height: 420px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
-.sw-liked__item {
+.sw-list__item {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
@@ -394,7 +456,7 @@
   background: var(--paper);
 }
 
-.sw-liked__item img {
+.sw-list__item img {
   width: 40px;
   height: 56px;
   border-radius: 8px;
@@ -402,24 +464,16 @@
   background: var(--line);
 }
 
-.sw-liked__item div {
+.sw-list__item--match {
+  box-shadow: inset 0 0 0 2px var(--solid);
+}
+
+.sw-list__text {
   display: grid;
   min-width: 0;
 }
 
-.sw-liked__item .sw-liked__art {
-  width: 40px;
-  height: 56px;
-  border-radius: 8px;
-}
-
-.sw-liked__item .sw-art__initials {
-  overflow: visible;
-  color: inherit;
-  font-size: 15px;
-}
-
-.sw-liked__item strong {
+.sw-list__text strong {
   overflow: hidden;
   font-size: 14.5px;
   line-height: 1.3;
@@ -427,12 +481,18 @@
   white-space: nowrap;
 }
 
-.sw-liked__item span {
+.sw-list__text span {
   overflow: hidden;
   color: var(--ink-soft);
   font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sw-heart {
+  padding-right: 8px;
+  color: var(--sw-yes);
+  font-size: 18px;
 }
 
 .sw-remove {
@@ -452,10 +512,15 @@
   color: var(--ink);
 }
 
-.sw-muted {
+.sw-muted,
+.sw-note {
   margin: 0;
   color: var(--ink-soft);
   font-size: 14px;
+}
+
+.sw-note {
+  font-size: 13px;
 }
 
 .sw-link {
@@ -476,19 +541,51 @@
   font-size: 13px;
 }
 
+/* Narrow: No and Yes side by side, Undo below them. */
+@container (max-width: 459px) {
+  .sw-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sw-btn--no {
+    justify-self: end;
+  }
+
+  .sw-btn--yes {
+    justify-self: start;
+  }
+
+  .sw-btn--undo {
+    order: 3;
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+@container (min-width: 520px) {
+  .sw-match {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+  }
+
+  .sw-match .btn {
+    grid-column: auto;
+  }
+}
+
 @container (min-width: 640px) {
   .sw-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 250px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
     align-items: start;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sw-card {
-    transition: opacity 0.01ms;
+  .sw-spinner {
+    animation-duration: 2.4s;
   }
 
-  .sw-spinner {
-    animation-duration: 2.4s !important;
+  .sw-btn {
+    transition: none;
   }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // useState that survives a page reload. The initial value can be a function (lazy init).
-export const useLocalStorage = (key, initialValue) => {
+const useLocalStorage = (key, initialValue) => {
   const [value, setValue] = useState(() => {
     try {
       const raw = localStorage.getItem(key)
@@ -22,3 +22,5 @@ export const useLocalStorage = (key, initialValue) => {
 
   return [value, setValue]
 }
+
+export default useLocalStorage

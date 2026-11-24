@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useLang, useText } from '@shared/i18n.js'
 import { TEXT } from './text.js'
 import { colorByKey, itemName } from './data.js'
+import { dateOfKey } from './wearLog.js'
 import ItemImage from './ItemImage.jsx'
 
-const ItemCard = ({ item, onRemove }) => {
+// worn: { count, last } from the wear log, or undefined when the piece was never worn.
+const ItemCard = ({ item, worn, onRemove }) => {
   const t = useText(TEXT)
   const lang = useLang()
   const [confirming, setConfirming] = useState(false)
@@ -22,6 +24,9 @@ const ItemCard = ({ item, onRemove }) => {
         <p className="wr-card__meta">
           <span className="wr-dot" style={{ background: color.hex }} aria-hidden="true" />
           {color[lang]} · {t.seasons[item.season]} · {t.occasions[item.occasion]}
+        </p>
+        <p className="wr-card__worn">
+          {worn ? t.worn(worn.count, new Intl.DateTimeFormat(t.locale, { month: 'short', day: 'numeric' }).format(dateOfKey(worn.last))) : t.neverWorn}
         </p>
         {confirming ? (
           <div className="wr-card__confirm" role="group" aria-label={t.confirmRemove}>

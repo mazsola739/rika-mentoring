@@ -1,12 +1,18 @@
+// Loads an image from a URL (an object URL or a data URL) and waits until it can be drawn.
+const loadImage = async (src) => {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  return img
+}
+
 // Shrinks a photo so its longer side is at most `maxSize` px and returns a JPEG data URL.
 // Small images fit into localStorage; a phone photo would be several megabytes.
-export async function downscaleImage(file, maxSize = 400, quality = 0.82) {
+export const downscaleImage = async (file, maxSize = 400, quality = 0.82) => {
   if (!file.type.startsWith('image/')) throw new Error('not-an-image')
   const url = URL.createObjectURL(file)
   try {
-    const img = new Image()
-    img.src = url
-    await img.decode()
+    const img = await loadImage(url)
     const scale = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight))
     const width = Math.max(1, Math.round(img.naturalWidth * scale))
     const height = Math.max(1, Math.round(img.naturalHeight * scale))
@@ -22,4 +28,15 @@ export async function downscaleImage(file, maxSize = 400, quality = 0.82) {
     // The temporary object URL is only needed while decoding.
     URL.revokeObjectURL(url)
   }
+}
+
+// The pixels of an image as ImageData: width, height and a flat list of R, G, B, A values (0–255).
+export const readPixels = async (src) => {
+  const img = await loadImage(src)
+  const canvas = document.createElement('canvas')
+  canvas.width = img.naturalWidth
+  canvas.height = img.naturalHeight
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  ctx.drawImage(img, 0, 0)
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }

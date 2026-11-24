@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { CATEGORIES } from './categories.js'
 import { CURRENCIES, amountToInput, parseAmount } from './money.js'
 import { todayISO } from './dates.js'
+import { USAGE } from './cancelRules.js'
 
-function validate(v) {
+// Returns the errors (field → error key) and the parsed price in minor units.
+const validate = (v) => {
   const e = {}
   const amount = parseAmount(v.price)
   if (!v.name.trim()) e.name = 'name'
@@ -23,8 +25,9 @@ const SubscriptionForm = ({ initial, defaultCurrency, onSave, onCancel, t }) => 
           cycle: initial.cycle,
           startDate: initial.startDate,
           category: initial.category,
+          usage: initial.usage ?? 'weekly',
         }
-      : { name: '', price: '', currency: defaultCurrency, cycle: 'monthly', startDate: todayISO(), category: 'streaming' },
+      : { name: '', price: '', currency: defaultCurrency, cycle: 'monthly', startDate: todayISO(), category: 'streaming', usage: 'weekly' },
   )
   const [submitted, setSubmitted] = useState(false)
   const nameRef = useRef(null)
@@ -56,6 +59,7 @@ const SubscriptionForm = ({ initial, defaultCurrency, onSave, onCancel, t }) => 
       cycle: values.cycle,
       startDate: values.startDate,
       category: values.category,
+      usage: values.usage,
     })
     if (!initial) {
       // Keep currency, cycle and category: people often add several similar ones in a row.
@@ -149,6 +153,17 @@ const SubscriptionForm = ({ initial, defaultCurrency, onSave, onCancel, t }) => 
           </select>
         </label>
       </div>
+
+      <label className="field">
+        <span>{f.usage}</span>
+        <select className="input" name="usage" value={values.usage} onChange={set('usage')}>
+          {USAGE.map((key) => (
+            <option key={key} value={key}>
+              {t.usage[key]}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="sb-row">
         <button type="submit" className="btn">

@@ -1,87 +1,29 @@
-import { useRef, useState } from 'react'
 import { useLang, useText } from '@shared/i18n.js'
-import { TEXT } from './text.js'
-import { colorName } from './colors.js'
-import { BOARD_HEIGHT, MIN_SIZE, clamp } from './useBoards.js'
+import { TEXT, inLang } from './text.js'
+import { colorName, inkFor } from './colors.js'
+import { fitBox } from './boardGeometry.js'
+import { isUpload } from './useBoards.js'
+import useDragResize from './useDragResize.js'
 
-export const noteText = (item, lang) => (typeof item.text === 'string' ? item.text : (item.text?.[lang] ?? ''))
-
-// Dark text on light notes, white text on dark ones.
-export function inkFor(hex) {
-  const n = parseInt(hex.slice(1), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1d1a16' : '#ffffff'
+// A screen reader name for an item, e.g. "Note: Warm sunset light…" or "Color tile: Gold".
+export const itemLabel = (item, t, lang) => {
+  if (item.type === 'note') return `${t.note}: ${inLang(item.text, lang)}`
+  if (item.type === 'color') return t.colorTile(colorName(item.color, lang))
+  return isUpload(item) ? t.upload : `${t.picture}: ${inLang(item.alt, lang)}`
 }
 
-// Keeps a box inside the board; images keep their aspect ratio while resizing.
-function fit(box, item) {
-  let { x, y, w, h } = box
-  w = clamp(w, MIN_SIZE, 1)
-  if (item.ratio) h = w * item.ratio
-  if (h > BOARD_HEIGHT) {
-    h = BOARD_HEIGHT
-    if (item.ratio) w = h / item.ratio
-  }
-  h = Math.max(h, MIN_SIZE * 0.75)
-  return { x: clamp(x, 0, 1 - w), y: clamp(y, 0, BOARD_HEIGHT - h), w, h }
-}
-
-const BoardItem = ({
-  item,
-  boardRef,
-  selected,
-  editing,
-  helpId,
-  onSelect,
-  onChange,
-  onFront,
-  onRemove,
-  onEdit,
-  onEditDone,
-}) => {
+// One note, color tile or picture on the board. It can be dragged, resized with its corner
+// handle, and moved or resized with the keyboard too.
+const BoardItem = ({ item, boardRef, selected, editing, helpId, onSelect, onChange, onFront, onRemove, onEdit, onEditDone }) => {
   const t = useText(TEXT)
   const lang = useLang()
-  // While dragging we only update this local draft; the board (and localStorage) gets
-  // the final position once, when the pointer is released.
-  const [draft, setDraft] = useState(null)
-  const dragRef = useRef(null)
-  const box = draft ?? item
+  const { box, dragging, start, move, end } = useDragResize(item, boardRef, (next) => onChange(item.id, next))
 
-  const start = (event, mode) => {
+  const grab = (event, mode) => {
     if (editing || (event.pointerType === 'mouse' && event.button !== 0)) return
-    event.stopPropagation()
-    event.currentTarget.setPointerCapture(event.pointerId)
-    dragRef.current = {
-      mode,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      unit: boardRef.current.getBoundingClientRect().width, // 1.0 in our units = board width in px
-      from: { x: item.x, y: item.y, w: item.w, h: item.h },
-    }
+    start(event, mode)
     onSelect(item.id)
     onFront(item.id)
-  }
-
-  const move = (event) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const dx = (event.clientX - drag.startX) / drag.unit
-    const dy = (event.clientY - drag.startY) / drag.unit
-    const { from } = drag
-    setDraft(
-      drag.mode === 'move'
-        ? fit({ ...from, x: from.x + dx, y: from.y + dy }, item)
-        : fit({ ...from, w: from.w + dx, h: from.h + dy }, item),
-    )
-  }
-
-  const end = (event) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
-    if (draft) onChange(item.id, draft)
-    setDraft(null)
   }
 
   const onKeyDown = (event) => {
@@ -91,11 +33,11 @@ const BoardItem = ({
     if (moves[event.key]) {
       event.preventDefault()
       const [dx, dy] = moves[event.key]
-      onChange(item.id, fit({ ...item, x: item.x + dx, y: item.y + dy }, item))
+      onChange(item.id, fitBox({ ...item, x: item.x + dx, y: item.y + dy }, item.ratio))
     } else if (event.key === '+' || event.key === '=' || event.key === '-') {
       event.preventDefault()
       const d = event.key === '-' ? -0.02 : 0.02
-      onChange(item.id, fit({ ...item, w: item.w + d, h: item.h + d }, item))
+      onChange(item.id, fitBox({ ...item, w: item.w + d, h: item.h + d }, item.ratio))
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
       onRemove(item.id)
@@ -105,13 +47,8 @@ const BoardItem = ({
     }
   }
 
-  const label =
-    item.type === 'note'
-      ? `${t.note}: ${noteText(item, lang)}`
-      : item.type === 'color'
-        ? t.colorTile(colorName(item.color, lang))
-        : t.photo
-
+  // 1cqw is 1 % of the board's width (the board is a CSS size container), so a box stored as
+  // fractions of the width becomes CSS by multiplying by 100.
   const style = {
     left: `${box.x * 100}cqw`,
     top: `${box.y * 100}cqw`,
@@ -124,14 +61,14 @@ const BoardItem = ({
 
   return (
     <div
-      className={`mb-item mb-item--${item.type}${selected ? ' is-selected' : ''}${draft ? ' is-dragging' : ''}`}
+      className={`mb-item mb-item--${item.type}${selected ? ' is-selected' : ''}${dragging ? ' is-dragging' : ''}`}
       style={style}
       tabIndex={0}
       role="group"
       aria-roledescription={t.item}
-      aria-label={label}
+      aria-label={itemLabel(item, t, lang)}
       aria-describedby={helpId}
-      onPointerDown={(e) => start(e, 'move')}
+      onPointerDown={(e) => grab(e, 'move')}
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
@@ -139,11 +76,11 @@ const BoardItem = ({
       onKeyDown={onKeyDown}
       onDoubleClick={() => item.type === 'note' && onEdit(item.id)}
     >
-      {item.type === 'note' ? (
-        editing ? (
+      {item.type === 'note' &&
+        (editing ? (
           <textarea
             className="mb-note__input"
-            defaultValue={noteText(item, lang)}
+            defaultValue={inLang(item.text, lang)}
             placeholder={t.notePlaceholder}
             aria-label={t.note}
             autoFocus
@@ -154,13 +91,13 @@ const BoardItem = ({
             }}
           />
         ) : (
-          <p className="mb-note__text">{noteText(item, lang) || t.notePlaceholder}</p>
-        )
-      ) : item.src ? (
-        <img src={item.src} alt="" draggable={false} />
-      ) : null}
+          <p className="mb-note__text">{inLang(item.text, lang) || t.notePlaceholder}</p>
+        ))}
+      {item.type === 'image' && <img src={item.src} alt="" draggable={false} />}
 
-      {selected && !editing && <span className="mb-handle" onPointerDown={(e) => start(e, 'resize')} aria-hidden="true" title={t.resize} />}
+      {selected && !editing && (
+        <span className="mb-handle" onPointerDown={(e) => grab(e, 'resize')} aria-hidden="true" title={t.resize} />
+      )}
     </div>
   )
 }

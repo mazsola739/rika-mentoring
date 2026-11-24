@@ -1,4 +1,5 @@
 // Categories per transaction type. Labels live in text.js under the same keys.
+// Spending categories also get a color for the category chart: CSS variables of the site's peacock palette.
 export const CATEGORIES = {
   deposit: [
     { key: 'pocket', icon: '🪙' },
@@ -8,15 +9,19 @@ export const CATEGORIES = {
     { key: 'otherIn', icon: '✨' },
   ],
   withdrawal: [
-    { key: 'food', icon: '🍎' },
-    { key: 'transport', icon: '🚌' },
-    { key: 'fun', icon: '🎨' },
-    { key: 'shopping', icon: '🛍️' },
-    { key: 'bills', icon: '🧾' },
-    { key: 'otherOut', icon: '📦' },
+    { key: 'food', icon: '🍎', color: 'var(--orange)' },
+    { key: 'transport', icon: '🚌', color: 'var(--sky)' },
+    { key: 'fun', icon: '🎨', color: 'var(--violet)' },
+    { key: 'shopping', icon: '🛍️', color: 'var(--magenta)' },
+    { key: 'bills', icon: '🧾', color: 'var(--blue)' },
+    { key: 'otherOut', icon: '📦', color: 'var(--gold)' },
   ],
 }
 
 export const ALL_CATEGORIES = [...CATEGORIES.deposit, ...CATEGORIES.withdrawal]
 
-export const iconOf = (key) => ALL_CATEGORIES.find((c) => c.key === key)?.icon ?? '•'
+const categoryOf = (key) => ALL_CATEGORIES.find((c) => c.key === key)
+
+export const iconOf = (key) => categoryOf(key)?.icon ?? '•'
+
+export const colorOf = (key) => categoryOf(key)?.color ?? 'var(--ink-soft)'

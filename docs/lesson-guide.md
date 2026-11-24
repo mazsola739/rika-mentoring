@@ -14,7 +14,10 @@ lessons/<NN-slug>/solution/
 ```
 
 - Only edit files inside your own `lessons/<NN-slug>/solution/` folder. Never edit `shared/`, `src/`, other apps, `package.json` or config files.
-- No new npm packages. Available: `react`, `react-dom`, `qrcode`, `leaflet` (+ `leaflet/dist/leaflet.css`).
+- No new npm packages. Available: `react`, `react-dom`, `msw`, `qrcode`, `leaflet` (+ `leaflet/dist/leaflet.css`),
+  `react-leaflet`, `recharts` (with `react-is`), `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `motion`
+  (the library that used to be Framer Motion, imported from `motion/react`) and `gifenc`. A lesson uses a library only
+  where its lesson text names it or the guide teaches it, and its exercise lists the same version in `package.json`.
 - If you are blocked by something outside your folder, write it in your report instead of changing it.
 
 ## App skeleton

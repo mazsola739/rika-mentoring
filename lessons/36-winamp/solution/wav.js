@@ -1,5 +1,5 @@
 // AudioBuffer → 16-bit PCM WAV Blob. A WAV file is a 44-byte header followed by raw samples.
-export function audioBufferToWav(buffer) {
+export const audioBufferToWav = (buffer) => {
   const channels = buffer.numberOfChannels
   const rate = buffer.sampleRate
   const frames = buffer.length

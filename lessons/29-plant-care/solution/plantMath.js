@@ -11,7 +11,7 @@ const startOfDay = (date) => {
 // Calendar days, not 24-hour blocks: watered last night at 22:00 is "1 day ago" this morning.
 export const daysSince = (iso, now) => Math.round((startOfDay(now) - startOfDay(iso)) / DAY)
 
-export function waterStatus(plant, now) {
+export const waterStatus = (plant, now) => {
   const days = Math.max(0, daysSince(plant.lastWatered, now))
   const dueIn = plant.interval - days
   return {

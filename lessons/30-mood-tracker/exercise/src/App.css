@@ -1,0 +1,983 @@
+/* The styles of the whole lesson are ready here, so the steps can focus on React.
+   The class names are the ones the guide uses: tracker, card, button, field, picker, editor, details,
+   day-panel, calendar, day, legend, chart, tooltip, week, facts, compare, bar, reminder, switch, banner.
+   Two custom properties come from the components themselves, in an inline style:
+   --mood-color (the color of a mood) and --mood-ink (the text color that is readable on it). */
+
+/* ── The frame ─────────────────────────────────────────────────────────── */
+.tracker {
+  container-type: inline-size; /* the @container rules at the end look at this width */
+  display: grid;
+  gap: 18px;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+/* The deep teal band at the top */
+.tracker__header {
+  display: grid;
+  gap: 4px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: #083f58;
+  color: #fff;
+}
+
+.tracker__header h1 {
+  margin: 0;
+  font-size: clamp(26px, 6vw, 34px);
+  line-height: 1.15;
+}
+
+.tracker__header p {
+  margin: 0;
+  color: #b9e6df;
+}
+
+/* The line of the exercise, before the first step */
+.placeholder {
+  margin: 0;
+  padding: 20px 22px;
+  border: 1px dashed #b7c4cc;
+  border-radius: 16px;
+  color: #4d5b6b;
+}
+
+.tracker__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: #5b6576;
+  font-size: 14px;
+}
+
+/* Two columns side by side; one under the other on narrow screens */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.columns--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Things under each other in one column */
+.stack {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* ── Cards and small helpers ───────────────────────────────────────────── */
+.card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(16px, 3.5cqi, 22px);
+  border: 1px solid #dde3ea;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* A heading that gets the focus from code (tabIndex={-1}) shows no frame on a click. */
+.card h2:focus {
+  outline: none;
+}
+
+.card h2:focus-visible {
+  outline: 3px solid #017b6b;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Things in one row that wrap onto the next line when there is no room */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.muted {
+  margin: 0;
+  color: #5b6576;
+  font-size: 14px;
+}
+
+:focus-visible {
+  outline: 3px solid #017b6b;
+  outline-offset: 2px;
+}
+
+/* ── Buttons and fields ────────────────────────────────────────────────── */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #01504a;
+}
+
+.button--ghost {
+  border-color: #dde3ea;
+  background: #fff;
+  color: #16202e;
+}
+
+.button--ghost:hover {
+  background: #f1f4f8;
+}
+
+/* A button that looks like a link */
+.link {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #01665a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.link--danger {
+  color: #b3134f;
+}
+
+/* The square ‹ and › buttons of the calendar and the weekly summary */
+.nav {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
+  background: #fff;
+  color: #16202e;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nav:hover:not(:disabled) {
+  background: #f1f4f8;
+}
+
+.nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* <label className="field"><span>Label</span><input className="input" /></label> */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.field small {
+  color: #5b6576;
+  font-weight: 400;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #c9d2dc;
+  border-radius: 12px;
+  background: #fff;
+  color: #16202e;
+  font: inherit;
+}
+
+.input[aria-invalid='true'] {
+  border-color: #b3134f;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #017b6b;
+}
+
+/* ── The day panel: the form or the details of one day ─────────────────── */
+.day-panel {
+  border-top: 4px solid #017b6b;
+}
+
+.day-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.day-panel__status {
+  margin: 0;
+  color: #01665a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.day-panel__status:empty {
+  display: none;
+}
+
+/* ── The mood picker: five emoji, one group of radio buttons ────────────── */
+.picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker__legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.picker__options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.picker__option {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The real radio button lies over the emoji, invisible: clicks and keys still reach it. */
+.picker__option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.picker__face {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px solid #dde3ea;
+  border-radius: 16px;
+  background: #fff;
+  font-size: clamp(24px, 6cqi, 32px);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.picker__option:hover .picker__face {
+  transform: translateY(-2px);
+}
+
+/* The picked one gets the color of its mood */
+.picker__option input:checked + .picker__face {
+  border-color: #16202e;
+  background: var(--mood-color);
+  transform: scale(1.04);
+}
+
+.picker__option input:focus-visible + .picker__face {
+  outline: 3px solid #017b6b;
+  outline-offset: 2px;
+}
+
+.picker__label {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #5b6576;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker__option input:checked ~ .picker__label {
+  color: #16202e;
+}
+
+/* ── The form ──────────────────────────────────────────────────────────── */
+.editor {
+  display: grid;
+  gap: 14px;
+}
+
+.editor__note {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.editor__count {
+  justify-self: end;
+}
+
+/* Hours of sleep and the exercise checkbox, side by side */
+.editor__habits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+}
+
+.editor__habits .field {
+  flex: 1 1 8em;
+  max-width: 11em;
+}
+
+/* <label className="check"><input type="checkbox" /><span>Text</span></label> */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.editor__error {
+  margin: 0;
+  color: #b3134f;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── A saved day ───────────────────────────────────────────────────────── */
+.details {
+  display: grid;
+  gap: 14px;
+}
+
+.details__mood {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--mood-color);
+  color: var(--mood-ink);
+  font-size: 20px;
+}
+
+.details__emoji {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.details__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+/* <div><dt>Name</dt><dd>Value</dd></div>: the name and its value in one row */
+.details__list div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.details__list dt {
+  color: #5b6576;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.details__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── The calendar ──────────────────────────────────────────────────────── */
+.calendar__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar__head h2 {
+  flex: 1;
+  font-size: 19px;
+  text-align: center;
+}
+
+/* The table of the month: seven equal columns with a little space between the days */
+.calendar__grid {
+  width: calc(100% + 8px);
+  margin: -4px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+
+.calendar__grid th {
+  padding-bottom: 2px;
+  overflow: hidden;
+  color: #5b6576;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.calendar__grid td {
+  padding: 0;
+}
+
+/* One day: a <span> or a <button>, a square in any case */
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f1f4f8;
+  color: #16202e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+button.day {
+  cursor: pointer;
+}
+
+button.day:hover {
+  border-color: #5b6576;
+}
+
+/* A day with an entry gets the color of its mood */
+.day.has-entry {
+  background: var(--mood-color);
+  color: var(--mood-ink);
+}
+
+.day__num {
+  font-size: 12.5px;
+}
+
+/* With an emoji, the number moves to the top left corner */
+.day.has-entry .day__num {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  font-size: 11px;
+}
+
+.day__emoji {
+  margin-top: 8px;
+  font-size: clamp(13px, 3.4cqi, 20px);
+  line-height: 1;
+}
+
+.day.is-today {
+  box-shadow: inset 0 0 0 2px #017b6b;
+}
+
+/* The selected day (aria-pressed="true") gets a dark frame */
+.day[aria-pressed='true'] {
+  border-color: #16202e;
+  box-shadow: 0 0 0 2px #16202e;
+}
+
+/* Days that have not come yet */
+.day.is-future {
+  border: 1px dashed #dde3ea;
+  background: transparent;
+  color: #9aa3b0;
+}
+
+/* ── What the colors mean ──────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  color: #5b6576;
+  font-size: 13px;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend strong {
+  color: #16202e;
+}
+
+.legend__swatch {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--mood-color);
+  font-size: 13px;
+}
+
+/* ── The trend chart (Recharts draws the SVG inside .chart__plot) ───────── */
+.chart__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #5b6576;
+  font-size: 13px;
+}
+
+.chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A short piece of each line, for the legend */
+.chart__key {
+  display: inline-block;
+  width: 22px;
+}
+
+.chart__key.is-daily {
+  border-top: 2px dashed #5b6576;
+}
+
+.chart__key.is-trend {
+  height: 4px;
+  border-radius: 2px;
+  background: #083f58;
+}
+
+.chart__plot {
+  min-width: 0;
+}
+
+.chart__plot svg {
+  overflow: visible;
+}
+
+.chart__plot .recharts-surface:focus {
+  outline: none;
+}
+
+.chart__plot .recharts-surface:focus-visible {
+  outline: 3px solid #017b6b;
+  outline-offset: 4px;
+}
+
+/* The dot of a day: filled with the color of its mood */
+.chart__dot {
+  stroke: #16202e;
+  stroke-width: 1.5;
+}
+
+.tooltip {
+  display: grid;
+  gap: 2px;
+  max-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(11 18 32 / 0.12);
+  color: #16202e;
+  font-size: 13px;
+}
+
+.tooltip em {
+  color: #5b6576;
+  font-style: normal;
+}
+
+.chart__summary {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* ── The weekly summary ────────────────────────────────────────────────── */
+.week__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.week__nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.week__range {
+  min-width: 7.5em;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Seven round days in a row */
+.week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week__days li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.week__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #5b6576;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.week__day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #dde3ea;
+  border-radius: 999px;
+  background: #f1f4f8;
+  color: #5b6576;
+  font-size: clamp(14px, 3.4cqi, 20px);
+  line-height: 1;
+}
+
+button.week__day {
+  cursor: pointer;
+}
+
+button.week__day:hover {
+  border-color: #5b6576;
+}
+
+.week__day.has-entry {
+  border-color: transparent;
+  background: var(--mood-color);
+}
+
+.week__day.is-future {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Name and value pairs, one per row: <dl className="facts"><div><dt>…</dt><dd>…</dd></div></dl> */
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #dde3ea;
+}
+
+.facts div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.facts dt {
+  color: #5b6576;
+  font-size: 14px;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.facts small {
+  display: block;
+  color: #5b6576;
+  font-size: 12.5px;
+}
+
+/* ── Correlations: two bars per habit ──────────────────────────────────── */
+.compare {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #dde3ea;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.bar__label {
+  grid-column: 1 / -1;
+  font-size: 13.5px;
+}
+
+.bar__label small {
+  color: #5b6576;
+}
+
+.bar__track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f4f8;
+}
+
+.bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #083f58;
+}
+
+/* The second bar (the days without the habit) is paler */
+.bar + .bar .bar__fill {
+  background: #9aa3b0;
+}
+
+.bar__value {
+  min-width: 2.2em;
+  text-align: right;
+}
+
+.compare__sentence {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+/* ── The reminder ──────────────────────────────────────────────────────── */
+.reminder__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 32px;
+}
+
+.reminder__time {
+  width: 9em;
+}
+
+/* An on/off switch drawn over a real checkbox */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The checkbox lies on top of the drawn switch, invisible, so clicks and keys reach it. */
+.switch input {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.switch__track {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: #5b6576;
+  transition: background-color 0.15s ease;
+}
+
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+
+.switch input:checked + .switch__track {
+  background: #017b6b;
+}
+
+.switch input:checked + .switch__track::after {
+  transform: translateX(18px);
+}
+
+.switch input:focus-visible + .switch__track {
+  outline: 3px solid #017b6b;
+  outline-offset: 3px;
+}
+
+.reminder__tested {
+  margin: 0;
+  color: #01665a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The reminder on the page itself, when the browser cannot show a notification */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  border: 1px solid #017b6b;
+  border-left-width: 6px;
+  border-radius: 16px;
+  background: #e3f4f1;
+}
+
+.banner__icon {
+  font-size: 26px;
+}
+
+.banner__text {
+  display: grid;
+  flex: 1 1 160px;
+  gap: 2px;
+  font-size: 14.5px;
+}
+
+/* ── Motion and narrow screens ─────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .picker__face,
+  .switch__track,
+  .switch__track::after {
+    transition: none;
+  }
+
+  .picker__option:hover .picker__face {
+    transform: none;
+  }
+}
+
+@container (max-width: 700px) {
+  .columns,
+  .columns--even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 380px) {
+  .day.has-entry .day__num {
+    top: 3px;
+    left: 4px;
+    font-size: 9.5px;
+  }
+
+  .day__emoji {
+    margin-top: 6px;
+  }
+
+  .picker__label {
+    font-size: 11px;
+  }
+}

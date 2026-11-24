@@ -66,7 +66,7 @@
 }
 
 .sb-totals__head :focus-visible {
-  outline-color: var(--accent);
+  outline-color: var(--solid-ink);
 }
 
 .sb-totals p {
@@ -89,7 +89,7 @@
   padding: 4px;
   border: 0;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.12);
+  background: color-mix(in srgb, var(--solid-ink) 10%, transparent);
 }
 
 .sb-toggle label {
@@ -110,7 +110,6 @@
   border-radius: 9px;
   font-size: 14px;
   font-weight: 700;
-  opacity: 0.85;
 }
 
 .sb-toggle input:checked + span {
@@ -120,8 +119,8 @@
 }
 
 .sb-toggle input:focus-visible + span {
-  outline: 3px solid var(--accent);
-  outline-offset: 1px;
+  outline: 3px solid var(--solid-ink);
+  outline-offset: 2px;
 }
 
 .sb-totals__currency {
@@ -135,9 +134,9 @@
 .sb-totals__currency select {
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid rgb(255 255 255 / 0.3);
+  border: 1px solid color-mix(in srgb, var(--solid-ink) 35%, transparent);
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.12);
+  background: color-mix(in srgb, var(--paper) 30%, transparent);
   color: inherit;
   font: inherit;
 }
@@ -151,7 +150,6 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.85;
 }
 
 .sb-totals__value {
@@ -166,13 +164,19 @@
   font-family: var(--font-body);
   font-size: 16px;
   font-weight: 600;
-  opacity: 0.85;
 }
 
 .sb-totals__note,
 .sb-totals__split {
   font-size: 13.5px;
-  opacity: 0.88;
+}
+
+.sb-totals__note {
+  margin-top: 6px;
+}
+
+.sb-totals__note:empty {
+  display: none;
 }
 
 .sb-totals__split {
@@ -195,42 +199,46 @@
   text-transform: uppercase;
 }
 
-.sb-breakdown__bar {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-  overflow: hidden;
-  border-radius: 999px;
-}
-
-.sb-breakdown__bar span {
-  flex-basis: 0;
-  min-width: 4px;
-}
-
-.sb-breakdown__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
+.sb-breakdown__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 22px;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--ink-soft);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
-.sb-breakdown__legend li {
-  display: inline-flex;
+.sb-breakdown__list li {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.sb-breakdown__legend strong {
-  color: var(--ink);
+.sb-breakdown__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-soft);
+}
+
+.sb-breakdown__list strong {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sb-breakdown__share {
+  width: 3.2em;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .sb-dot {
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 3px;
@@ -260,26 +268,6 @@
   font-size: 14px;
 }
 
-.sb-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 8px 8px 14px;
-  border-radius: 12px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 14px;
-}
-
-.sb-status:empty {
-  display: none;
-}
-
-.sb-status .sb-link {
-  color: var(--accent);
-}
-
 .sb-items {
   display: grid;
   margin: 0;
@@ -300,16 +288,24 @@
   border-top: 0;
 }
 
+/* Letters at 19px+ bold count as large text, so 3:1 contrast on the badge colour is enough. */
 .sb-logo {
   display: grid;
+  flex: none;
   place-items: center;
   width: 46px;
   height: 46px;
   border-radius: 14px;
   font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 800;
   letter-spacing: 0.02em;
+}
+
+.sb-logo--sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
 }
 
 .sb-item__main {
@@ -449,6 +445,7 @@
 .sb-form__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
 }
 
@@ -549,6 +546,303 @@
   font-size: 13px;
 }
 
+.sb-link--on-solid {
+  min-height: 28px;
+  color: inherit;
+}
+
+.sb-bell {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sb-notify {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.sb-reminders .sb-inline-field {
+  justify-content: space-between;
+}
+
+/* ── Reminder banner (the fallback for notifications) ───── */
+.sb-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+  border-left: 6px solid var(--accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+
+.sb-banner__icon {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sb-banner__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sb .sb-banner h3 {
+  font-size: 17px;
+}
+
+.sb-banner ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+}
+
+.sb-banner p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.sb-banner .sb-link {
+  color: var(--ink);
+}
+
+/* ── Spending chart (Recharts) ──────────────────────────── */
+.sb-chart__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.sb-chart__head h3 {
+  margin-bottom: 2px;
+}
+
+.sb-chart__plot {
+  min-width: 0;
+}
+
+/* Recharts draws plain SVG, so its parts can be styled with CSS (CSS wins over SVG attributes). */
+.sb-chart__plot .recharts-cartesian-grid line {
+  stroke: var(--line);
+}
+
+.sb-chart__plot .recharts-cartesian-axis-tick-value {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-chart__plot .recharts-surface:focus-visible,
+.sb-chart__plot .recharts-wrapper:focus-visible {
+  outline: 3px solid var(--solid-text);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.sb-chart__cursor {
+  fill: var(--paper-2);
+}
+
+.sb-chart__peak {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sb-chart__summary {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.sb-tooltip {
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+
+.sb-tooltip__total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-tooltip ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+}
+
+.sb-table-wrap {
+  overflow-x: auto;
+}
+
+.sb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.sb-table th,
+.sb-table td {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sb-table thead th {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.sb-table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sb-table td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sb-table td:last-child {
+  color: var(--ink-soft);
+}
+
+/* ── "Which one should I cancel?" ───────────────────────── */
+.sb-suggest h3 {
+  margin-bottom: 4px;
+}
+
+.sb-suggest__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sb-suggest__item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper-2);
+}
+
+.sb-suggest__main {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sb-suggest__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-suggest__reasons {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.sb-suggest__saves {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--solid-light) 30%, white);
+  color: var(--solid-text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.sb-suggest__decide {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.sb-suggest__actions {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.sb-suggest__actions .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.sb-suggest__total {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* ── Status message at the bottom of the app ────────────── */
+.sb-toast-area {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+}
+
+.sb-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  box-shadow: var(--shadow-lg);
+  color: #fff;
+  font-size: 14px;
+}
+
+.sb-toast .sb-link {
+  color: var(--accent);
+}
+
+.sb-toast .sb-link:focus-visible {
+  outline-color: var(--accent);
+}
+
 @container (max-width: 640px) {
   .sb-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -556,29 +850,60 @@
 }
 
 @container (max-width: 520px) {
+  /* Narrow: the name and dates get the whole width, the price and the buttons share the second row. */
   .sb-item {
     grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo main main'
+      '. price actions';
+    align-items: center;
     gap: 6px 12px;
   }
 
-  .sb-logo {
+  .sb-item .sb-logo {
+    grid-area: logo;
+    align-self: start;
     width: 42px;
     height: 42px;
   }
 
+  .sb-item__main {
+    grid-area: main;
+  }
+
   .sb-item__price {
-    grid-column: 2;
+    grid-area: price;
     justify-items: start;
     text-align: left;
   }
 
   .sb-item__actions {
-    grid-column: 3;
-    grid-row: 1;
+    grid-area: actions;
   }
 
   .sb-form__row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sb-suggest__item {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .sb-suggest__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+
+  .sb-banner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .sb-banner .sb-link {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .sb-inline-field {

@@ -1,7 +1,43 @@
+/* --tm-been and --tm-want come from the lesson palette (set on .tm in App.jsx). */
 .tm {
+  --tm-draft: var(--pava-magenta);
+  --tm-error: #b0103a;
   container-type: inline-size;
   display: grid;
   gap: 18px;
+}
+
+/* ── A map from a share link ───────────────────────────── */
+.tm-shared {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--solid) 45%, var(--line));
+  border-left: 5px solid var(--solid);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--solid) 7%, var(--paper));
+}
+
+.tm-shared.is-broken {
+  border-left-color: var(--tm-error);
+}
+
+.tm-shared h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.tm-shared p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.tm-shared__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
 }
 
 /* ── Statistics ─────────────────────────────────────────── */
@@ -15,6 +51,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
+}
+
+.tm-tiles--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .tm-tile {
@@ -46,6 +86,13 @@
   color: var(--solid-text);
 }
 
+.tm-tile dd small {
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .tm-dot {
   flex: none;
   display: inline-block;
@@ -57,7 +104,7 @@
 }
 
 .tm-dot--draft {
-  background: var(--accent);
+  background: var(--tm-draft);
 }
 
 .tm-progress {
@@ -81,6 +128,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
+  background: var(--tm-been);
   transition: width 0.3s ease;
 }
 
@@ -116,6 +164,11 @@
   color: inherit;
 }
 
+.tm .btn--ghost[aria-expanded='true'] {
+  border-color: var(--solid);
+  box-shadow: inset 0 0 0 1px var(--solid);
+}
+
 .tm-warning {
   margin: 0;
   padding: 12px 16px;
@@ -124,7 +177,89 @@
   font-size: 14.5px;
 }
 
-/* ── Map and side column ───────────────────────────────── */
+/* A short message at the bottom of the window. Screen readers hear the same text from a hidden live region. */
+.tm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--night);
+  color: #fff;
+  box-shadow: var(--shadow-lg);
+  font-size: 14.5px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  animation: tm-toast-in 0.2s ease-out;
+}
+
+@keyframes tm-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* ── Share panel ───────────────────────────────────────── */
+.tm-share {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--solid);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.tm-share__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tm-share__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.tm-share__intro {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+}
+
+.tm-share__url {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.tm-share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.tm-share__message {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--solid-text);
+}
+
+.tm-share__message:empty {
+  display: none;
+}
+
+/* ── Map, then the form, the list and the statistics ───── */
 .tm-layout {
   display: grid;
   gap: 18px;
@@ -137,41 +272,39 @@
   min-width: 0;
 }
 
+/* Phones: one column, the form first so it is right under the map. */
+.tm-columns {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.tm-columns > * {
+  min-width: 0;
+}
+
 .tm-map {
-  height: 320px;
+  height: 330px;
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
-  background: var(--paper-2);
   isolation: isolate; /* keeps Leaflet's internal z-indexes (up to 1000) inside the map */
+  scroll-margin-top: 76px; /* room for the page's sticky top bar */
 }
 
 .tm .leaflet-container {
   font: inherit;
   font-size: 13px;
-  background: var(--paper-2);
-}
-
-/* Placeholder until the drawn map of the Huebloom Isles arrives: a pale sky and the grid of squares. */
-.tm-grid__sea {
-  fill: color-mix(in srgb, var(--solid) 10%, #f1f6fa);
-}
-
-.tm-grid__lines line {
-  stroke: color-mix(in srgb, var(--solid-dark) 25%, transparent);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.tm-grid__labels text {
-  fill: color-mix(in srgb, var(--solid-dark) 55%, transparent);
-  font: 700 18px var(--font-body);
-  text-anchor: middle;
+  background: #eaf3fa; /* the sky colour of the map picture, around its edges */
 }
 
 .tm .leaflet-container:focus-visible {
-  outline: 3px solid var(--solid-light);
+  outline: 3px solid var(--solid);
   outline-offset: 2px;
+}
+
+.tm .leaflet-bar a {
+  color: var(--ink);
 }
 
 .tm-hint {
@@ -180,10 +313,58 @@
   font-size: 13.5px;
 }
 
+/* The map key under the map. */
+.tm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.tm-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tm-legend__pin {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
+  transform: rotate(-45deg);
+}
+
+.tm-legend__island {
+  width: 18px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.tm-legend__island--been {
+  border: 2px solid var(--tm-been);
+  background: color-mix(in srgb, var(--tm-been) 35%, #fffbf2);
+}
+
+.tm-legend__island--want {
+  border: 2px dashed var(--tm-want);
+  background: #fffbf2;
+}
+
 /* The pin: a rounded square rotated around its sharp corner, which becomes the tip. */
 .tm-marker {
   background: none;
   border: 0;
+  border-radius: 50%;
+}
+
+.tm-marker:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .tm-pin {
@@ -209,14 +390,24 @@
   background: #fff;
 }
 
-.tm-pin.is-active {
-  transform: rotate(-45deg) scale(1.25);
+.tm-pin--been {
+  --pin: var(--tm-been);
 }
 
-.tm-pin.is-draft {
+.tm-pin--want {
+  --pin: var(--tm-want);
+}
+
+.tm-pin--draft {
+  --pin: var(--tm-draft);
   border-style: dashed;
   border-color: #100513;
   animation: tm-bounce 1.2s ease-in-out infinite;
+}
+
+.leaflet-marker-icon:hover .tm-pin,
+.tm-marker:focus-visible .tm-pin {
+  transform: rotate(-45deg) scale(1.15);
 }
 
 @keyframes tm-bounce {
@@ -225,28 +416,73 @@
   }
 }
 
-.tm-tip {
-  display: grid;
-  gap: 1px;
+/* The popup of a pin (Leaflet draws the box, React the content). */
+.tm .leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
 }
 
-.tm-tip strong {
-  font-size: 13.5px;
+.tm .leaflet-popup-content {
+  margin: 14px 16px;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
-.tm-tip small {
+.tm .leaflet-container a.leaflet-popup-close-button {
+  width: 30px;
+  height: 30px;
+  font: 22px/30px var(--font-body);
   color: var(--ink-soft);
-  font-size: 12px;
 }
 
-.tm-side {
+.tm-popup {
   display: grid;
-  align-content: start;
-  gap: 16px;
-  min-width: 0;
+  gap: 3px;
 }
 
-.tm-side__title {
+.tm-popup__photo {
+  width: 100%;
+  height: 140px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.tm-popup__name {
+  padding-right: 18px; /* clear of the close button */
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.tm-popup__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.tm-popup__where {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.tm .tm-popup__note {
+  margin: 4px 0 0;
+  color: var(--ink);
+}
+
+.tm-popup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tm-popup .tm-mini {
+  margin: 0;
+}
+
+.tm-title {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -261,7 +497,7 @@
   gap: 14px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--accent);
+  border-top: 4px solid var(--tm-draft);
   border-radius: 16px;
   background: var(--paper);
   box-shadow: var(--shadow);
@@ -269,6 +505,7 @@
 
 .tm-form__head {
   display: grid;
+  justify-items: start;
   gap: 2px;
 }
 
@@ -278,7 +515,7 @@
   font-size: 21px;
 }
 
-.tm-form__coords {
+.tm-form__where {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -343,15 +580,14 @@
 }
 
 .tm-radio input:checked + span {
-  border-color: var(--solid);
-  background: var(--solid);
-  color: var(--solid-ink);
+  border-color: var(--tm-been);
+  background: var(--tm-been);
+  color: #fff;
 }
 
 .tm-radio--want input:checked + span {
-  border-color: #fb7101;
-  background: #fb7101;
-  color: #100513;
+  border-color: var(--tm-want);
+  background: var(--tm-want);
 }
 
 .tm-radio input:focus-visible + span {
@@ -403,13 +639,13 @@
 }
 
 .tm-error {
-  color: #b0103a;
+  color: var(--tm-error);
   font-size: 13px;
   font-weight: 600;
 }
 
 .tm-form [aria-invalid='true'] {
-  border-color: #b0103a;
+  border-color: var(--tm-error);
 }
 
 .tm-form__actions {
@@ -420,6 +656,7 @@
 
 /* ── List ──────────────────────────────────────────────── */
 .tm-list {
+  position: relative; /* the items' offsetTop is measured from here */
   display: grid;
   gap: 8px;
   margin: 0;
@@ -501,11 +738,16 @@
 
 .tm-item__status {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   color: var(--ink-soft);
   font-size: 13px;
   font-weight: 600;
+}
+
+.tm-item__where {
+  font-weight: 500;
 }
 
 .tm-item__note {
@@ -565,6 +807,96 @@
   text-align: center;
 }
 
+/* ── Islands and regions ───────────────────────────────── */
+.tm-world {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.tm-world .tm-title {
+  margin: 0;
+}
+
+.tm-regions {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-region {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.tm-region__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.tm-region__head strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.tm-region__head span {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tm-islands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-island {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 13px/1.2 var(--font-body);
+  cursor: pointer;
+}
+
+.tm-island:hover {
+  background: var(--paper-2);
+}
+
+.tm-island--been {
+  border-color: var(--tm-been);
+  background: color-mix(in srgb, var(--tm-been) 14%, var(--paper));
+}
+
+.tm-island--been::before {
+  content: '✓ ';
+  color: var(--tm-been);
+}
+
+.tm-island--want {
+  border-style: dashed;
+  border-color: var(--tm-want);
+}
+
+.tm-island--none {
+  color: var(--ink-soft);
+}
+
 .tm-footer {
   display: flex;
   justify-content: flex-end;
@@ -581,21 +913,39 @@
   cursor: pointer;
 }
 
-/* ── Wide panels: map and list side by side ────────────── */
+/* ── Wide panels ───────────────────────────────────────── */
+/* The map keeps the 10:7 shape of the world, so the whole world fills it. */
+@container (min-width: 600px) {
+  .tm-map {
+    height: auto;
+    aspect-ratio: 10 / 7;
+    max-height: 560px;
+  }
+}
+
+/* Two columns under the map: the list on the left; the form (when open) and the statistics on the right. */
 @container (min-width: 700px) {
-  .tm-layout {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  .tm-columns {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
     align-items: start;
   }
 
-  .tm-map {
-    height: 480px;
+  .tm-places {
+    grid-column: 1;
+    grid-row: 1 / span 2;
   }
 
-  .tm-places .tm-list {
-    max-height: 440px;
-    padding-right: 4px;
-    overflow-y: auto;
+  .tm-form {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 18px;
+  }
+
+  .tm-world {
+    grid-column: 2;
+    grid-row: 2;
   }
 }
 
@@ -609,6 +959,12 @@
   }
 }
 
+@media (min-width: 641px) {
+  .tm-map {
+    scroll-margin-top: 130px; /* the top bar and the tab bar are both sticky here */
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tm-pin,
   .tm-item,
@@ -616,7 +972,7 @@
     transition: none;
   }
 
-  .tm-pin.is-draft {
+  .tm-pin--draft {
     animation: none;
   }
 }

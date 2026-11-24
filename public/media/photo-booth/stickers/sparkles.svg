@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <!-- Three sparkles, a sticker of the Photo Booth lesson (drawn for this site). -->
+  <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+    <path d="M44 6 Q44 44 82 44 Q44 44 44 82 Q44 44 6 44 Q44 44 44 6 Z" fill="#feb800" />
+    <path d="M92 58 Q92 82 116 82 Q92 82 92 106 Q92 82 68 82 Q92 82 92 58 Z" fill="#01c5ac" />
+    <path d="M30 86 Q30 100 44 100 Q30 100 30 114 Q30 100 16 100 Q30 100 30 86 Z" fill="#f70677" />
+  </g>
+</svg>

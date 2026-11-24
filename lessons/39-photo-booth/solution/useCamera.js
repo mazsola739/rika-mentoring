@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Turns a getUserMedia error into one of our message keys.
-function errorKey(error) {
+const errorKey = (error) => {
   switch (error?.name) {
     case 'NotAllowedError':
     case 'PermissionDeniedError':
@@ -20,11 +20,13 @@ function errorKey(error) {
   }
 }
 
-// Camera lifecycle: idle → requesting → live, or error. The stream lives in a ref;
+// The camera's life: idle → requesting → live, or error. The stream lives in a ref;
 // every track is stopped when the camera is turned off and when the component unmounts.
-export const useCamera = (videoRef) => {
+// `permission` is what the browser already knows ('granted', 'denied', 'prompt'), or null.
+const useCamera = (videoRef) => {
   const [status, setStatus] = useState('idle') // 'idle' | 'requesting' | 'live' | 'error'
   const [error, setError] = useState(null)
+  const [permission, setPermission] = useState(null)
   const streamRef = useRef(null)
   const mountedRef = useRef(false)
 
@@ -41,6 +43,26 @@ export const useCamera = (videoRef) => {
       release()
     }
   }, [release])
+
+  // The Permissions API tells whether the camera is already allowed or blocked, without asking.
+  // Some browsers do not know the name 'camera' and throw: then we simply don't know it in advance.
+  useEffect(() => {
+    let cancelled = false
+    let permissionStatus = null
+    navigator.permissions
+      ?.query({ name: 'camera' })
+      .then((result) => {
+        if (cancelled) return
+        permissionStatus = result
+        setPermission(result.state)
+        result.onchange = () => setPermission(result.state)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+      if (permissionStatus) permissionStatus.onchange = null
+    }
+  }, [])
 
   const fail = (key) => {
     setError(key)
@@ -73,7 +95,7 @@ export const useCamera = (videoRef) => {
       const video = videoRef.current
       video.srcObject = stream
       await video.play().catch(() => {})
-      // Unplugged camera or permission revoked in the browser settings.
+      // Unplugged camera or permission taken back in the browser settings.
       stream.getVideoTracks()[0]?.addEventListener('ended', () => {
         release()
         fail('ended')
@@ -90,5 +112,7 @@ export const useCamera = (videoRef) => {
     setStatus('idle')
   }, [release])
 
-  return { status, error, start, stop }
+  return { status, error, permission, start, stop }
 }
+
+export default useCamera

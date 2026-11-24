@@ -1,25 +1,16 @@
-import { colorOf, inkOn } from './categories.js'
+import Logo from './Logo.jsx'
 import { costPer } from './money.js'
-
-const initials = (name) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join('')
 
 const urgency = (days) => (days <= 3 ? 'urgent' : days <= 7 ? 'soon' : 'later')
 
+// One row of the list. `sub` already carries its computed `next` renewal date and `days` left.
 const SubscriptionItem = ({ sub, view, money, date, onEdit, onRemove, t }) => {
+  // A yearly price in the monthly view (or the other way round) also shows its equivalent.
   const equivalent = sub.cycle !== view ? costPer(view, sub) : null
 
   return (
     <li className="sb-item">
-      {/* A generated "logo": initials on the category colour. */}
-      <span className="sb-logo" style={{ background: colorOf(sub.category), color: inkOn(sub.category) }} aria-hidden="true">
-        {initials(sub.name) || '?'}
-      </span>
+      <Logo name={sub.name} category={sub.category} />
 
       <div className="sb-item__main">
         <span className="sb-item__name">{sub.name}</span>

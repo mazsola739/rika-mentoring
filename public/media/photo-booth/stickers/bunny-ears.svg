@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="170" viewBox="0 0 200 170">
+  <!-- Bunny ears on a headband, a sticker of the Photo Booth lesson (drawn for this site). -->
+  <g transform="rotate(-14 64 96)">
+    <ellipse cx="64" cy="72" rx="28" ry="64" fill="#ffffff" stroke="#d9c8de" stroke-width="5" />
+    <ellipse cx="64" cy="80" rx="14" ry="46" fill="#f9a8cf" />
+  </g>
+  <g transform="rotate(14 136 96)">
+    <ellipse cx="136" cy="72" rx="28" ry="64" fill="#ffffff" stroke="#d9c8de" stroke-width="5" />
+    <ellipse cx="136" cy="80" rx="14" ry="46" fill="#f9a8cf" />
+  </g>
+  <path d="M16 160 Q100 116 184 160" fill="none" stroke="#f70677" stroke-width="13" stroke-linecap="round" />
+</svg>

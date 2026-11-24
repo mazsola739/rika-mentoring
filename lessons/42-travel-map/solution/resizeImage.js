@@ -1,7 +1,7 @@
 // Shrinks a photo before it is saved: localStorage only holds a few megabytes,
-// and a 480 px JPEG is plenty for a thumbnail.
-export function resizeImage(file, maxSize = 480, quality = 0.8) {
-  return new Promise((resolve, reject) => {
+// and a 480 px JPEG is plenty for a popup and a thumbnail.
+export const resizeImage = (file, maxSize = 480, quality = 0.8) =>
+  new Promise((resolve, reject) => {
     if (!file?.type.startsWith('image/')) {
       reject(new Error('not-an-image'))
       return
@@ -26,4 +26,3 @@ export function resizeImage(file, maxSize = 480, quality = 0.8) {
     }
     img.src = url
   })
-}

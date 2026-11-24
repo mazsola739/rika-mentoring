@@ -3,25 +3,30 @@ import { waterStatus } from './plantMath.js'
 import { tx } from './text.js'
 import PlantForm from './PlantForm.jsx'
 import PlantAvatar, { plantColor } from './PlantAvatar.jsx'
+import CareInfo from './CareInfo.jsx'
 
-function statusText(status, t) {
+const statusText = (status, t) => {
   if (status.dueIn < 0) return t.status.overdue(-status.dueIn)
   if (status.dueIn === 0) return t.status.today
   if (status.dueIn === 1) return t.status.soon
   return t.status.ok(status.dueIn)
 }
 
-const PlantCard = ({ plant, now, fmt, lang, t, onWater, onSave, onDelete }) => {
+const STATUS_ICON = { thirsty: '💧', soon: '⏳', ok: '✓' }
+
+const PlantCard = ({ plant, now, fmt, guide, lang, t, onWater, onSave, onDelete }) => {
   const [mode, setMode] = useState('view') // 'view' | 'edit' | 'confirm'
   const name = tx(plant.name, lang)
   const status = waterStatus(plant, now)
   const log = plant.log ?? []
+  const species = guide.byId.get(plant.species)
 
   if (mode === 'edit') {
     return (
       <li className="pc-card pc-plant">
         <PlantForm
           plant={plant}
+          guide={guide}
           lang={lang}
           t={t}
           onCancel={() => setMode('view')}
@@ -44,14 +49,18 @@ const PlantCard = ({ plant, now, fmt, lang, t, onWater, onSave, onDelete }) => {
             <PlantAvatar color={plantColor(plant)} />
           </span>
         )}
+        {/* The "I'm thirsty!" indicator: words and an icon, not only a color. */}
         <span className={`pc-pill is-${status.state}`}>
-          <span aria-hidden="true">{status.state === 'thirsty' ? '💧' : status.state === 'soon' ? '⏳' : '✓'}</span>
+          <span aria-hidden="true">{STATUS_ICON[status.state]}</span>
           {statusText(status, t)}
         </span>
       </div>
 
       <div className="pc-plant__body">
-        <h4>{name}</h4>
+        <div>
+          <h4>{name}</h4>
+          {species && <p className="pc-plant__latin">{species.latin}</p>}
+        </div>
         <p className="pc-plant__meta">
           {t.lastWatered(fmt.relative(status.days))} · {t.every(plant.interval)}
         </p>
@@ -91,6 +100,8 @@ const PlantCard = ({ plant, now, fmt, lang, t, onWater, onSave, onDelete }) => {
             </button>
           </div>
         )}
+
+        {species && <CareInfo species={species} lang={lang} t={t} />}
 
         <details className="pc-log">
           <summary>{t.history(log.length)}</summary>

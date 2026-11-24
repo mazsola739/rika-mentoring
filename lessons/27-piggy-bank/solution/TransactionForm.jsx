@@ -1,22 +1,34 @@
 import { useState } from 'react'
+import { useText } from '@shared/i18n.js'
 import { CATEGORIES } from './categories.js'
-import { parseAmount, todayISO } from './money.js'
+import { convert, decimalsOf } from './currencies.js'
+import { dayOf, monthKeyOf, todayISO } from './dates.js'
+import { parseAmount } from './money.js'
+import useFormatters from './useFormatters.js'
+import { TEXT } from './text.js'
 
-const MAX_CENTS = 10_000_000
+// The largest amount we accept: €100,000, converted into the wallet's currency.
+const MAX_IN_EUR = 10_000_000
 
-function validate(type, values, balance) {
+const validate = (type, values, balance, currency) => {
   const errors = {}
-  const cents = parseAmount(values.amount)
+  const cents = parseAmount(values.amount, decimalsOf(currency))
+  const max = convert(MAX_IN_EUR, 'EUR', currency)
   if (Number.isNaN(cents)) errors.amount = 'amount'
   else if (cents <= 0) errors.amount = 'zero'
-  else if (cents > MAX_CENTS) errors.amount = 'big'
+  else if (cents > max) errors.amount = 'big'
   else if (type === 'withdrawal' && cents > balance) errors.amount = 'tooMuch'
   if (!values.date || values.date > todayISO()) errors.date = 'date'
   if (values.note.length > 80) errors.note = 'note'
-  return { errors, cents }
+  return { errors, cents, max }
 }
 
-const TransactionForm = ({ balance, onAdd, fmt, t }) => {
+const TransactionForm = ({ wallet, balance, dispatch }) => {
+  const t = useText(TEXT)
+  const fmt = useFormatters()
+  const { currency } = wallet
+  const whole = decimalsOf(currency) === 0
+
   const [type, setType] = useState('deposit')
   const [values, setValues] = useState(() => ({
     amount: '',
@@ -24,11 +36,20 @@ const TransactionForm = ({ balance, onAdd, fmt, t }) => {
     date: todayISO(),
     note: '',
   }))
+  const [repeat, setRepeat] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [lastAdded, setLastAdded] = useState(null)
 
-  const { errors, cents } = validate(type, values, balance)
-  const show = (field) => (submitted && errors[field] ? t.errors[errors[field]] : undefined)
+  const { errors, cents, max } = validate(type, values, balance, currency)
+
+  // Most messages are plain text; two of them need a value from the wallet.
+  const errorText = (key) => {
+    if (key === 'amount') return t.errors.amount(whole)
+    if (key === 'big') return t.errors.big(fmt.money(max, currency))
+    return t.errors[key]
+  }
+  const show = (field) => (submitted && errors[field] ? errorText(errors[field]) : undefined)
+  const describe = (field) => (show(field) ? `pb-err-${field}` : undefined)
   const set = (field) => (e) => setValues((v) => ({ ...v, [field]: e.target.value }))
 
   const changeType = (next) => {
@@ -46,23 +67,22 @@ const TransactionForm = ({ balance, onAdd, fmt, t }) => {
       return
     }
     // Everything random or time-based happens here, outside the pure reducer.
-    const transaction = {
-      id: crypto.randomUUID(),
-      createdAt: Date.now(),
-      type,
-      amount: cents,
-      category: values.category,
-      date: values.date,
-      note: values.note.trim(),
+    const details = { walletId: wallet.id, type, amount: cents, category: values.category, note: values.note.trim() }
+    if (repeat) {
+      // A rule instead of a transaction: the reducer books it now and again every month.
+      const rule = { id: crypto.randomUUID(), ...details, day: dayOf(values.date), next: monthKeyOf(values.date) }
+      dispatch({ type: 'recurringAdded', rule, today: todayISO() })
+    } else {
+      dispatch({ type: 'transactionAdded', transaction: { id: crypto.randomUUID(), createdAt: Date.now(), ...details, date: values.date } })
     }
-    onAdd(transaction)
-    setLastAdded(transaction)
+    setLastAdded({ ...details, day: repeat ? dayOf(values.date) : null })
     setValues((v) => ({ ...v, amount: '', note: '' }))
+    setRepeat(false)
     setSubmitted(false)
   }
 
   const f = t.form
-  const describe = (field) => (show(field) ? `pb-err-${field}` : undefined)
+  const added = lastAdded && `${fmt.signed(lastAdded.amount, lastAdded.type, currency)} · ${t.categories[lastAdded.category]}`
 
   return (
     <form className="pb-card pb-form" onSubmit={submit} noValidate>
@@ -84,18 +104,18 @@ const TransactionForm = ({ balance, onAdd, fmt, t }) => {
         <label className="field">
           <span>{f.amount}</span>
           <span className="pb-amount">
-            <span aria-hidden="true">€</span>
             <input
               className="input"
               name="amount"
-              inputMode="decimal"
+              inputMode={whole ? 'numeric' : 'decimal'}
               autoComplete="off"
-              placeholder={f.amountPlaceholder}
+              placeholder={whole ? '0' : f.amountPlaceholder}
               value={values.amount}
               onChange={set('amount')}
               aria-invalid={Boolean(show('amount'))}
               aria-describedby={describe('amount')}
             />
+            <span className="pb-amount__unit">{currency}</span>
           </span>
           {show('amount') && (
             <small id="pb-err-amount" className="pb-error">
@@ -156,12 +176,20 @@ const TransactionForm = ({ balance, onAdd, fmt, t }) => {
         )}
       </label>
 
+      <label className="pb-check">
+        <input type="checkbox" name="repeat" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+        <span>
+          {f.repeat}
+          {values.date && <small> ({f.repeatHint(dayOf(values.date))})</small>}
+        </span>
+      </label>
+
       <button type="submit" className="btn pb-form__submit">
         {f.add[type]}
       </button>
 
       <p className="pb-form__status" role="status">
-        {lastAdded && f.added(`${fmt.signed(lastAdded.amount, lastAdded.type)} · ${t.categories[lastAdded.category]}`)}
+        {lastAdded && (lastAdded.day ? f.addedRecurring(added, lastAdded.day) : f.added(added))}
       </p>
     </form>
   )

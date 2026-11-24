@@ -1,96 +1,144 @@
 import { useState } from 'react'
-import AppFrame, { useLesson } from '@shared/ui/AppFrame.jsx'
+import AppFrame from '@shared/ui/AppFrame.jsx'
 import { useLang, useText } from '@shared/i18n.js'
-import { COLUMNS, createId, localize, sampleBoard } from './boardReducer.js'
-import { useBoard } from './useBoard.js'
+import { createId, emptyColumns, findCard, localize } from './kanbanReducer.js'
+import useKanban from './useKanban.js'
+import BoardTabs from './BoardTabs.jsx'
+import BoardHeader from './BoardHeader.jsx'
 import Board from './Board.jsx'
+import SyncBar from './SyncBar.jsx'
 import CardDialog from './CardDialog.jsx'
+import BoardDialog from './BoardDialog.jsx'
 import { TEXT } from './text.js'
 import './app.css'
-
-// Column accent colors from the lesson palette (light grey → black as work gets done).
-const COLUMN_COLOR = { todo: 3, doing: 2, done: 0 }
 
 const Kanban = () => {
   const lang = useLang()
   const t = useText(TEXT)
-  const { palette } = useLesson()
-  const [board, dispatch] = useBoard()
-  const [dialog, setDialog] = useState(null) // null | { column, card } (card is null when adding)
-  const [message, setMessage] = useState('')
+  const { boards, status, reload, apply, reset, saveStatus, retrySave, otherTabs, lastRemote } = useKanban()
+  const [activeId, setActiveId] = useState(null) // which board this tab shows (each tab can show another one)
+  const [dialog, setDialog] = useState(null) // null | { kind: 'card', column, card } | { kind: 'board', board }
+  const [message, setMessage] = useState('') // for screen readers: what the last action did
 
-  const total = COLUMNS.reduce((sum, column) => sum + board[column].length, 0)
-  const done = board.done.length
-  const colorOf = (column) => palette.colors[COLUMN_COLOR[column]] ?? 'var(--solid)'
+  // If the chosen board is gone (deleted here or in another tab), the first board is shown.
+  const board = boards.find((b) => b.id === activeId) ?? boards[0] ?? null
 
-  const save = ({ column, ...fields }) => {
+  if (status === 'loading') {
+    return (
+      <div className="kb kb-state" role="status">
+        <span className="kb-spinner" aria-hidden="true" />
+        {t.loading}
+      </div>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="kb kb-state kb-state--error" role="alert">
+        <p>{t.loadError}</p>
+        <button type="button" className="btn" onClick={reload}>
+          {t.tryAgain}
+        </button>
+      </div>
+    )
+  }
+
+  const saveCard = ({ column, ...fields }) => {
     if (dialog.card) {
-      const id = dialog.card.id
-      dispatch({ type: 'update', id, changes: fields })
-      if (column !== dialog.column) dispatch({ type: 'move', id, to: column })
-      setMessage(t.saved(fields.title))
+      const cardId = dialog.card.id
+      apply({ type: 'updateCard', boardId: board.id, cardId, changes: fields })
+      const place = findCard(board.columns, cardId)
+      if (place && place.column !== column) {
+        apply({ type: 'moveCard', boardId: board.id, cardId, to: column, index: board.columns[column].length })
+      }
+      setMessage(t.saved(localize(fields.title, lang)))
     } else {
-      dispatch({ type: 'add', column, card: { id: createId(), ...fields } })
-      setMessage(t.added(fields.title))
+      apply({ type: 'addCard', boardId: board.id, column, card: { id: createId(), ...fields } })
+      setMessage(t.added(localize(fields.title, lang)))
     }
-    setDialog(null)
   }
 
-  const remove = () => {
-    dispatch({ type: 'delete', id: dialog.card.id })
+  const deleteCard = () => {
+    apply({ type: 'deleteCard', boardId: board.id, cardId: dialog.card.id })
     setMessage(t.deleted(localize(dialog.card.title, lang)))
-    setDialog(null)
   }
 
-  const reset = () => {
-    if (window.confirm(t.resetConfirm)) dispatch({ type: 'reset', board: sampleBoard() })
+  const saveBoard = ({ name, members }) => {
+    if (dialog.board) {
+      apply({ type: 'updateBoard', boardId: dialog.board.id, changes: { name, members } })
+      setMessage(t.boardSaved(localize(name, lang)))
+    } else {
+      const newBoard = { id: createId(), name, members, columns: emptyColumns() }
+      apply({ type: 'addBoard', board: newBoard })
+      setActiveId(newBoard.id)
+      setMessage(t.boardAdded(name))
+    }
+  }
+
+  const deleteBoard = () => {
+    apply({ type: 'deleteBoard', boardId: dialog.board.id })
+    setActiveId(null)
+    setMessage(t.boardDeleted(localize(dialog.board.name, lang)))
+  }
+
+  const restoreSamples = () => {
+    if (!window.confirm(t.resetConfirm)) return
+    setActiveId(null)
+    reset()
   }
 
   return (
     <div className="kb">
-      <div className="kb-head">
-        <div className="kb-progress">
-          <span className="kb-progress__label">{t.progress(done, total)}</span>
-          <span className="kb-progress__bar" aria-hidden="true">
-            <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-          </span>
+      <SyncBar otherTabs={otherTabs} lastRemote={lastRemote} boards={boards} saveStatus={saveStatus} onRetry={retrySave} />
+
+      <BoardTabs boards={boards} activeId={board?.id} onSelect={setActiveId} onNew={() => setDialog({ kind: 'board', board: null })} />
+
+      {board ? (
+        <>
+          <BoardHeader
+            board={board}
+            onSettings={() => setDialog({ kind: 'board', board })}
+            onAddCard={() => setDialog({ kind: 'card', column: 'todo', card: null })}
+          />
+          <Board
+            board={board}
+            onMoveCard={(cardId, to, index) => apply({ type: 'moveCard', boardId: board.id, cardId, to, index })}
+            onAddCard={(column) => setDialog({ kind: 'card', column, card: null })}
+            onEditCard={(card, column) => setDialog({ kind: 'card', column, card })}
+          />
+          <p className="kb-help">{t.help}</p>
+        </>
+      ) : (
+        <div className="kb-state">
+          <p>{t.noBoards}</p>
+          <button type="button" className="btn" onClick={() => setDialog({ kind: 'board', board: null })}>
+            {t.createBoard}
+          </button>
         </div>
-        <button type="button" className="btn" onClick={() => setDialog({ column: 'todo', card: null })}>
-          <span aria-hidden="true">+</span> {t.addCard}
-        </button>
-      </div>
-
-      <Board
-        board={board}
-        dispatch={dispatch}
-        colorOf={colorOf}
-        announce={setMessage}
-        onAdd={(column) => setDialog({ column, card: null })}
-        onEdit={(card, column) => setDialog({ column, card })}
-      />
-
-      <p id="kb-help" className="kb-help">
-        {t.help}
-      </p>
+      )}
 
       <div className="kb-footer">
-        <button type="button" className="kb-link" onClick={reset}>
+        <button type="button" className="kb-link" onClick={restoreSamples}>
           {t.reset}
         </button>
       </div>
 
-      <p className="visually-hidden" aria-live="assertive">
+      <p className="visually-hidden" aria-live="polite">
         {message}
       </p>
 
-      {dialog && (
+      {dialog?.kind === 'card' && board && (
         <CardDialog
           card={dialog.card}
           column={dialog.column}
-          onSave={save}
-          onDelete={remove}
+          members={board.members}
+          onSave={saveCard}
+          onDelete={deleteCard}
           onClose={() => setDialog(null)}
         />
+      )}
+      {dialog?.kind === 'board' && (
+        <BoardDialog board={dialog.board} onSave={saveBoard} onDelete={deleteBoard} onClose={() => setDialog(null)} />
       )}
     </div>
   )

@@ -1,53 +1,45 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import MoodPicker from './MoodPicker.jsx'
 import { tx } from './text.js'
 
 const NOTE_MAX = 280
+const SLEEP_MAX = 16
 
-// Edits one day. The parent gives it key={date}, so picking another day starts fresh
-// from that day's saved entry: no effect is needed to "sync" the local draft.
-const DayEditor = ({ date, entry, isToday, colors, fmt, lang, t, onSave, onDelete, onToday }) => {
+// The form of one day: mood, note, hours of sleep, exercise. It starts from the saved entry
+// (or empty), keeps a local draft while you type and hands a finished entry to onSave.
+const DayEditor = ({ entry, lang, t, titleId, onSave, onCancel }) => {
   const [mood, setMood] = useState(entry?.mood ?? 0)
   const [note, setNote] = useState(() => tx(entry?.note, lang))
-  const [status, setStatus] = useState(null) // 'saved' | 'deleted' | 'pickMood'
-  const formRef = useRef(null)
+  // An <input> value is always text: '' means "not logged", Number() happens on save.
+  const [sleep, setSleep] = useState(typeof entry?.sleep === 'number' ? String(entry.sleep) : '')
+  const [exercise, setExercise] = useState(entry?.exercise === true)
+  const [error, setError] = useState(null) // 'pickMood' | 'badSleep'
 
   const submit = (e) => {
     e.preventDefault()
+    const form = e.currentTarget
+    const hours = sleep.trim() === '' ? null : Number(sleep)
     if (!mood) {
-      setStatus('pickMood')
-      formRef.current?.elements.mood?.[0]?.focus()
+      setError('pickMood')
+      form.elements.mood[0].focus()
       return
     }
-    onSave(date, { mood, note: note.trim(), updatedAt: new Date().toISOString() })
-    setStatus('saved')
-  }
-
-  const remove = () => {
-    onDelete(date)
-    setMood(0)
-    setNote('')
-    setStatus('deleted')
+    if (hours !== null && !(hours >= 0 && hours <= SLEEP_MAX)) {
+      setError('badSleep')
+      form.elements.sleep.focus()
+      return
+    }
+    onSave({ mood, note: note.trim(), sleep: hours, exercise, updatedAt: new Date().toISOString() })
   }
 
   return (
-    <form ref={formRef} className="md-card md-editor" onSubmit={submit} noValidate aria-labelledby="md-editor-title">
-      <div className="md-editor__head">
-        <h3 id="md-editor-title">{isToday ? t.todayQuestion : t.dayQuestion(fmt.longDate(date))}</h3>
-        {!isToday && (
-          <button type="button" className="md-link" onClick={onToday}>
-            {t.backToToday}
-          </button>
-        )}
-      </div>
-
+    <form className="md-editor" onSubmit={submit} noValidate aria-labelledby={titleId}>
       <MoodPicker
         value={mood}
         onChange={(value) => {
           setMood(value)
-          setStatus(null)
+          setError(null)
         }}
-        colors={colors}
         labels={t.moods}
         legend={t.moodLegend}
       />
@@ -62,10 +54,7 @@ const DayEditor = ({ date, entry, isToday, colors, fmt, lang, t, onSave, onDelet
           maxLength={NOTE_MAX}
           placeholder={t.notePlaceholder}
           value={note}
-          onChange={(e) => {
-            setNote(e.target.value)
-            setStatus(null)
-          }}
+          onChange={(e) => setNote(e.target.value)}
           aria-describedby="md-note-count"
         />
         <small id="md-note-count" className="md-editor__count">
@@ -73,22 +62,48 @@ const DayEditor = ({ date, entry, isToday, colors, fmt, lang, t, onSave, onDelet
         </small>
       </label>
 
+      <div className="md-editor__habits">
+        <label className="field">
+          <span>
+            {t.sleep} <small>({t.optional})</small>
+          </span>
+          <input
+            className="input"
+            type="number"
+            name="sleep"
+            inputMode="decimal"
+            min="0"
+            max={SLEEP_MAX}
+            step="0.5"
+            placeholder={t.sleepPlaceholder}
+            value={sleep}
+            aria-invalid={error === 'badSleep'}
+            onChange={(e) => {
+              setSleep(e.target.value)
+              setError(null)
+            }}
+          />
+        </label>
+        <label className="md-check">
+          <input type="checkbox" checked={exercise} onChange={(e) => setExercise(e.target.checked)} />
+          <span>{t.exercise}</span>
+        </label>
+      </div>
+
       <div className="md-row">
         <button type="submit" className="btn">
           {entry ? t.update : t.save}
         </button>
-        {entry && (
-          <button type="button" className="btn btn--ghost" onClick={remove}>
-            {t.delete}
+        {onCancel && (
+          <button type="button" className="btn btn--ghost" onClick={onCancel}>
+            {t.cancel}
           </button>
         )}
-        <p className={`md-editor__status${status === 'pickMood' ? ' is-error' : ''}`} role="status">
-          {status && t[status]}
+        <p className="md-editor__error" role="alert">
+          {error === 'pickMood' && t.pickMood}
+          {error === 'badSleep' && t.badSleep(SLEEP_MAX)}
         </p>
       </div>
-      {entry?.updatedAt && status !== 'deleted' && (
-        <p className="md-muted">{t.lastSaved(fmt.dateTime(entry.updatedAt))}</p>
-      )}
     </form>
   )
 }

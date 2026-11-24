@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 // Works like useState, but the value survives a page reload.
 // `isValid` protects the app from old or hand-edited data in storage.
-export const useLocalStorage = (key, initialValue, isValid = () => true) => {
+const useLocalStorage = (key, initialValue, isValid = () => true) => {
   const [value, setValue] = useState(() => {
     try {
       const raw = localStorage.getItem(key)
@@ -27,3 +27,5 @@ export const useLocalStorage = (key, initialValue, isValid = () => true) => {
 
   return [value, setValue]
 }
+
+export default useLocalStorage

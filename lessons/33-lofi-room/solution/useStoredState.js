@@ -1,25 +1,34 @@
 import { useEffect, useState } from 'react'
 
-function read(key, fallback) {
+// The browser storage to use: localStorage keeps a value for every tab and visit,
+// sessionStorage only for this one tab (until it is closed).
+const storageOf = (session) => (session ? sessionStorage : localStorage)
+
+const read = (key, fallback, session, isValid) => {
   try {
-    const raw = localStorage.getItem(key)
-    return raw === null ? fallback : JSON.parse(raw)
+    const raw = storageOf(session).getItem(key)
+    if (raw !== null) {
+      const value = JSON.parse(raw)
+      if (isValid(value)) return value
+    }
   } catch {
-    return fallback
+    // unreadable or blocked storage: start from the fallback
   }
+  return typeof fallback === 'function' ? fallback() : fallback
 }
 
-// useState that also lives in localStorage (e.g. the mixer levels).
-export const useStoredState = (key, initial) => {
-  const [value, setValue] = useState(() => read(key, initial))
+// useState that also lives in the browser's storage, so it survives a reload.
+// `isValid` protects the app from old or hand-edited data.
+export const useStoredState = (key, initialValue, { session = false, isValid = () => true } = {}) => {
+  const [value, setValue] = useState(() => read(key, initialValue, session, isValid))
 
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value))
+      storageOf(session).setItem(key, JSON.stringify(value))
     } catch {
       // storage full or blocked: the value still works for this visit
     }
-  }, [key, value])
+  }, [key, value, session])
 
   return [value, setValue]
 }

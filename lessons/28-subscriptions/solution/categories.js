@@ -1,15 +1,15 @@
-// Category colours come from the lesson palette (Hummingbird). Labels are in text.js.
+// Categories with their colours from the site's Peacock palette (labels are in text.js).
+// Gold, turquoise and blue are a step darker or lighter than the palette's own, so all seven
+// are equally strong and stay apart for colour-blind eyes too.
+// `ink` is the letter colour that stays readable on the logo badge.
 export const CATEGORIES = [
-  { key: 'streaming', color: '#0098B1' },
-  { key: 'music', color: '#F2415E' },
-  { key: 'software', color: '#01465C' },
-  { key: 'cloud', color: '#02A268' },
-  { key: 'news', color: '#FDBF01' },
-  { key: 'fitness', color: '#F05101' },
-  { key: 'other', color: '#0B0F2C' },
+  { key: 'streaming', color: '#F70677', ink: '#FFFFFF' },
+  { key: 'music', color: '#0197D8', ink: '#FFFFFF' },
+  { key: 'software', color: '#FD7701', ink: '#070B1A' },
+  { key: 'cloud', color: '#9A03B7', ink: '#FFFFFF' },
+  { key: 'news', color: '#01A892', ink: '#070B1A' },
+  { key: 'fitness', color: '#E0A000', ink: '#070B1A' },
+  { key: 'other', color: '#2D5FB0', ink: '#FFFFFF' },
 ]
 
-export const colorOf = (key) => CATEGORIES.find((c) => c.key === key)?.color ?? '#0B0F2C'
-
-// Text colour that stays readable on the category colour (yellow needs dark text).
-export const inkOn = (key) => (key === 'news' ? '#0B0F2C' : '#FFFFFF')
+export const categoryOf = (key) => CATEGORIES.find((c) => c.key === key) ?? CATEGORIES.at(-1)

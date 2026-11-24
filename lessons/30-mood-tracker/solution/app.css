@@ -1,4 +1,6 @@
 .md {
+  --md-danger: color-mix(in srgb, var(--magenta) 75%, var(--ink));
+  --md-faint: color-mix(in srgb, var(--ink-soft) 55%, var(--paper));
   container-type: inline-size;
   display: grid;
   gap: 18px;
@@ -12,6 +14,22 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 21px;
+}
+
+.md h3:focus {
+  outline: none;
+}
+
+.md h3:focus-visible {
+  outline: 3px solid var(--solid-text);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.md h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
 }
 
 .md-row {
@@ -63,7 +81,55 @@
 }
 
 .md-link--danger {
-  color: #b23a0a;
+  color: var(--md-danger);
+}
+
+.md-nav {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.md-nav:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.md-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ── Reminder banner (the fallback) ─────────────────────── */
+.md-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--solid);
+  border-left-width: 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--solid) 12%, var(--paper));
+}
+
+.md-banner__icon {
+  font-size: 26px;
+}
+
+.md-banner__text {
+  display: grid;
+  flex: 1 1 160px;
+  gap: 2px;
+  font-size: 14.5px;
 }
 
 /* ── Stats ──────────────────────────────────────────────── */
@@ -96,7 +162,7 @@
   letter-spacing: 0.08em;
   line-height: 1.3;
   text-transform: uppercase;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .md-stats strong {
@@ -113,17 +179,37 @@
   align-items: start;
 }
 
-/* ── Editor ─────────────────────────────────────────────── */
-.md-editor {
+.md-columns--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ── Day panel: details or form ─────────────────────────── */
+.md-day-panel {
   border-top: 4px solid var(--solid);
 }
 
-.md-editor__head {
+.md-day-panel__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
+}
+
+.md-day-panel__status {
+  margin: 0;
+  color: var(--solid-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.md-day-panel__status:empty {
+  display: none;
+}
+
+.md-editor {
+  display: grid;
+  gap: 14px;
 }
 
 .md-label {
@@ -167,7 +253,9 @@
   border-radius: 16px;
   background: var(--paper);
   font-size: clamp(24px, 6cqi, 32px);
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .md-picker__option:hover .md-picker__face {
@@ -211,15 +299,86 @@
   justify-self: end;
 }
 
-.md-editor__status {
+.md-editor__habits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+}
+
+.md-editor__habits .field {
+  flex: 1 1 8em;
+  max-width: 11em;
+}
+
+.md-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.md-check input {
+  width: 20px;
+  height: 20px;
   margin: 0;
-  color: var(--solid-text);
+}
+
+.md-editor__error {
+  margin: 0;
+  color: var(--md-danger);
   font-size: 14px;
   font-weight: 700;
 }
 
-.md-editor__status.is-error {
-  color: #b23a0a;
+.md-details {
+  display: grid;
+  gap: 14px;
+}
+
+.md-details__mood {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--md-color);
+  color: var(--md-ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.md-details__emoji {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.md-details__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.md-details__list div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.md-details__list dt {
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.md-details__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ── Calendar ───────────────────────────────────────────── */
@@ -239,29 +398,6 @@
   order: 4;
 }
 
-.md-nav {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.md-nav:hover:not(:disabled) {
-  background: var(--paper-2);
-}
-
-.md-nav:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
 .md-grid {
   border-collapse: separate;
   border-spacing: 4px;
@@ -272,10 +408,12 @@
 
 .md-grid th {
   padding-bottom: 2px;
+  overflow: hidden;
   color: var(--ink-soft);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
+  text-overflow: clip;
   text-transform: uppercase;
 }
 
@@ -338,9 +476,9 @@ button.md-day:hover {
 }
 
 .md-day.is-future {
-  background: transparent;
-  color: #b9b1a5;
   border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--md-faint);
 }
 
 .md-calendar__help {
@@ -377,81 +515,80 @@ button.md-day:hover {
   font-size: 13px;
 }
 
-/* ── Chart ──────────────────────────────────────────────── */
+/* ── Trend chart (Recharts draws the SVG) ───────────────── */
+.md-chart__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.md-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.md-chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-chart__key {
+  display: inline-block;
+  width: 22px;
+}
+
+.md-chart__key.is-daily {
+  border-top: 2px dashed var(--ink-soft);
+}
+
+.md-chart__key.is-trend {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--solid-dark);
+}
+
 .md-chart__plot {
-  position: relative;
+  min-width: 0;
 }
 
 .md-chart__plot svg {
-  display: block;
-  width: 100%;
-  height: auto;
   overflow: visible;
 }
 
-.md-chart__level line {
-  stroke: #ece6dc;
-  stroke-width: 1;
+.md-chart__plot .recharts-surface:focus {
+  outline: none;
 }
 
-.md-chart__level text {
-  font-size: 15px;
-}
-
-.md-chart__day {
-  fill: var(--ink-soft);
-  font-family: var(--font-body);
-  font-size: 12px;
-}
-
-.md-chart__avg {
-  stroke: var(--ink-soft);
-  stroke-width: 1;
-  stroke-dasharray: 4 4;
-}
-
-.md-chart__avg-label {
-  fill: var(--ink-soft);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.md-chart__line {
-  stroke: var(--solid-dark);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.md-chart__line.is-gap {
-  stroke-dasharray: 3 5;
-  opacity: 0.7;
+.md-chart__plot .recharts-surface:focus-visible {
+  outline: 3px solid var(--solid-text);
+  outline-offset: 4px;
 }
 
 .md-chart__dot {
-  stroke: var(--paper);
-  stroke-width: 2;
-  transition: r 0.12s ease;
-}
-
-.md-chart__hit {
-  cursor: pointer;
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
 
 .md-tooltip {
-  position: absolute;
-  z-index: 1;
   display: grid;
   gap: 2px;
-  width: max-content;
   max-width: 220px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
   box-shadow: var(--shadow);
+  color: var(--ink);
   font-size: 13px;
-  pointer-events: none;
 }
 
 .md-tooltip em {
@@ -459,8 +596,265 @@ button.md-day:hover {
   font-style: normal;
 }
 
+.md-chart__summary {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .md-chart__note {
   font-size: 12.5px;
+}
+
+/* ── Weekly summary ─────────────────────────────────────── */
+.md-week__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.md-week__nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-week__range {
+  min-width: 7.5em;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.md-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-week__days li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.md-week__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.md-week__day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: clamp(14px, 3.4cqi, 20px);
+  line-height: 1;
+}
+
+button.md-week__day {
+  cursor: pointer;
+}
+
+button.md-week__day:hover {
+  border-color: var(--ink-soft);
+}
+
+.md-week__day.has-entry {
+  border-color: transparent;
+  background: var(--md-color);
+}
+
+.md-week__day.is-future {
+  border-style: dashed;
+  background: transparent;
+}
+
+.md-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.md-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.md-facts div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.md-facts dt {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.md-facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.md-facts small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ── Correlations ───────────────────────────────────────── */
+.md-compare {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.md-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.md-bar__label {
+  grid-column: 1 / -1;
+  font-size: 13.5px;
+}
+
+.md-bar__label small {
+  color: var(--ink-soft);
+}
+
+.md-bar__track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--paper-2);
+}
+
+.md-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--solid-dark);
+}
+
+.md-bar + .md-bar .md-bar__fill {
+  background: var(--md-faint);
+}
+
+.md-bar__value {
+  min-width: 2.2em;
+  font-family: var(--font-display);
+  text-align: right;
+}
+
+.md-compare__sentence {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+/* ── Reminder settings ──────────────────────────────────── */
+.md-reminder__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 32px;
+}
+
+.md-reminder__time {
+  width: 9em;
+}
+
+.md-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The real checkbox stays on top of the drawn switch, invisible, so clicks and keys reach it. */
+.md-switch input {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.md-switch__track {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--ink-soft);
+  transition: background-color 0.15s ease;
+}
+
+.md-switch__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 0.15s ease;
+}
+
+.md-switch input:checked + .md-switch__track {
+  background: var(--solid-text);
+}
+
+.md-switch input:checked + .md-switch__track::after {
+  transform: translateX(18px);
+}
+
+.md-switch input:focus-visible + .md-switch__track {
+  outline: 3px solid var(--solid-text);
+  outline-offset: 3px;
+}
+
+.md-reminder__tested {
+  margin: 0;
+  color: var(--solid-text);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .md-foot {
@@ -473,8 +867,21 @@ button.md-day:hover {
   font-size: 13px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .md-picker__face,
+  .md-switch__track,
+  .md-switch__track::after {
+    transition: none;
+  }
+
+  .md-picker__option:hover .md-picker__face {
+    transform: none;
+  }
+}
+
 @container (max-width: 680px) {
-  .md-columns {
+  .md-columns,
+  .md-columns--even {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -498,8 +905,7 @@ button.md-day:hover {
     font-size: 11px;
   }
 
-  .md-chart__day,
-  .md-chart__avg-label {
-    font-size: 16px;
+  .md-stats strong {
+    font-size: 19px;
   }
 }

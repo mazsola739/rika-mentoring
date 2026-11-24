@@ -1,15 +1,26 @@
 import { useEffect, useState } from 'react'
+import { useLang, useText } from '@shared/i18n.js'
 import { ALL_CATEGORIES, CATEGORIES, iconOf } from './categories.js'
-import { monthKeyOf, todayISO } from './money.js'
-import { byNewest, signedAmount, totalsOf } from './walletReducer.js'
+import { decimalsOf } from './currencies.js'
+import { monthKeyOf, todayISO } from './dates.js'
+import { byNewest, signedAmount, totalsOf } from './totals.js'
 import { downloadCsv } from './csv.js'
-import { tx } from './text.js'
+import useFormatters from './useFormatters.js'
+import { TEXT, tx } from './text.js'
 
-const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
+// The list starts short; "Show all" opens the rest.
+const FIRST_ROWS = 8
+
+const TransactionList = ({ wallet, transactions, dispatch }) => {
+  const t = useText(TEXT)
+  const lang = useLang()
+  const fmt = useFormatters()
+  const { currency } = wallet
   const [type, setType] = useState('all')
   const [category, setCategory] = useState('all')
   const [month, setMonth] = useState('all')
   const [lastDeleted, setLastDeleted] = useState(null)
+  const [showAll, setShowAll] = useState(false)
 
   // The undo offer disappears after a few seconds; the cleanup cancels the old timer.
   useEffect(() => {
@@ -28,6 +39,7 @@ const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
     .filter((x) => month === 'all' || monthKeyOf(x.date) === month)
     .sort(byNewest)
   const totals = totalsOf(visible)
+  const shown = showAll ? visible : visible.slice(0, FIRST_ROWS)
   const filtered = type !== 'all' || category !== 'all' || month !== 'all'
 
   const changeType = (next) => {
@@ -42,25 +54,27 @@ const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
   }
 
   const remove = (item) => {
-    dispatch({ type: 'removed', id: item.id })
+    dispatch({ type: 'transactionRemoved', id: item.id })
     setLastDeleted(item)
   }
 
   const undo = () => {
-    dispatch({ type: 'added', transaction: lastDeleted })
+    dispatch({ type: 'transactionAdded', transaction: lastDeleted })
     setLastDeleted(null)
   }
 
   const exportCsv = () => {
-    const header = [t.csv.date, t.csv.type, t.csv.category, t.csv.note, t.csv.amount]
+    const c = t.csv
+    const header = [c.date, c.type, c.category, c.note, c.amount, c.currency]
     const rows = visible.map((x) => [
       x.date,
       t.types[x.type],
       t.categories[x.category],
       tx(x.note, lang),
-      (signedAmount(x) / 100).toFixed(2),
+      (signedAmount(x) / 100).toFixed(decimalsOf(currency)),
+      currency,
     ])
-    downloadCsv(`piggy-bank-${todayISO()}.csv`, [header, ...rows])
+    downloadCsv(`piggy-bank-${currency.toLowerCase()}-${todayISO()}.csv`, [header, ...rows])
   }
 
   const l = t.list
@@ -109,7 +123,7 @@ const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
       </div>
 
       <p className="pb-list__summary" aria-live="polite">
-        {l.summary(visible.length, fmt.money(totals.income), fmt.money(totals.expense))}
+        {l.summary(visible.length, fmt.money(totals.income, currency), fmt.money(totals.expense, currency))}
       </p>
 
       {lastDeleted && (
@@ -132,10 +146,10 @@ const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
         </div>
       ) : (
         <ul className="pb-items">
-          {visible.map((x) => {
+          {shown.map((x) => {
             const label = t.categories[x.category]
             const note = tx(x.note, lang)
-            const amount = fmt.signed(x.amount, x.type)
+            const amount = fmt.signed(x.amount, x.type, currency)
             return (
               <li key={x.id} className="pb-item">
                 <span className={`pb-item__icon is-${x.type}`} aria-hidden="true">
@@ -146,6 +160,11 @@ const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
                   <span className="pb-item__meta">
                     {note ? `${label} · ` : ''}
                     <time dateTime={x.date}>{fmt.day(x.date)}</time>
+                    {x.recurringId && (
+                      <span className="pb-tag">
+                        <span aria-hidden="true">↻</span> {l.monthly}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span className={`pb-item__amount is-${x.type}`}>{amount}</span>
@@ -161,6 +180,12 @@ const TransactionList = ({ transactions, dispatch, fmt, lang, t }) => {
             )
           })}
         </ul>
+      )}
+
+      {visible.length > FIRST_ROWS && (
+        <button type="button" className="btn btn--ghost pb-list__more" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? l.showFewer : l.showAll(visible.length)}
+        </button>
       )}
     </section>
   )

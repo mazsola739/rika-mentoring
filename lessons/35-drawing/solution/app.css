@@ -4,16 +4,9 @@
   container-type: inline-size;
 }
 
-/* ── Toolbar ─────────────────────────────────────────────── */
-.dr-toolbar {
-  display: grid;
-  grid-template-columns: auto minmax(150px, 1fr);
-  gap: 14px 20px;
-  align-items: end;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper-2);
+/* A focus ring with enough contrast on white and on the light gray panels. */
+.dr :focus-visible {
+  outline-color: var(--solid-text);
 }
 
 .dr-label {
@@ -24,7 +17,21 @@
   font-weight: 700;
 }
 
-.dr-group {
+/* ── Toolbar ─────────────────────────────────────────────── */
+.dr-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 240px);
+  gap: 14px 20px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper-2);
+}
+
+.dr-tools,
+.dr-actions {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -32,11 +39,13 @@
 
 .dr-tool,
 .dr-action {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   min-height: 42px;
-  padding: 0 14px;
+  padding: 0 13px;
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--paper);
@@ -61,6 +70,30 @@
   cursor: default;
 }
 
+.dr-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.dr-save {
+  margin-left: auto;
+}
+
+/* Colors (left) and size (right) share the middle row. */
+.dr-colors {
+  grid-row: 2;
+  grid-column: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dr-size {
+  grid-row: 2;
+  grid-column: 2;
+}
+
 .dr-size__row {
   display: flex;
   align-items: center;
@@ -75,30 +108,17 @@
 .dr-size__preview {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   flex: none;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background:
-    linear-gradient(45deg, var(--paper-2) 25%, transparent 25% 75%, var(--paper-2) 75%) 0 0 / 12px 12px,
-    linear-gradient(45deg, var(--paper-2) 25%, transparent 25% 75%, var(--paper-2) 75%) 6px 6px / 12px 12px,
-    var(--paper);
+  background: var(--paper);
 }
 
 .dr-size__preview span {
-  max-width: 58px;
-  max-height: 58px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
-}
-
-.dr-colors {
-  grid-column: 1 / -1;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
 }
 
 .dr-colors__list {
@@ -109,8 +129,8 @@
 
 .dr-swatch {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -130,7 +150,16 @@
 .dr-swatch--custom {
   display: block;
   overflow: hidden;
-  background: conic-gradient(#f43f5e, #f97316, #fde047, #22c55e, #38bdf8, #8b5cf6, #d946ef, #f43f5e);
+  background: conic-gradient(
+    var(--pava-magenta),
+    var(--pava-orange),
+    var(--pava-gold),
+    var(--pava-turquoise),
+    var(--pava-sky),
+    var(--pava-blue),
+    var(--pava-violet),
+    var(--pava-magenta)
+  );
 }
 
 .dr-swatch--custom input {
@@ -143,37 +172,42 @@
 }
 
 .dr-swatch--custom:focus-within {
-  outline: 3px solid var(--solid-light);
+  outline: 3px solid var(--solid-text);
   outline-offset: 3px;
 }
 
-.dr-actions {
-  grid-column: 1 / -1;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.dr-download {
-  margin-left: auto;
-}
-
-/* ── Canvas ──────────────────────────────────────────────── */
-.dr-canvas {
+/* ── The canvases ────────────────────────────────────────── */
+.dr-board {
   position: relative;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: #fff; /* the paper under the transparent layers */
   box-shadow: var(--shadow);
 }
 
-.dr-canvas canvas {
+/* Every layer and the preview fill the board, stacked in the order of the HTML. */
+.dr-board canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
+}
+
+.dr-board canvas[hidden] {
+  display: none;
+}
+
+.dr-board__top {
   /* No scrolling or zooming while a finger draws on the canvas. */
   touch-action: none;
   cursor: crosshair;
+}
+
+.dr-board.is-blocked .dr-board__top {
+  cursor: not-allowed;
 }
 
 .dr-cursor {
@@ -194,12 +228,180 @@
   border-style: dashed;
 }
 
-.dr-error {
+.dr-hint {
+  margin: -6px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.dr-notice {
   margin: 0;
   padding: 10px 14px;
   border-radius: 12px;
-  background: #fdecee;
-  color: #8a1c2b;
+  background: #fff1df;
+  color: #6b3a00;
+  font-weight: 600;
+}
+
+/* ── Layers and live panels ──────────────────────────────── */
+.dr-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.dr-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.dr-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.dr-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dr-panel__actions .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.dr-layers {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dr-layer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.dr-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.dr-icon-btn:hover:not(:disabled) {
+  border-color: var(--ink-soft);
+}
+
+.dr-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dr-icon-btn[aria-pressed='false'] {
+  background: var(--paper-2);
+  color: var(--ink-soft);
+}
+
+.dr-layer__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 14px/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dr-layer__name:hover {
+  border-color: var(--ink-soft);
+}
+
+.dr-layer__name[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.dr-layer__name small {
+  color: var(--solid-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dr-layer__name .dr-layer__hidden {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.dr-live__dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+
+.dr-live__dot.is-live {
+  background: var(--solid);
+  box-shadow: 0 0 0 0 var(--solid);
+  animation: dr-pulse 1.8s ease-out infinite;
+}
+
+@keyframes dr-pulse {
+  to {
+    box-shadow: 0 0 0 8px rgb(0 0 0 / 0);
+  }
+}
+
+.dr-live__status,
+.dr-live__note {
+  margin: 0;
+}
+
+.dr-live__note {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.dr-live__drawing {
+  min-height: 1.3em;
+  margin: -6px 0 0;
+  color: var(--solid-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dr-live__open {
+  justify-self: start;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  text-decoration: none;
 }
 
 /* ── Shortcuts ───────────────────────────────────────────── */
@@ -216,7 +418,7 @@
 
 .dr-keys dl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 8px 16px;
   margin: 12px 0 0;
 }
@@ -240,17 +442,36 @@
   border-radius: 7px;
   background: var(--paper-2);
   font: 700 12px/1.2 var(--font-body);
-  white-space: nowrap;
+  white-space: pre;
 }
 
-@container (max-width: 520px) {
+@media (prefers-reduced-motion: reduce) {
+  .dr-live__dot.is-live {
+    animation: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .dr-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 540px) {
   .dr-toolbar {
     grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .dr-colors,
+  .dr-size {
+    grid-row: auto;
+    grid-column: 1;
   }
 
   /* Icon-only buttons; the text stays for screen readers. */
-  .dr-tool span,
-  .dr-action span {
+  .dr-tool__label,
+  .dr-action__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -261,12 +482,20 @@
 
   .dr-tool,
   .dr-action {
-    width: 44px;
-    justify-content: center;
+    width: 42px;
     padding: 0;
   }
 
-  .dr-download {
-    margin-left: 0;
+  .dr-tools,
+  .dr-actions {
+    gap: 5px;
+  }
+
+  .dr-keys dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dr-keys dl > div {
+    flex-wrap: wrap;
   }
 }

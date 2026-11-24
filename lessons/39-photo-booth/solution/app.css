@@ -1,34 +1,44 @@
 .pb {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   container-type: inline-size;
 }
 
-/* ── Stage: frame color around the live preview ─────────── */
+/* ── Stage: the frame's color around the live preview ───── */
 .pb-stage {
   --frame: var(--solid);
   padding: clamp(8px, 2.4cqw, 18px);
+  border: 1px solid var(--line);
   border-radius: calc(var(--radius) + 4px);
   background: var(--frame);
   box-shadow: var(--shadow);
   transition: background-color 0.2s ease;
 }
 
+/* An instant photo has a wide bottom edge. */
+.pb-stage.is-instant {
+  padding-bottom: clamp(26px, 8cqw, 60px);
+}
+
 .pb-screen {
   position: relative;
   display: grid;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  aspect-ratio: 4 / 3; /* a longer message may make it taller on a narrow phone */
+  border-radius: 10px;
   background: #110f10;
   color: #fff;
 }
 
+/* The video fills the box but never sizes it (a phone camera may send a tall picture);
+   the messages are in the flow, so a long one can make the box taller instead of being cut off. */
 .pb-video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
-  /* Mirrored like a mirror; the saved photos are mirrored the same way. */
+  /* Mirrored like a mirror; the photos are mirrored the same way. */
   transform: scaleX(-1);
 }
 
@@ -37,33 +47,36 @@
 }
 
 .pb-overlay {
-  position: absolute;
-  inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 10px;
-  padding: 24px;
+  padding: 20px;
+  border-radius: inherit;
   text-align: center;
-  background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.08), transparent 60%), #110f10;
+  background: #110f10;
 }
 
 .pb-overlay h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(20px, 4cqw, 26px);
+  font-size: clamp(19px, 4cqw, 26px);
 }
 
 .pb-overlay p {
   max-width: 430px;
   margin: 0 0 6px;
-  color: rgb(255 255 255 / 0.82);
-  font-size: 15px;
+  color: rgb(255 255 255 / 0.85);
+  font-size: clamp(14px, 2.6cqw, 15px);
 }
 
 .pb-overlay .btn {
   background: var(--solid-light);
   color: #110f10;
+}
+
+.pb-overlay .btn:hover {
+  background: #fff;
 }
 
 .pb-overlay__icon {
@@ -85,7 +98,49 @@
   }
 }
 
-/* Countdown number */
+/* ── Stickers on the preview ─────────────────────────────── */
+.pb-stickers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* a sticker pushed past the edge is cut off, like on the photo */
+  border-radius: inherit;
+}
+
+.pb-sticker {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.pb-sticker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pb-sticker.is-draggable {
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none; /* the finger drags the sticker instead of scrolling the page */
+}
+
+.pb-sticker.is-draggable:active {
+  cursor: grabbing;
+}
+
+.pb-sticker.is-draggable:focus-visible {
+  outline: 3px dashed #fff;
+  outline-offset: 4px;
+}
+
+/* ── Countdown, badges and flash ─────────────────────────── */
 .pb-count {
   position: absolute;
   inset: 0;
@@ -93,9 +148,9 @@
   place-items: center;
   font-family: var(--font-display);
   font-size: clamp(90px, 26cqw, 180px);
-  font-weight: 700;
+  font-weight: 800;
   color: #fff;
-  text-shadow: 0 6px 30px rgb(0 0 0 / 0.45);
+  text-shadow: 0 6px 30px rgb(0 0 0 / 0.5);
   pointer-events: none;
   animation: pb-pop 1s ease-out both;
 }
@@ -124,14 +179,38 @@
   left: 12px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.6);
+  background: rgb(0 0 0 / 0.65);
   font-size: 14px;
   font-weight: 700;
+}
+
+.pb-badge--rec {
+  right: 12px;
+  left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pb-badge--rec::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff4d4d;
+  animation: pb-blink 1s steps(2, start) infinite;
+}
+
+@keyframes pb-blink {
+  to {
+    visibility: hidden;
+  }
 }
 
 .pb-flash {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: #fff;
   opacity: 0;
   pointer-events: none;
@@ -147,31 +226,102 @@
   }
 }
 
-/* ── Controls ────────────────────────────────────────────── */
-.pb-controls {
+/* ── Shutter button and messages ─────────────────────────── */
+.pb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pb-shoot {
+  min-width: min(100%, 200px);
+  min-height: 50px;
+  font-size: 16px;
+}
+
+.pb-shoot__dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.pb-message {
+  margin: -4px 0 0;
+  color: var(--solid-text);
+  font-weight: 600;
+}
+
+.pb-message.is-error {
+  color: #b3261e;
+}
+
+.pb-message:empty {
+  display: none;
+}
+
+/* ── Settings ────────────────────────────────────────────── */
+.pb-settings {
   display: grid;
   gap: 14px;
 }
 
+@container (min-width: 640px) {
+  .pb-settings {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  /* The short "Shot" box runs across the whole width, its two rows side by side. */
+  .pb-group--shot {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 28px;
+  }
+}
+
 .pb-group {
+  display: grid;
+  gap: 14px;
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
 }
 
+/* float puts the legend inside the box instead of on its border */
 .pb-group legend {
-  margin-bottom: 8px;
+  float: left;
+  width: 100%;
+  margin: 0;
   padding: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.pb-group:disabled .pb-row,
+.pb-group:disabled .pb-chips,
+.pb-group:disabled .field,
+.pb-group:disabled .pb-check {
+  opacity: 0.55;
+}
+
+.pb-row {
+  display: grid;
+  gap: 8px;
+}
+
+.pb-row__label {
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-soft);
-}
-
-.pb-group:disabled {
-  opacity: 0.55;
 }
 
 .pb-chips,
@@ -181,9 +331,19 @@
   gap: 8px;
 }
 
+.pb-sticker-chip {
+  padding-left: 10px;
+}
+
+.pb-sticker-chip img {
+  width: 28px;
+  height: 22px;
+  object-fit: contain;
+}
+
 .pb-swatch {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -198,49 +358,41 @@
     0 0 0 5px var(--ink);
 }
 
-.pb-actions {
+.pb-check {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
-  padding-top: 4px;
+  min-height: 32px;
+  font-size: 15px;
+  cursor: pointer;
 }
 
-.pb-shoot {
-  min-width: 190px;
-  min-height: 50px;
-  font-size: 16px;
+.pb-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
 }
 
-.pb-shoot__dot {
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  background: var(--accent);
+.pb-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
 }
 
-.pb-message {
-  margin: -6px 0 0;
-  color: var(--solid-text);
-  font-weight: 600;
-}
-
-.pb-message.is-error {
-  color: #b3261e;
-}
-
-.pb-message:empty {
-  display: none;
+.pb-size input {
+  width: 100%;
 }
 
 /* ── Gallery ─────────────────────────────────────────────── */
 .pb-gallery {
+  display: grid;
+  gap: 12px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
 
 .pb-title {
-  margin: 0 0 12px;
+  margin: 0;
   font-family: var(--font-display);
   font-size: 22px;
 }
@@ -248,6 +400,16 @@
 .pb-muted {
   margin: 0;
   color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.pb-empty {
+  margin: 0;
+  padding: 26px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--ink-soft);
+  text-align: center;
 }
 
 .pb-gallery__layout {
@@ -269,8 +431,8 @@
 
 .pb-result img {
   max-width: 100%;
-  max-height: 520px;
-  border-radius: 6px;
+  max-height: 540px;
+  border-radius: 4px;
   box-shadow: var(--shadow);
 }
 
@@ -284,14 +446,15 @@
 .pb-thumbs {
   display: grid;
   gap: 10px;
-  max-height: 560px;
+  max-height: 600px;
   margin: 0;
-  padding: 2px;
+  padding: 4px;
   overflow-y: auto;
   list-style: none;
 }
 
 .pb-thumb {
+  position: relative;
   display: block;
   width: 100%;
   padding: 4px;
@@ -312,6 +475,35 @@
   object-fit: contain;
 }
 
+.pb-thumb__tag {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.pb-thumb__tag--warn {
+  top: 8px;
+  bottom: auto;
+  background: #b3261e;
+}
+
+@container (max-width: 420px) {
+  .pb-overlay {
+    padding: 16px 12px;
+  }
+
+  .pb-overlay__icon {
+    display: none;
+  }
+}
+
 @container (max-width: 520px) {
   .pb-gallery__layout {
     grid-template-columns: minmax(0, 1fr);
@@ -326,7 +518,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pb-spinner,
   .pb-count,
-  .pb-flash {
+  .pb-badge--rec::before {
     animation: none;
   }
 

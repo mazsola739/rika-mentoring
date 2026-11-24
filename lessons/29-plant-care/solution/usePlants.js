@@ -3,7 +3,7 @@ import { createSamplePlants } from './samplePlants.js'
 
 const KEY = 'rika:plant-care:plants'
 
-function load() {
+const load = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY))
     if (Array.isArray(saved)) return saved
@@ -29,14 +29,4 @@ export const usePlants = () => {
   }, [plants])
 
   return [plants, setPlants, saveFailed]
-}
-
-// A clock that ticks once a minute, so "thirsty" appears without a page reload.
-export const useNow = (interval = 60_000) => {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), interval)
-    return () => clearInterval(timer)
-  }, [interval])
-  return now
 }
