@@ -1,0 +1,186 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.shop {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.shop__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.shop__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shop__input,
+.shop__select {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.shop__input {
+  flex: 1 1 140px;
+}
+
+.shop__qty {
+  flex: 0 0 72px;
+}
+
+.shop__input:focus,
+.shop__select:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.shop__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop__button:hover {
+  background: #01504a;
+}
+
+.shop__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.shop__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.shop__group {
+  display: grid;
+  gap: 6px;
+}
+
+.shop__aisle {
+  margin: 8px 0 0;
+  color: #017b6b;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.shop__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.shop__label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.shop__name {
+  overflow-wrap: anywhere;
+}
+
+.shop__item.is-done .shop__name {
+  color: #8a94a6;
+  text-decoration: line-through;
+}
+
+.shop__amount {
+  color: #5b6576;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop__stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shop__icon {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f8;
+  color: #1c2333;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shop__icon:hover {
+  background: #e4e8ee;
+}
+
+.shop__icon--delete {
+  background: transparent;
+  color: #5b6576;
+}
+
+.shop__icon--delete:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.shop__progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e4e8ee;
+}
+
+.shop__progress i {
+  display: block;
+  height: 100%;
+  background: #01c5ac;
+  transition: width 0.3s;
+}
+
+.shop__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.shop__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}

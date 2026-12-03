@@ -1,0 +1,74 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.fc {
+  display: grid;
+  gap: 18px;
+  max-width: 460px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.fc__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.fc__counter {
+  margin: 0;
+  color: #5b6576;
+  text-align: center;
+  font-weight: 600;
+}
+
+.fc__nav,
+.fc__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.fc__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fc__button:hover {
+  background: #01504a;
+}
+
+.fc__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.fc__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.fc__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e4e8ee;
+}
+
+.fc__bar i {
+  display: block;
+  height: 100%;
+  background: #01c5ac;
+  transition: width 0.3s;
+}
+
+.fc__status {
+  margin: 0;
+  color: #5b6576;
+  text-align: center;
+  font-size: 0.9rem;
+}

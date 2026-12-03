@@ -1,0 +1,127 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.qr {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.qr__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.qr__layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.qr__controls {
+  display: grid;
+  gap: 14px;
+}
+
+.qr__field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.qr__field input[type='text'],
+.qr__field input[type='password'],
+.qr__field textarea,
+.qr__field select {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.qr__field input:focus,
+.qr__field textarea:focus,
+.qr__field select:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.qr__colors {
+  display: flex;
+  gap: 16px;
+}
+
+.qr__tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.qr__tab {
+  padding: 8px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.qr__tab.is-active {
+  border-color: #017b6b;
+  background: #017b6b;
+  color: #fff;
+}
+
+.qr__preview {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.qr__frame {
+  display: grid;
+  place-items: center;
+  min-width: 220px;
+  min-height: 220px;
+  max-width: 100%;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid #e4e8ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.qr__empty {
+  margin: 0;
+  color: #5b6576;
+  text-align: center;
+}
+
+.qr__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qr__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qr__button:hover {
+  background: #01504a;
+}
+
+.qr__button:disabled {
+  background: #c9d1de;
+  cursor: not-allowed;
+}

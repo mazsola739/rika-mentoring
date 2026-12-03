@@ -1,0 +1,152 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.notes {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.notes__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.notes__layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.notes__form,
+.notes__main {
+  display: grid;
+  gap: 10px;
+}
+
+.notes__field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+textarea.notes__field {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.notes__field:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.notes__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.notes__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notes__button:hover {
+  background: #01504a;
+}
+
+.notes__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.notes__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.notes__words,
+.notes__count {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.85rem;
+}
+
+.notes__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes__card {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(11 18 32 / 0.05);
+}
+
+.notes__card.is-editing {
+  border-color: #01c5ac;
+}
+
+.notes__card-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.notes__card-body {
+  margin: 0;
+  color: #394256;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.notes__card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  color: #5b6576;
+  font-size: 0.8rem;
+}
+
+.notes__link {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: #017b6b;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.notes__link--danger {
+  color: #c4045f;
+}
+
+.notes__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}

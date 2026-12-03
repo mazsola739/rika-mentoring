@@ -63,7 +63,9 @@
         "build": "A light / dark switch that remembers your choice",
         "learn": "Context API, CSS variables, a custom hook"
       }
-    }
+    },
+    "dir": "02-dark-mode",
+    "exercise": true
   },
   {
     "n": 3,
@@ -95,7 +97,9 @@
         "build": "Strong passwords with a slider and options",
         "learn": "Controlled inputs, randomness, Clipboard API"
       }
-    }
+    },
+    "dir": "03-password-generator",
+    "exercise": true
   },
   {
     "n": 4,
@@ -127,7 +131,9 @@
         "build": "A word game that turns your words into a story",
         "learn": "Controlled fields, string templates, conditions"
       }
-    }
+    },
+    "dir": "04-mad-libs",
+    "exercise": true
   },
   {
     "n": 5,
@@ -159,7 +165,9 @@
         "build": "QR codes from text or links, ready to download",
         "learn": "npm packages, controlled input, file download"
       }
-    }
+    },
+    "dir": "05-qr-code",
+    "exercise": true
   },
   {
     "n": 6,
@@ -191,7 +199,9 @@
         "build": "Study cards that flip, shuffle and save progress",
         "learn": "3D CSS flip, shuffling, a useLocalStorage hook"
       }
-    }
+    },
+    "dir": "06-flashcards",
+    "exercise": true
   },
   {
     "n": 7,
@@ -223,7 +233,9 @@
         "build": "Random color palettes you can lock and copy",
         "learn": "Arrays in state, keyboard events, Clipboard API"
       }
-    }
+    },
+    "dir": "07-color-palette",
+    "exercise": true
   },
   {
     "n": 8,
@@ -255,7 +267,9 @@
         "build": "A calculator for the four basic operations",
         "learn": "useState, event handling, components and props"
       }
-    }
+    },
+    "dir": "08-calculator",
+    "exercise": true
   },
   {
     "n": 9,
@@ -287,7 +301,9 @@
         "build": "A to-do list with filters that remembers tasks",
         "learn": "Lists with keys, CRUD in state, useEffect"
       }
-    }
+    },
+    "dir": "09-todo",
+    "exercise": true
   },
   {
     "n": 10,
@@ -319,7 +335,9 @@
         "build": "A grocery list grouped by aisle",
         "learn": "Grouping and sorting arrays, controlled forms"
       }
-    }
+    },
+    "dir": "10-shopping-list",
+    "exercise": true
   },
   {
     "n": 11,
@@ -351,7 +369,9 @@
         "build": "A notes app with search and dates",
         "learn": "CRUD, derived values for search, dates"
       }
-    }
+    },
+    "dir": "11-notes",
+    "exercise": true
   },
   {
     "n": 12,
@@ -383,7 +403,9 @@
         "build": "A photo gallery with a slideshow and a lightbox",
         "learn": "setInterval with cleanup, modals, file upload"
       }
-    }
+    },
+    "dir": "12-image-gallery",
+    "exercise": true
   },
   {
     "n": 13,
@@ -415,7 +437,9 @@
         "build": "A card-matching memory game with animations",
         "learn": "Complex state, setTimeout, shuffling, animations"
       }
-    }
+    },
+    "dir": "13-memory-game",
+    "exercise": true
   },
   {
     "n": 14,

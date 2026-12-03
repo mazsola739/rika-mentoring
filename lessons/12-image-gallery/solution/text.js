@@ -1,0 +1,26 @@
+export const TEXT = {
+  hu: {
+    title: 'Képgaléria',
+    open: (title) => `Megnyitás: ${title}`,
+    close: 'Bezárás',
+    prev: 'Előző',
+    next: 'Következő',
+    play: 'Diavetítés',
+    pause: 'Szünet',
+    upload: 'Saját képek hozzáadása',
+    remove: (title) => `Eltávolítás: ${title}`,
+    count: (position, total) => `${position} / ${total}`,
+  },
+  en: {
+    title: 'Image Gallery',
+    open: (title) => `Open: ${title}`,
+    close: 'Close',
+    prev: 'Previous',
+    next: 'Next',
+    play: 'Slideshow',
+    pause: 'Pause',
+    upload: 'Add your own pictures',
+    remove: (title) => `Remove: ${title}`,
+    count: (position, total) => `${position} of ${total}`,
+  },
+}

@@ -1,0 +1,28 @@
+export const TEXT = {
+  hu: {
+    title: 'Teendők',
+    placeholder: 'Mit kell csinálni?',
+    newTask: 'Új teendő',
+    add: 'Hozzáad',
+    edit: 'Szerkesztés',
+    remove: 'Törlés',
+    empty: 'Itt még nincs semmi. Adj hozzá egy teendőt!',
+    emptyFilter: 'Ebben a szűrőben nincs teendő.',
+    filters: { all: 'Mind', active: 'Folyamatban', done: 'Kész' },
+    left: (n) => `${n} teendő van hátra`,
+    clear: 'Késznek jelöltek törlése',
+  },
+  en: {
+    title: 'To-Do List',
+    placeholder: 'What needs doing?',
+    newTask: 'New task',
+    add: 'Add',
+    edit: 'Edit',
+    remove: 'Delete',
+    empty: 'Nothing here yet. Add a task!',
+    emptyFilter: 'No tasks in this filter.',
+    filters: { all: 'All', active: 'Active', done: 'Done' },
+    left: (n) => `${n} ${n === 1 ? 'task' : 'tasks'} left`,
+    clear: 'Clear completed',
+  },
+}

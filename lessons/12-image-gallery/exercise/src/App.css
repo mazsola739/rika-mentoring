@@ -1,0 +1,166 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.gallery {
+  display: grid;
+  gap: 16px;
+  max-width: 820px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.gallery__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.gallery__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery__item {
+  position: relative;
+}
+
+.gallery__thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: #e4e8ee;
+  cursor: zoom-in;
+}
+
+.gallery__thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+
+.gallery__thumb:hover img,
+.gallery__thumb:focus-visible img {
+  transform: scale(1.06);
+}
+
+.gallery__remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(11 18 32 / 0.7);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gallery__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gallery__button:hover {
+  background: #01504a;
+}
+
+.gallery__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.gallery__upload {
+  position: relative;
+  display: inline-block;
+}
+
+.gallery__upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.gallery__upload:focus-within {
+  outline: 2px solid #01c5ac;
+  outline-offset: 2px;
+}
+
+.gallery__dialog {
+  width: min(92vw, 860px);
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #0b1220;
+  color: #eef2fa;
+}
+
+.gallery__dialog::backdrop {
+  background: rgb(7 11 26 / 0.8);
+}
+
+.gallery__figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.gallery__figure img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #070b1a;
+}
+
+.gallery__caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #9aa7c2;
+  font-size: 0.9rem;
+}
+
+.gallery__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.gallery__controls .gallery__button--ghost {
+  border-color: #3a4a6b;
+  background: transparent;
+  color: #eef2fa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery__thumb img {
+    transition: none;
+  }
+}
