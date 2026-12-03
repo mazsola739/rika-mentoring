@@ -161,6 +161,7 @@ export default function App() {
             <span className="brand__name">Rika Mentoring</span>
           </a>
           <div className="topnav__links">
+            <a href="./start.html">{t.nav.start}</a>
             <a href="#path">{t.nav.path}</a>
             <a href="#lessons">{t.nav.lessons}</a>
             <a href="#stack">{t.nav.stack}</a>

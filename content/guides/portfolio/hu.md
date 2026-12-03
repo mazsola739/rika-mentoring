@@ -15,6 +15,8 @@ szintje egymásra épül. Az első végén már kész, működő oldalad lesz, a
 
 ### Mielőtt elkezded
 
+(Ugyanez a beállítás, egy helyen, a [Mielőtt elkezded](../../../start.html) oldalon is megvan.)
+
 Három programra lesz szükséged, mindhárom ingyenes:
 
 - **Node.js** (az LTS-verzió, [nodejs.org](https://nodejs.org)): ez futtatja a gépeden a

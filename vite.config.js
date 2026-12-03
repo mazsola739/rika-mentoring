@@ -29,11 +29,11 @@ export default defineConfig({
   // Local dev address: http://localhost:7020. strictPort: fail instead of moving to another port.
   server: { port: 7020, strictPort: true },
   // Look for dependencies only in the site's own pages, not in the exercise projects.
-  optimizeDeps: { entries: ['index.html', 'lesson.html', 'lessons/*/solution/index.html'] },
+  optimizeDeps: { entries: ['index.html', 'lesson.html', 'start.html', 'lessons/*/solution/index.html'] },
   preview: { port: 7020, strictPort: true },
   build: {
     rolldownOptions: {
-      input: { main: resolve(root, 'index.html'), lesson: resolve(root, 'lesson.html'), ...lessonEntries },
+      input: { main: resolve(root, 'index.html'), lesson: resolve(root, 'lesson.html'), start: resolve(root, 'start.html'), ...lessonEntries },
     },
   },
 })

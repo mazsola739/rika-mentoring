@@ -240,6 +240,7 @@ export default function GuideView({ slug, lang, t, exercise, onSolution, next })
           </div>
         ))}
 
+        {onSolution && (
         <section className="gd-card gd-finish">
           <h2>{t.finishTitle}</h2>
           <p>{t.finishText}</p>
@@ -254,6 +255,7 @@ export default function GuideView({ slug, lang, t, exercise, onSolution, next })
             )}
           </div>
         </section>
+        )}
       </div>
     </div>
   )

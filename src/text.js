@@ -2,7 +2,7 @@
 export const SHELL_TEXT = {
   en: {
     docTitle: 'Rika Mentoring – React projects',
-    nav: { path: 'Learning path', lessons: 'Lessons', stack: 'How it’s built' },
+    nav: { start: 'Before you start', path: 'Learning path', lessons: 'Lessons', stack: 'How it’s built' },
     kicker: 'Mentored React projects · 2023–2026',
     titleLead: '50 React projects,',
     titleRest: 'from first steps to advanced.',
@@ -70,7 +70,7 @@ export const SHELL_TEXT = {
   },
   hu: {
     docTitle: 'Rika Mentoring – React-projektek',
-    nav: { path: 'Tanulási út', lessons: 'Leckék', stack: 'Hogyan készült' },
+    nav: { start: 'Mielőtt elkezded', path: 'Tanulási út', lessons: 'Leckék', stack: 'Hogyan készült' },
     kicker: 'Mentorált React-projektek · 2023–2026',
     titleLead: '50 React-projekt,',
     titleRest: 'a teljesen kezdőtől a haladóig.',

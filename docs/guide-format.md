@@ -106,6 +106,10 @@ P:\dev\rika-mentoring\node_modules`), build with the site's Vite, and remove the
 
 - The exercise is a plain project: it never imports from this site (`@shared/…`). Anything it needs from the site is
   copied in as a small, readable file:
+  - **Lessons that need data from a server:** copy `shared/fake-server/fakeApi.js` as `src/fakeApi.js`. It is one pretend
+    server for the whole course (exchange rates, movies, books, characters, memes, weather, meals, a picture of the day,
+    and saved collections for your own data); the list of its addresses is at the top of the file. Add a new data set
+    there when a lesson needs one, and use `fakeFetch` exactly like `fetch`.
   - **Lessons with a pretend back end** (`createMockApi` / `createChannel` from `shared/mock-api/index.js`): copy it
     as `src/fakeApi.js` (English comments) and say in the guide what it pretends to be.
   - **Lessons with an npm library:** add it to the exercise's `package.json` and to the site's, with the same version.

@@ -17,6 +17,8 @@ explain everything you need.
 
 ### Before you start
 
+(The same setup, in one place, is on the [Before you start](../../../start.html) page.)
+
 You need three programs, all free:
 
 - **Node.js** (the LTS version, [nodejs.org](https://nodejs.org)): it runs the [[development server]] on your
