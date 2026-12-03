@@ -1,0 +1,180 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.reviews {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.reviews__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.reviews__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.reviews__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.reviews__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.reviews__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reviews__button:hover {
+  filter: brightness(0.95);
+}
+
+.reviews__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.reviews__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.reviews__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.reviews__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.reviews__card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e1e6ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.reviews__card a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.reviews__name {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.reviews__meta {
+  margin: 0;
+  color: #5b6577;
+  font-size: 0.9rem;
+}
+
+.reviews__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.reviews__bar .reviews__field {
+  flex: 1;
+}
+
+.reviews__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews__stars {
+  display: inline-flex;
+  color: #c9d1de;
+  font-size: 1.2rem;
+  letter-spacing: 1px;
+}
+
+.reviews__star {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reviews__star.is-on,
+.reviews__stars .is-on {
+  color: #e0a800;
+}
+
+.reviews__form {
+  display: grid;
+  gap: 10px;
+}
+
+.reviews__review {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #e1e6ee;
+}
+
+.reviews__review p {
+  margin: 0;
+}
+
+.reviews__bars {
+  display: grid;
+  gap: 4px;
+}
+
+.reviews__row {
+  display: grid;
+  grid-template-columns: 24px 1fr 24px;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.reviews__track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e1e6ee;
+}
+
+.reviews__track > div {
+  height: 100%;
+  background: #e0a800;
+}

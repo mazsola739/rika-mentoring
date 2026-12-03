@@ -1,0 +1,167 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.movies {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.movies__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.movies__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.movies__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.movies__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.movies__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.movies__button:hover {
+  filter: brightness(0.95);
+}
+
+.movies__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.movies__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.movies__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.movies__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.movies__nav {
+  display: flex;
+  gap: 16px;
+}
+
+.movies__nav a {
+  color: #0b7a69;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.movies__nav a.active {
+  text-decoration: underline;
+}
+
+.movies__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movies__card {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+
+.movies__card a {
+  display: grid;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.movies__poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #dfe5ee;
+}
+
+.movies__name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.movies__meta {
+  margin: 0;
+  color: #5b6577;
+  font-size: 0.85rem;
+}
+
+.movies__heart {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  color: #c0392b;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.movies__pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+
+.movies__detail {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 520px) {
+  .movies__detail {
+    grid-template-columns: 1fr;
+  }
+}

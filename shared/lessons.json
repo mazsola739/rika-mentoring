@@ -471,7 +471,9 @@
         "build": "A currency converter with live exchange rates",
         "learn": "fetch, loading and error states, a useFetch hook"
       }
-    }
+    },
+    "dir": "14-currency-converter",
+    "exercise": true
   },
   {
     "n": 15,
@@ -503,7 +505,9 @@
         "build": "A space picture of the day, browsable by date",
         "learn": "APIs with a key, dates, images or videos, caching"
       }
-    }
+    },
+    "dir": "15-space-explorer",
+    "exercise": true
   },
   {
     "n": 16,
@@ -535,7 +539,9 @@
         "build": "A typing test with live speed and accuracy",
         "learn": "useRef, timers, computing on every keystroke"
       }
-    }
+    },
+    "dir": "16-typing-test",
+    "exercise": true
   },
   {
     "n": 17,
@@ -567,7 +573,9 @@
         "build": "A piano you play with the mouse or keyboard",
         "learn": "Keyboard events, Web Audio API, UI from arrays"
       }
-    }
+    },
+    "dir": "17-piano",
+    "exercise": true
   },
   {
     "n": 18,
@@ -599,7 +607,9 @@
         "build": "A video player with its own controls",
         "learn": "useRef, the HTML5 video API, accessibility"
       }
-    }
+    },
+    "dir": "18-video-player",
+    "exercise": true
   },
   {
     "n": 19,
@@ -631,7 +641,9 @@
         "build": "A five-letter word-guessing game",
         "learn": "Global key events, a grid in state, game logic"
       }
-    }
+    },
+    "dir": "19-wordle",
+    "exercise": true
   },
   {
     "n": 20,
@@ -663,7 +675,9 @@
         "build": "A movie finder with detail pages",
         "learn": "React Router, useFetch and useDebounce hooks"
       }
-    }
+    },
+    "dir": "20-movie-search",
+    "exercise": true
   },
   {
     "n": 21,
@@ -695,7 +709,9 @@
         "build": "Book search with your own reading lists",
         "learn": "Searching an API, moving items between lists"
       }
-    }
+    },
+    "dir": "21-book-library",
+    "exercise": true
   },
   {
     "n": 22,
@@ -727,7 +743,9 @@
         "build": "A sign-up form split into clear steps",
         "learn": "State across steps, validation, React Hook Form"
       }
-    }
+    },
+    "dir": "22-multi-step-form",
+    "exercise": true
   },
   {
     "n": 23,
@@ -759,7 +777,9 @@
         "build": "A fan wiki with lists and detail pages",
         "learn": "Dynamic routing, search, filters, pagination"
       }
-    }
+    },
+    "dir": "23-fan-wiki",
+    "exercise": true
   },
   {
     "n": 24,
@@ -791,7 +811,9 @@
         "build": "Star ratings and reviews with averages",
         "learn": "Reusable components, derived data, sorting"
       }
-    }
+    },
+    "dir": "24-review-rating",
+    "exercise": true
   },
   {
     "n": 25,
@@ -823,7 +845,9 @@
         "build": "A meme maker with templates and your own photos",
         "learn": "Drawing on canvas, image upload, downloads"
       }
-    }
+    },
+    "dir": "25-meme-generator",
+    "exercise": true
   },
   {
     "n": 26,
@@ -855,7 +879,9 @@
         "build": "A blog with posts written in Markdown",
         "learn": "Routing, CRUD, rendering Markdown"
       }
-    }
+    },
+    "dir": "26-blog",
+    "exercise": true
   },
   {
     "n": 27,

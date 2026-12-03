@@ -1,0 +1,196 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.meme {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.meme__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.meme__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.meme__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.meme__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.meme__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.meme__button:hover {
+  filter: brightness(0.95);
+}
+
+.meme__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.meme__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.meme__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.meme__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.meme {
+  max-width: 640px;
+}
+
+.meme__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #e3e7ee;
+  touch-action: none;
+  cursor: grab;
+}
+
+.meme__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #5b6577;
+}
+
+.meme__templates {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.meme__thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.meme__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.meme__thumb.is-active {
+  border-color: #01c5ac;
+}
+
+.meme__upload {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.meme__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.meme__layers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meme__layer {
+  display: grid;
+  grid-template-columns: 1fr 96px 40px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.meme__layer input[type='color'] {
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #c9d1de;
+  border-radius: 8px;
+  background: none;
+}
+
+.meme__sticker {
+  padding: 4px 8px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.meme__gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meme__gallery img {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+}
+
+.meme__gallery li {
+  display: grid;
+  gap: 6px;
+}
+
+a.meme__button {
+  text-decoration: none;
+}

@@ -1,0 +1,26 @@
+export const TEXT = {
+  hu: {
+    title: 'Interaktív zongora',
+    octave: 'Oktáv',
+    instrument: 'Hangszín',
+    instruments: { sine: 'Lágy (szinusz)', triangle: 'Fuvola (háromszög)', square: 'Játék (négyszög)', sawtooth: 'Vonós (fűrész)' },
+    record: 'Felvétel',
+    stop: 'Leállít',
+    play: 'Lejátszás',
+    recording: 'Felvétel folyik…',
+    keys: 'Zongora',
+    hint: 'Kattints a billentyűkre, vagy játssz a számítógép billentyűzetén: A S D F G H J K (fehér), W E T Y U (fekete).',
+  },
+  en: {
+    title: 'Musical Instrument',
+    octave: 'Octave',
+    instrument: 'Sound',
+    instruments: { sine: 'Soft (sine)', triangle: 'Flute (triangle)', square: 'Game (square)', sawtooth: 'Strings (sawtooth)' },
+    record: 'Record',
+    stop: 'Stop',
+    play: 'Play back',
+    recording: 'Recording…',
+    keys: 'Piano',
+    hint: 'Click the keys, or play on your computer keyboard: A S D F G H J K (white), W E T Y U (black).',
+  },
+}

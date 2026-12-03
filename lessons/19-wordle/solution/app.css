@@ -1,0 +1,232 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.five {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.five__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.five__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.five__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.five__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.five__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.five__button:hover {
+  filter: brightness(0.95);
+}
+
+.five__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.five__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.five__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.five__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.five__board {
+  display: grid;
+  gap: 6px;
+  justify-content: center;
+}
+
+.five__row {
+  display: grid;
+  grid-template-columns: repeat(5, 54px);
+  gap: 6px;
+}
+
+.five__row.is-shaking {
+  animation: five-shake 0.4s;
+}
+
+.five__tile {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  border: 2px solid #c9d1de;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.five__tile.is-filled {
+  border-color: #6b7488;
+}
+
+.five__tile.is-correct,
+.five__tile.is-present,
+.five__tile.is-absent {
+  border-color: transparent;
+  color: #fff;
+  animation: five-flip 0.5s ease both;
+  animation-delay: calc(var(--col) * 0.2s);
+}
+
+.five__tile.is-correct {
+  background: #1f9d6b;
+}
+
+.five__tile.is-present {
+  background: #c99a13;
+}
+
+.five__tile.is-absent {
+  background: #6b7488;
+}
+
+.five__message {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.five__keyboard {
+  display: grid;
+  gap: 6px;
+}
+
+.five__keys {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.five__key {
+  min-width: 30px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #dfe5ee;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.five__key--wide {
+  padding-inline: 12px;
+}
+
+.five__key.is-correct,
+.five__key.is-present,
+.five__key.is-absent {
+  color: #fff;
+}
+
+.five__key.is-correct {
+  background: #1f9d6b;
+}
+
+.five__key.is-present {
+  background: #c99a13;
+}
+
+.five__key.is-absent {
+  background: #6b7488;
+}
+
+.five__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+}
+
+.five__stats dt {
+  color: #5b6577;
+  font-size: 0.8rem;
+}
+
+.five__stats dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.five__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+@keyframes five-flip {
+  0% {
+    transform: rotateX(0);
+  }
+  50% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0);
+  }
+}
+
+@keyframes five-shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
