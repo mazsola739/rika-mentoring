@@ -1,4 +1,4 @@
-// A közös leckeoldal (AppFrame, helyőrző) szövegei.
+// A közös leckeoldal (AppFrame) szövegei.
 export const FRAME_TEXT = {
   hu: {
     home: 'Összes lecke',
@@ -9,14 +9,10 @@ export const FRAME_TEXT = {
     beginner: 'Kezdő',
     intermediate: 'Közép',
     advanced: 'Haladó',
-    palette: 'Színvilág',
     prev: 'Előző lecke',
     next: 'Következő lecke',
     appRegion: 'Az alkalmazás',
     lessonRegion: 'A lecke',
-    soonTitle: 'Fejlesztés alatt',
-    soonText: 'Ez a lecke élő kódolás során készül el.',
-    soonFirst: 'Első lépés (kezdő szint):',
     viewsLabel: 'A lecke nézetei',
     tabGuide: 'Útmutató',
     tabSolution: 'Megoldás',
@@ -50,14 +46,10 @@ export const FRAME_TEXT = {
     beginner: 'Beginner',
     intermediate: 'Intermediate',
     advanced: 'Advanced',
-    palette: 'Palette',
     prev: 'Previous lesson',
     next: 'Next lesson',
     appRegion: 'The app',
     lessonRegion: 'The lesson',
-    soonTitle: 'In development',
-    soonText: 'This lesson is being built in a live coding session.',
-    soonFirst: 'First step (beginner level):',
     viewsLabel: 'Lesson views',
     tabGuide: 'Guide',
     tabSolution: 'Solution',

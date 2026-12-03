@@ -7,8 +7,9 @@ import { resolve } from 'node:path'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const lessonsDir = resolve(root, 'lessons')
 
-// Every lesson is a folder lessons/<NN-slug>/ with solution/ (the finished app, a page of this site)
+// A finished lesson is a folder lessons/<NN-slug>/ with solution/ (the finished app, a page of this site)
 // and exercise/ (the learner's starting project: its own Vite app, not part of this build).
+// Lessons without a folder share the empty page lesson.html.
 // Each lessons/<NN-slug>/solution/index.html is its own entry point with its own bundle.
 const lessonEntries = existsSync(lessonsDir)
   ? Object.fromEntries(
@@ -28,11 +29,11 @@ export default defineConfig({
   // Local dev address: http://localhost:7020. strictPort: fail instead of moving to another port.
   server: { port: 7020, strictPort: true },
   // Look for dependencies only in the site's own pages, not in the exercise projects.
-  optimizeDeps: { entries: ['index.html', 'lessons/*/solution/index.html'] },
+  optimizeDeps: { entries: ['index.html', 'lesson.html', 'lessons/*/solution/index.html'] },
   preview: { port: 7020, strictPort: true },
   build: {
     rolldownOptions: {
-      input: { main: resolve(root, 'index.html'), ...lessonEntries },
+      input: { main: resolve(root, 'index.html'), lesson: resolve(root, 'lesson.html'), ...lessonEntries },
     },
   },
 })

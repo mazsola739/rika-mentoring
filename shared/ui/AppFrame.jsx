@@ -2,6 +2,7 @@ import { Suspense, createContext, lazy, useContext, useEffect, useState } from '
 import lessons from '../lessons.json'
 import site from '../site.json'
 import { tierByKey } from '../tiers.js'
+import { lessonHref } from '../links.js'
 import { useLang, useText } from '../i18n.js'
 import { paletteFor, paletteVars } from './palette.js'
 import { FRAME_TEXT } from './strings.js'
@@ -37,6 +38,7 @@ function viewFromUrl(guideExists) {
 // (like the front of the lesson card), and two tabs: the step-by-step guide and the solution
 // (the app itself with the lesson details). The tab bar links to the lesson's exercise folder on GitHub.
 // Lesson pages live at lessons/<NN-slug>/solution/, so the site root is three folders up.
+// A lesson without a folder is still empty: the same header and nothing under it (lesson.html).
 export default function AppFrame({ slug, children }) {
   const lang = useLang()
   const t = useText(FRAME_TEXT)
@@ -49,6 +51,8 @@ export default function AppFrame({ slug, children }) {
   const text = lesson[lang]
   const tier = tierByKey(lesson.tier.key)
   const palette = paletteFor(lesson.n)
+  const empty = !lesson.dir
+  const root = empty ? './' : '../../../'
   const value = { ...lesson, text, lang, palette }
   const guideExists = hasGuide(slug)
   // The exercise (the starting project) is a folder of the one repository: lessons/<NN-slug>/exercise.
@@ -85,14 +89,14 @@ export default function AppFrame({ slug, children }) {
         <UnderConstruction lang={lang} />
         <div className="lp-topbar">
           <div className="lp-topbar__inner container">
-            <a className="lp-brand" href="../../../">
+            <a className="lp-brand" href={root}>
               <span className="lp-brand__mark" aria-hidden="true">
                 R
               </span>
               <span className="lp-brand__name">Rika Mentoring</span>
             </a>
             <nav className="lp-crumbs" aria-label="Breadcrumb">
-              <a href="../../../#lessons">{t.home}</a>
+              <a href={`${root}#lessons`}>{t.home}</a>
               <span aria-hidden="true">/</span>
               <span aria-current="page">
                 {pad(lesson.n)} · {text.title}
@@ -122,89 +126,97 @@ export default function AppFrame({ slug, children }) {
           </div>
         </header>
 
-        <div className="lp-tabs">
-          <div className="lp-tabs__inner container">
-            <nav className="lp-tabs__list" aria-label={t.viewsLabel}>
-              {VIEWS.map((key) =>
-                key === 'guide' && !guideExists ? (
-                  <span key={key} className="lp-tab is-disabled">
-                    {t.tabGuide} <small>{t.soon}</small>
-                  </span>
-                ) : (
-                  <a
-                    key={key}
-                    className="lp-tab"
-                    href={`?view=${key}`}
-                    aria-current={view === key ? 'page' : undefined}
-                    onClick={(e) => openView(key, e)}
-                  >
-                    {key === 'guide' ? t.tabGuide : t.tabSolution}
-                  </a>
-                ),
-              )}
-            </nav>
-            {exercise && (
-              <a className="lp-starter" href={exercise.url} target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
-                </svg>
-                {t.exerciseButton}
-                <span className="visually-hidden"> ({t.newTab})</span>
-              </a>
-            )}
-          </div>
-        </div>
-
-        {view === 'guide' ? (
-          <Suspense fallback={<p className="gd-loading container">{t.guideLoading}</p>}>
-            <GuideView
-              slug={slug}
-              lang={lang}
-              t={{ ...t, levelNames: t.guideLevels }}
-              exercise={exercise}
-              onSolution={() => openView('solution')}
-              next={
-                next ? { href: `../../${next.dir}/solution/`, label: `${t.next}: ${pad(next.n)} · ${next[lang].title}` } : null
-              }
-            />
-          </Suspense>
-        ) : (
-          <main className="lp-main container">
-            <section className="lp-app panel" aria-label={t.appRegion}>
-              {children}
-            </section>
-
-            <aside className="lp-aside panel" aria-label={t.lessonRegion}>
-              <div>
-                <h2>{t.learn}</h2>
-                <p>
-                  <Inline text={text.learn} />
-                </p>
-              </div>
-              <div>
-                <h2>{t.levels}</h2>
-                <ol className="levels">
-                  {[
-                    [t.beginner, text.beginner, 1],
-                    [t.intermediate, text.intermediate, 2],
-                    [t.advanced, text.advanced, 3],
-                  ].map(([name, body, count]) => (
-                    <li key={count}>
-                      <span className="levels__name">
-                        <LevelMeter value={count} max={3} /> {name}
-                      </span>
-                      <Inline text={body} />
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </aside>
+        {empty ? (
+          <main className="lp-empty container">
+            <p className="panel">{t.soon}</p>
           </main>
+        ) : (
+          <>
+            <div className="lp-tabs">
+              <div className="lp-tabs__inner container">
+                <nav className="lp-tabs__list" aria-label={t.viewsLabel}>
+                  {VIEWS.map((key) =>
+                    key === 'guide' && !guideExists ? (
+                      <span key={key} className="lp-tab is-disabled">
+                        {t.tabGuide} <small>{t.soon}</small>
+                      </span>
+                    ) : (
+                      <a
+                        key={key}
+                        className="lp-tab"
+                        href={`?view=${key}`}
+                        aria-current={view === key ? 'page' : undefined}
+                        onClick={(e) => openView(key, e)}
+                      >
+                        {key === 'guide' ? t.tabGuide : t.tabSolution}
+                      </a>
+                    ),
+                  )}
+                </nav>
+                {exercise && (
+                  <a className="lp-starter" href={exercise.url} target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+                    </svg>
+                    {t.exerciseButton}
+                    <span className="visually-hidden"> ({t.newTab})</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {view === 'guide' ? (
+              <Suspense fallback={<p className="gd-loading container">{t.guideLoading}</p>}>
+                <GuideView
+                  slug={slug}
+                  lang={lang}
+                  t={{ ...t, levelNames: t.guideLevels }}
+                  exercise={exercise}
+                  onSolution={() => openView('solution')}
+                  next={
+                    next ? { href: lessonHref(next, root), label: `${t.next}: ${pad(next.n)} · ${next[lang].title}` } : null
+                  }
+                />
+              </Suspense>
+            ) : (
+              <main className="lp-main container">
+                <section className="lp-app panel" aria-label={t.appRegion}>
+                  {children}
+                </section>
+
+                <aside className="lp-aside panel" aria-label={t.lessonRegion}>
+                  <div>
+                    <h2>{t.learn}</h2>
+                    <p>
+                      <Inline text={text.learn} />
+                    </p>
+                  </div>
+                  <div>
+                    <h2>{t.levels}</h2>
+                    <ol className="levels">
+                      {[
+                        [t.beginner, text.beginner, 1],
+                        [t.intermediate, text.intermediate, 2],
+                        [t.advanced, text.advanced, 3],
+                      ].map(([name, body, count]) => (
+                        <li key={count}>
+                          <span className="levels__name">
+                            <LevelMeter value={count} max={3} /> {name}
+                          </span>
+                          <Inline text={body} />
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </aside>
+              </main>
+            )}
+          </>
         )}
 
         <nav className="lp-nav container" aria-label={`${t.prev} / ${t.next}`}>
           {prev && (
-            <a href={`../../${prev.dir}/solution/`}>
+            <a href={lessonHref(prev, root)}>
               <small>← {t.prev}</small>
               <strong>
                 {pad(prev.n)} · {prev[lang].title}
@@ -212,7 +224,7 @@ export default function AppFrame({ slug, children }) {
             </a>
           )}
           {next && (
-            <a className="lp-nav__next" href={`../../${next.dir}/solution/`}>
+            <a className="lp-nav__next" href={lessonHref(next, root)}>
               <small>{t.next} →</small>
               <strong>
                 {pad(next.n)} · {next[lang].title}

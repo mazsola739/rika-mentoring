@@ -1,24 +1,21 @@
 # Lesson app guide
 
-Every lesson is a standalone React micro frontend in `lessons/<NN-slug>/solution/`. This guide keeps all 50 apps consistent, professional and bilingual.
+Every lesson is a standalone React micro frontend in `lessons/<NN-slug>/solution/`. This guide keeps the apps consistent, professional and bilingual.
 
 ## Folder and boundaries
 
 ```
 lessons/<NN-slug>/solution/
   index.html   ← the page entry, keep it as it is
-  main.jsx     ← renders App (and starts the mock API where there is one)
-  App.jsx      ← your app (replace the <ComingSoon /> placeholder)
+  main.jsx     ← renders App
+  App.jsx      ← your app
   app.css      ← your styles
   *.jsx / *.js ← components, hooks, data, helpers
 ```
 
-- Only edit files inside your own `lessons/<NN-slug>/solution/` folder. Never edit `shared/`, `src/`, other apps, `package.json` or config files.
-- No new npm packages. Available: `react`, `react-dom`, `msw`, `qrcode`, `leaflet` (+ `leaflet/dist/leaflet.css`),
-  `react-leaflet`, `recharts` (with `react-is`), `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `motion`
-  (the library that used to be Framer Motion, imported from `motion/react`) and `gifenc`. A lesson uses a library only
-  where its lesson text names it or the guide teaches it, and its exercise lists the same version in `package.json`.
-- If you are blocked by something outside your folder, write it in your report instead of changing it.
+- Keep a lesson inside its own folder: the shared code in `shared/` is for every lesson.
+- Add as few npm packages as possible. A lesson uses a library only where its lesson text names it or the guide teaches
+  it, and its exercise lists the same version in `package.json`.
 
 ## App skeleton
 
@@ -113,40 +110,19 @@ channel.send({ ... }) // real time between browser tabs (BroadcastChannel)
 ```
 
 - Always show loading, error (with retry) and empty states.
-- **No external services.** The whole mentoring runs on this site: no third-party APIs, images, videos, fonts or CDNs.
-- Lessons that teach `fetch()` call the site's own HTTP API, served in the browser by Mock Service Worker. Write handlers in `lessons/<NN-slug>/solution/mocks/handlers.js` and start them in `main.jsx` before rendering (see `lessons/14-currency-converter/solution`):
-
-```js
-// main.jsx
-import { startMockApi } from '@shared/mock-api/msw.js'
-import { handlers } from './mocks/handlers.js'
-await startMockApi(handlers)
-
-// mocks/handlers.js
-import { http, HttpResponse } from 'msw'
-import { networkDelay, errorResponse, svgResponse } from '@shared/mock-api/msw.js'
-export const handlers = [
-  http.get('/api/things', async () => {
-    await networkDelay()
-    return HttpResponse.json([...])
-  }),
-]
-```
-
-- The app code calls `/api/...` like a real REST back end (an env var such as `VITE_THINGS_API` may override the base URL as a teaching point). Mimic real behaviour: paging, 400/404 errors, an API key with 403 where the lesson teaches keys, a gentle 429 rate limit so error states can be shown.
-- Pictures: the site owner brings real media (see `docs/media-needed.md`). Until then draw them in code as SVG and serve them from the mock API with `svgResponse` (`<img>` requests are answered by MSW too), or as inline SVG / data URLs.
+- **Self-contained where possible:** no third-party APIs, images, videos, fonts or CDNs.
+- Pictures: the site owner's own media in `public/media/<slug>/`; until then draw them in code (SVG).
 
 ## Scope and code quality
 
-- Fully implement the **Beginner** and **Intermediate** levels of your lesson (see `content/lessons.en.json` for your slug). Add Advanced features only when they are cheap and solid.
+- Fully implement the **Beginner** and **Intermediate** levels of your lesson (see `shared/lessons.json` for your slug). Add Advanced features only when they are cheap and solid.
 - The code is teaching material: small components, readable names, custom hooks in their own files when the lesson mentions them (`useLocalStorage`, `useFetch`, `useDebounce`, …), short English comments that explain the React idea, not the obvious.
 - Clean up every effect (intervals, listeners, audio, camera streams, object URLs). StrictMode mounts effects twice in development.
 
 ## Done checklist
 
-- `npx vite build --outDir <your own temporary folder> --emptyOutDir` passes (never build into `dist/`, other builds run in parallel).
+- `npm run build` passes.
 - No runtime errors you can foresee (effects cleaned up, no undefined access on first render).
 - Both languages complete; switching language mid-use does not break state.
-- Nothing outside your app folder changed.
 
-Reference implementations: `lessons/03-password-generator/solution` (simple), `lessons/04-mad-libs/solution` (i18n, resetting state with `key`), `lessons/02-dark-mode/solution` (custom hook + Context), `lessons/01-portfolio/solution` (hash routing, mock API form in `components/ContactForm.jsx`).
+Reference implementation: `lessons/01-portfolio/solution` (hash routing, pretend form submission in `components/ContactForm.jsx`).
