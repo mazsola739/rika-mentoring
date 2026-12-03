@@ -160,9 +160,12 @@ const LESSON_PALETTES = new Map(
   RAINBOW_ORDER.map((n, i) => [n, accentFromHex(rainbowAt(RAINBOW_ORDER.length > 1 ? i / (RAINBOW_ORDER.length - 1) : 0))]),
 )
 
-// Lesson n's color: the same on its card, in the gallery and on its own page.
+// Lesson n's color: a calm peacock tone for each level, the same on its card, in the gallery and on its own page.
+const LEVEL_TONES = { kezdo: '#0e6b62', 'kezdo-plus': '#0f6a86', kozep: '#26509a', halado: '#6b4a9a' }
+const LEVEL_PALETTES = Object.fromEntries(Object.entries(LEVEL_TONES).map(([key, hex]) => [key, accentFromHex(hex)]))
 export function paletteFor(n) {
-  return LESSON_PALETTES.get(n) ?? PALETTES[(n - 1) % PALETTES.length]
+  const lesson = lessons.find((l) => l.n === n)
+  return LEVEL_PALETTES[lesson?.tier.key] ?? PALETTES[0]
 }
 
 // Where lesson n stands on the rainbow (0 = first), for listing lessons by color.

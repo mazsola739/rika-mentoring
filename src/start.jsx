@@ -26,9 +26,6 @@ function Start() {
       <div className="lp-topbar">
         <div className="lp-topbar__inner container">
           <a className="lp-brand" href="./">
-            <span className="lp-brand__mark" aria-hidden="true">
-              R
-            </span>
             <span className="lp-brand__name">Rika Mentoring</span>
           </a>
           <nav className="lp-crumbs" aria-label="Breadcrumb">
