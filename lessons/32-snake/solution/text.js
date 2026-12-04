@@ -1,0 +1,26 @@
+export const TEXT = {
+  hu: {
+    title: 'Kígyós játék',
+    score: 'Pont',
+    best: 'Rekord',
+    level: 'Pálya',
+    start: 'Indítás',
+    pause: 'Szünet',
+    resume: 'Folytatás',
+    again: 'Újra',
+    over: 'Vége a játéknak!',
+    hint: 'Nyilak vagy WASD: irányítás · Szóköz: szünet · érintőképernyőn húzd az ujjad a táblán',
+  },
+  en: {
+    title: 'Snake',
+    score: 'Score',
+    best: 'Best',
+    level: 'Level',
+    start: 'Start',
+    pause: 'Pause',
+    resume: 'Resume',
+    again: 'Play again',
+    over: 'Game over!',
+    hint: 'Arrow keys or WASD to steer · Space to pause · on a touch screen swipe on the board',
+  },
+}

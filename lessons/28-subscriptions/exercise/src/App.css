@@ -1,0 +1,215 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.subs {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.subs__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.subs__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subs__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.subs__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.subs__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.subs__button:hover {
+  background: #01504a;
+}
+
+.subs__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.subs__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.subs__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subs__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.subs__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.subs__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.subs__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.subs__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+.subs__summary {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+
+.subs__summary-label {
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.subs__summary-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #013e8e;
+}
+
+.subs__toggle {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+.subs__choice {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.subs__choice.is-active {
+  border-color: #013e8e;
+  background: #013e8e;
+  color: #fff;
+}
+
+.subs__select {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.subs__logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.subs__info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.subs__meta {
+  color: #5b6576;
+  font-size: 0.85rem;
+}
+
+.subs__price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.subs__soon {
+  color: #f70677;
+  font-weight: 600;
+}
+
+.subs__heading {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.subs__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subs__banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff4d6;
+  color: #5c4300;
+}
+
+.subs__chart {
+  height: 240px;
+}
+
+.subs__tips {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}

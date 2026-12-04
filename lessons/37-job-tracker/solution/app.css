@@ -1,0 +1,259 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.jobs {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.jobs__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.jobs__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jobs__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.jobs__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.jobs__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jobs__button:hover {
+  background: #01504a;
+}
+
+.jobs__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.jobs__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.jobs__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jobs__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.jobs__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.jobs__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.jobs__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.jobs__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+
+.jobs {
+  max-width: 1000px;
+}
+
+.jobs__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #5b6576;
+}
+
+.jobs__board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.jobs__column {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #eef1f6;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.jobs__column.is-over {
+  border-color: #01c5ac;
+  background: #dff6f2;
+}
+
+.jobs__column-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.jobs__count {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b6576;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.jobs__jobs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jobs__job {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.jobs__job.is-dragging {
+  z-index: 10;
+  box-shadow: 0 10px 24px rgba(28, 35, 51, 0.25);
+}
+
+.jobs__job-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.jobs__handle {
+  border: 0;
+  background: transparent;
+  color: #8a94a6;
+  font-size: 1.2rem;
+  cursor: grab;
+  touch-action: none; /* lets a finger drag the card instead of scrolling the page */
+}
+
+.jobs__role,
+.jobs__meta {
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.jobs__reminder {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #fff1cc;
+  color: #7a5200;
+  font-size: 0.9rem;
+}
+
+.jobs__field {
+  display: grid;
+  gap: 2px;
+  color: #5b6576;
+  font-size: 0.8rem;
+}
+
+.jobs__side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.jobs__heading {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.jobs__subheading {
+  margin: 12px 0 6px;
+  font-size: 0.95rem;
+}
+
+.jobs__numbers {
+  display: flex;
+  gap: 20px;
+}
+
+.jobs__numbers div {
+  display: grid;
+}
+
+.jobs__numbers strong {
+  font-size: 1.6rem;
+}
+
+.jobs__numbers span {
+  color: #5b6576;
+  font-size: 0.85rem;
+}
+
+.jobs__item {
+  justify-content: space-between;
+}

@@ -1,0 +1,287 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.kb {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.kb__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.kb__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kb__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.kb__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.kb__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kb__button:hover {
+  background: #01504a;
+}
+
+.kb__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.kb__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.kb__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kb__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.kb__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kb__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.kb__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.kb__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+
+.kb {
+  max-width: 1000px;
+}
+
+.kb__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kb__tab {
+  padding: 8px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kb__tab.is-current {
+  border-color: #017b6b;
+  background: #017b6b;
+  color: #fff;
+}
+
+.kb__board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.kb__column {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #eef1f6;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.kb__column.is-over {
+  border-color: #01c5ac;
+  background: #e4f7f4;
+}
+
+.kb__column-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.kb__count {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b6576;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.kb__cards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kb__ticket {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.kb__ticket.is-dragging {
+  opacity: 0.35;
+}
+
+.kb__ticket.is-over {
+  box-shadow: 0 -3px 0 #01c5ac;
+}
+
+.kb__ghost {
+  box-shadow: 0 12px 28px rgba(28, 35, 51, 0.3);
+  font-weight: 600;
+}
+
+.kb__ticket-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.kb__handle {
+  border: 0;
+  background: transparent;
+  color: #8a94a6;
+  font-size: 1.2rem;
+  cursor: grab;
+  touch-action: none; /* lets a finger drag the card instead of scrolling the page */
+}
+
+.kb__name {
+  flex: 1;
+  padding-top: 2px;
+}
+
+.kb__edit {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kb__ticket-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.kb__priority {
+  padding: 4px 8px;
+  border: 1px solid #c9d1de;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.kb__priority--high {
+  border-left: 5px solid #f70677;
+}
+
+.kb__priority--medium {
+  border-left: 5px solid #f2a900;
+}
+
+.kb__priority--low {
+  border-left: 5px solid #01c5ac;
+}
+
+.kb__due {
+  padding: 3px 6px;
+  border: 1px solid #c9d1de;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.kb__due.is-overdue {
+  border-color: #f70677;
+  color: #b3004f;
+}
+
+.kb__late {
+  color: #b3004f;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.kb__meta {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.9rem;
+}

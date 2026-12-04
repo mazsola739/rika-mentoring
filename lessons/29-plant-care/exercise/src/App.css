@@ -1,0 +1,204 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.plants {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.plants__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.plants__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plants__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.plants__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.plants__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plants__button:hover {
+  background: #01504a;
+}
+
+.plants__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.plants__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.plants__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plants__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.plants__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plants__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.plants__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.plants__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+.plants__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plants__plant {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.plants__plant.is-thirsty {
+  border-color: #0197d8;
+  box-shadow: 0 0 0 2px #cfeefb;
+}
+
+.plants__photo {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #e8f5ec;
+}
+
+.plants__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.plants__status {
+  color: #5b6576;
+  font-size: 0.85rem;
+}
+
+.plants__status.is-thirsty {
+  color: #0173a8;
+  font-weight: 600;
+}
+
+.plants__select {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.plants__file {
+  flex-basis: 100%;
+  font: inherit;
+}
+
+.plants__days {
+  width: 110px;
+  flex: none;
+}
+
+.plants__log {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.plants__heading {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.plants__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plants__tip {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.85rem;
+}

@@ -913,7 +913,9 @@
         "build": "A wallet with savings goals and charts",
         "learn": "useReducer, reduce over arrays, Recharts"
       }
-    }
+    },
+    "dir": "27-piggy-bank",
+    "exercise": true
   },
   {
     "n": 28,
@@ -945,7 +947,9 @@
         "build": "Track subscriptions, renewals and monthly costs",
         "learn": "Date calculations, totals, sorting, notifications"
       }
-    }
+    },
+    "dir": "28-subscriptions",
+    "exercise": true
   },
   {
     "n": 29,
@@ -977,7 +981,9 @@
         "build": "Watering reminders for your plants",
         "learn": "Time-based logic, image upload, notifications"
       }
-    }
+    },
+    "dir": "29-plant-care",
+    "exercise": true
   },
   {
     "n": 30,
@@ -1009,7 +1015,9 @@
         "build": "A mood journal with a calendar and charts",
         "learn": "Dates, calendar grids, charts, aggregating data"
       }
-    }
+    },
+    "dir": "30-mood-tracker",
+    "exercise": true
   },
   {
     "n": 31,
@@ -1041,7 +1049,9 @@
         "build": "A pet that gets hungry even while you're away",
         "learn": "State over time, useReducer, animations, saving"
       }
-    }
+    },
+    "dir": "31-virtual-pet",
+    "exercise": true
   },
   {
     "n": 32,
@@ -1073,7 +1083,9 @@
         "build": "The classic snake game on a canvas",
         "learn": "Game loop, useRef for fresh state, collisions"
       }
-    }
+    },
+    "dir": "32-snake",
+    "exercise": true
   },
   {
     "n": 33,
@@ -1105,7 +1117,9 @@
         "build": "A cozy study room with mixable sounds and a timer",
         "learn": "Several sounds at once, sliders, timer cleanup"
       }
-    }
+    },
+    "dir": "33-lofi-room",
+    "exercise": true
   },
   {
     "n": 34,
@@ -1137,7 +1151,9 @@
         "build": "A digital closet that suggests outfits",
         "learn": "Image upload, multi-filter search, a weather API"
       }
-    }
+    },
+    "dir": "34-wardrobe",
+    "exercise": true
   },
   {
     "n": 35,
@@ -1169,7 +1185,9 @@
         "build": "A drawing app with brushes, undo and export",
         "learn": "Canvas API, mouse and touch events, undo stack"
       }
-    }
+    },
+    "dir": "35-drawing",
+    "exercise": true
   },
   {
     "n": 36,
@@ -1201,7 +1219,9 @@
         "build": "A retro music player with a playlist and visuals",
         "learn": "Audio handling, playlist state, visualization"
       }
-    }
+    },
+    "dir": "36-winamp",
+    "exercise": true
   },
   {
     "n": 37,
@@ -1233,7 +1253,9 @@
         "build": "A board for job applications and interviews",
         "learn": "Drag & drop, CRUD, reminders, statistics"
       }
-    }
+    },
+    "dir": "37-job-tracker",
+    "exercise": true
   },
   {
     "n": 38,
@@ -1265,7 +1287,9 @@
         "build": "A Kanban board with drag-and-drop cards",
         "learn": "dnd-kit, nested state, useReducer"
       }
-    }
+    },
+    "dir": "38-kanban",
+    "exercise": true
   },
   {
     "n": 39,
@@ -1297,7 +1321,9 @@
         "build": "A webcam photo booth with filters and GIFs",
         "learn": "getUserMedia, drawing on canvas, filters, timing"
       }
-    }
+    },
+    "dir": "39-photo-booth",
+    "exercise": true
   },
   {
     "n": 40,
@@ -1329,7 +1355,9 @@
         "build": "A board for pinning images, notes and colors",
         "learn": "Free dragging and resizing, saving positions"
       }
-    }
+    },
+    "dir": "40-mood-board",
+    "exercise": true
   },
   {
     "n": 41,
@@ -1361,7 +1389,9 @@
         "build": "Swipe cards left or right to pick favorites",
         "learn": "Pointer gestures, Framer Motion animations"
       }
-    }
+    },
+    "dir": "41-swipe",
+    "exercise": true
   },
   {
     "n": 42,
@@ -1393,7 +1423,9 @@
         "build": "A travel map of a made-up world of sky islands",
         "learn": "React Leaflet, your own map, markers, GeoJSON"
       }
-    }
+    },
+    "dir": "42-travel-map",
+    "exercise": true
   },
   {
     "n": 43,

@@ -1,0 +1,289 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.trip {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.trip__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.trip__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trip__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.trip__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.trip__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trip__button:hover {
+  background: #01504a;
+}
+
+.trip__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.trip__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.trip__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.trip__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.trip__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.trip__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.trip__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+
+.trip {
+  max-width: 880px;
+}
+
+.trip__select {
+  flex: 0 1 auto;
+}
+
+.trip__pick,
+.trip__hint {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #e4f7f4;
+}
+
+.trip__hint {
+  background: #fff1cc;
+  color: #7a5200;
+}
+
+.trip__zoom {
+  display: flex;
+  gap: 8px;
+}
+
+.trip__scroll {
+  overflow: auto;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+}
+
+.trip__map {
+  display: block;
+  min-width: 100%;
+}
+
+.trip__map.is-picking {
+  cursor: crosshair;
+}
+
+.trip__label {
+  fill: #3a4a52;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.trip__pin {
+  cursor: pointer;
+}
+
+.trip__pin:focus-visible,
+.trip__pin.is-selected {
+  outline: none;
+  filter: drop-shadow(0 0 4px #1c2333);
+}
+
+.trip__side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.trip__heading {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.trip__subheading {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+
+.trip__meta {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.trip__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e4e8ee;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip__row.is-selected {
+  border-color: #01c5ac;
+  background: #e4f7f4;
+}
+
+.trip__row > span:nth-child(2) {
+  flex: 1;
+}
+
+.trip__dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #f70677;
+  border-radius: 50%;
+}
+
+.trip__dot--been {
+  border-color: #017b6b;
+  background: #017b6b;
+}
+
+.trip__tag {
+  color: #5b6576;
+  font-size: 0.8rem;
+}
+
+.trip__detail {
+  display: grid;
+  gap: 10px;
+}
+
+.trip__field {
+  display: grid;
+  gap: 4px;
+  color: #5b6576;
+  font-size: 0.85rem;
+}
+
+.trip__textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.trip__photo {
+  width: 100%;
+  max-height: 220px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.trip__row-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trip__button--danger {
+  background: #f70677;
+}
+
+.trip__button--danger:hover {
+  background: #b3004f;
+}
+
+.trip__numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.trip__numbers div {
+  display: grid;
+}
+
+.trip__numbers strong {
+  font-size: 1.6rem;
+}
+
+.trip__numbers span {
+  color: #5b6576;
+  font-size: 0.85rem;
+}

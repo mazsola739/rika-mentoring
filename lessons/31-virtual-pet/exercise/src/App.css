@@ -1,0 +1,222 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.pet {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.pet__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.pet__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pet__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.pet__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.pet__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pet__button:hover {
+  background: #01504a;
+}
+
+.pet__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.pet__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.pet__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pet__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.pet__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pet__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.pet__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.pet__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+.pet__stage {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  border-radius: 18px;
+  background: #e9f1ff;
+}
+
+.pet__creature {
+  width: 180px;
+  height: 180px;
+}
+
+.pet__creature.is-happy {
+  animation: pet-bounce 0.9s ease-in-out infinite;
+}
+
+.pet__creature.is-sad {
+  animation: pet-sway 2.4s ease-in-out infinite;
+}
+
+@keyframes pet-bounce {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes pet-sway {
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet__creature {
+    animation: none !important;
+  }
+}
+
+.pet__stage-name {
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.pet__meters {
+  display: grid;
+  gap: 10px;
+}
+
+.pet__meter {
+  display: grid;
+  gap: 4px;
+}
+
+.pet__meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.pet__bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e4e8ee;
+}
+
+.pet__bar-fill {
+  height: 100%;
+  background: #013e8e;
+  transition: width 0.4s;
+}
+
+.pet__bar-fill.is-low {
+  background: #f70677;
+}
+
+.pet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pet__game {
+  display: grid;
+  gap: 10px;
+}
+
+.pet__arena {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #070b1a;
+}
+
+.pet__star {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pet__hint {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.9rem;
+}

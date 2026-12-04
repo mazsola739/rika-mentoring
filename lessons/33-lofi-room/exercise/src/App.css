@@ -1,0 +1,240 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.room {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.room__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.room__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.room__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.room__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.room__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room__button:hover {
+  background: #01504a;
+}
+
+.room__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.room__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.room__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.room__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.room__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.room__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.room__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+.room__scene {
+  display: block;
+  width: 100%;
+  border-radius: 18px;
+}
+
+.room__star {
+  animation: room-twinkle 3s ease-in-out infinite;
+}
+
+.room__star:nth-child(3n) {
+  animation-delay: 1s;
+}
+
+.room__star:nth-child(3n + 1) {
+  animation-delay: 2s;
+}
+
+.room__window-light {
+  opacity: 0.55;
+  transition: opacity 1s;
+}
+
+.room__scene.is-playing .room__window-light {
+  opacity: 1;
+}
+
+@keyframes room-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room__star {
+    animation: none;
+  }
+}
+
+.room__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.room__choice {
+  padding: 8px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.room__choice.is-active {
+  border-color: #013e8e;
+  background: #013e8e;
+  color: #fff;
+}
+
+.room__heading {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.room__mixer {
+  display: grid;
+  gap: 10px;
+}
+
+.room__slider {
+  display: grid;
+  grid-template-columns: 90px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+}
+
+.room__slider input {
+  width: 100%;
+  accent-color: #013e8e;
+}
+
+.room__clock {
+  font-size: 2.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.room__timer {
+  display: grid;
+  gap: 10px;
+}
+
+.room__check {
+  margin-right: 8px;
+}
+
+.room__done {
+  color: #8a94a6;
+  text-decoration: line-through;
+}
+
+.room__text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.room__stats {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 80px;
+}
+
+.room__stat-bar {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: #01c5ac;
+}
+
+.room__hint {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
