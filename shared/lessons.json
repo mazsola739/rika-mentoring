@@ -1437,7 +1437,7 @@
     "hu": {
       "title": "Data Table",
       "short": "Felhasználókezelő táblázat",
-      "learn": "rendezés, szűrés és lapozás logikája, TanStack Table, teljesítmény nagy adatnál, szerveroldali adatkezelés",
+      "learn": "rendezés, szűrés és lapozás logikája, teljesítmény nagy adatnál (virtuális lista), CSV-export",
       "beginner": "felhasználók táblázatban",
       "intermediate": "rendezés oszlopra kattintva, keresés, szűrés, lapozás",
       "advanced": "szerkesztés a táblázatban, több sor kijelölése, sok ezer sor gyors megjelenítése, szerveroldali lapozás, export",
@@ -1449,7 +1449,7 @@
     "en": {
       "title": "Data Table",
       "short": "User management table",
-      "learn": "sorting, filtering and pagination logic, TanStack Table, performance with large data sets, server-side data handling",
+      "learn": "sorting, filtering and pagination logic, performance with large data sets (a virtual list), CSV export",
       "beginner": "users in a table",
       "intermediate": "sort by clicking a column, search, filters, pagination",
       "advanced": "inline editing, multi-row selection, rendering thousands of rows smoothly, server-side pagination, export",
@@ -1457,7 +1457,9 @@
         "build": "A user table with sorting, filters and pages",
         "learn": "Sorting and paging logic, large data sets"
       }
-    }
+    },
+    "dir": "43-data-table",
+    "exercise": true
   },
   {
     "n": 44,
@@ -1472,7 +1474,7 @@
       "learn": "globális állapotkezelés (Context / Redux / Zustand), routing, kosárlogika, fizetés bekötése",
       "beginner": "terméklista és termékoldal",
       "intermediate": "kosár globális állapottal, végösszeg, szűrés, keresés",
-      "advanced": "checkout, tesztfizetés (Stripe teszt mód), rendeléskezelés, admin felület, bejelentkezés",
+      "advanced": "checkout, színlelt fizetés, rendeléskezelés, admin felület, bejelentkezés",
       "card": {
         "build": "Webshop kosárral és fizetéssel",
         "learn": "Globális állapot, routing, kosárlogika, fizetés"
@@ -1484,12 +1486,14 @@
       "learn": "global state management (Context / Redux / Zustand), routing, cart logic, payment integration",
       "beginner": "a product list and product pages",
       "intermediate": "a cart with global state, totals, filters, search",
-      "advanced": "checkout, test payments (Stripe test mode), order management, an admin panel, login",
+      "advanced": "checkout, a pretend payment, order management, an admin panel, login",
       "card": {
         "build": "An online store with a cart and checkout",
         "learn": "Global state, routing, cart logic, payments"
       }
-    }
+    },
+    "dir": "44-webshop",
+    "exercise": true
   },
   {
     "n": 45,
@@ -1501,10 +1505,10 @@
     "hu": {
       "title": "User Authentication System",
       "short": "Regisztráció és bejelentkezés",
-      "learn": "űrlapvalidálás, védett oldalak, tokenek és session, Firebase / Supabase, majd saját backend",
+      "learn": "űrlapvalidálás, védett oldalak, session és aláírt token, hashelés Web Crypto-val (tanulószimuláció)",
       "beginner": "regisztrációs és bejelentkezési űrlap validálással",
-      "intermediate": "bejelentkezés kész szolgáltatással (Firebase / Supabase), védett oldalak, kijelentkezés",
-      "advanced": "saját backend JWT-vel vagy sessionnel, jelszó-visszaállítás e-mailben, Google-bejelentkezés, szerepkörök",
+      "intermediate": "regisztráció és bejelentkezés egy színlelt háttérrel, védett oldalak, kijelentkezés",
+      "advanced": "lejáró aláírt token, jelszóhashelés, szerepkörök és admin oldal",
       "card": {
         "build": "Regisztráció és belépés védett oldalakkal",
         "learn": "Űrlapvalidálás, védett oldalak, tokenek"
@@ -1513,15 +1517,17 @@
     "en": {
       "title": "User Authentication System",
       "short": "Sign-up and login",
-      "learn": "form validation, protected routes, tokens and sessions, Firebase / Supabase, then a custom backend",
+      "learn": "form validation, protected routes, sessions and signed tokens, hashing with Web Crypto (a teaching simulation)",
       "beginner": "sign-up and login forms with validation",
-      "intermediate": "login with a hosted service (Firebase / Supabase), protected pages, logout",
-      "advanced": "a custom backend with JWT or sessions, password reset by email, Google sign-in, roles",
+      "intermediate": "register and log in against a pretend back end, protected pages, logout",
+      "advanced": "a signed token with an expiry, password hashing, roles and an admin page",
       "card": {
         "build": "Sign-up and login with protected pages",
         "learn": "Form validation, protected routes, tokens"
       }
-    }
+    },
+    "dir": "45-auth",
+    "exercise": true
   },
   {
     "n": 46,
@@ -1531,7 +1537,7 @@
       "buttons": 4
     },
     "hu": {
-      "title": "Reddit-szerű feed",
+      "title": "Közösségi feed",
       "short": "Posztok szavazással és kommentekkel",
       "learn": "rekurzív komponensek (kommentfa), azonnali felületfrissítés szavazáskor, végtelen görgetés, backend",
       "beginner": "posztok listája, fel / le szavazás",
@@ -1543,7 +1549,7 @@
       }
     },
     "en": {
-      "title": "Reddit-style Feed",
+      "title": "Community Feed",
       "short": "Posts with votes and comments",
       "learn": "recursive components (comment tree), instant UI updates when voting, infinite scroll, a backend",
       "beginner": "a list of posts with up / down votes",
@@ -1553,7 +1559,9 @@
         "build": "A feed of posts with votes and threaded comments",
         "learn": "Recursive comments, instant votes, infinite scroll"
       }
-    }
+    },
+    "dir": "46-feed",
+    "exercise": true
   },
   {
     "n": 47,
@@ -1565,27 +1573,29 @@
     "hu": {
       "title": "Booking App (Időpontfoglaló)",
       "short": "Időpontfoglaló",
-      "learn": "dátum- és időkezelés (date-fns), foglalási ütközések, űrlapok, backend és adatbázis, időzónák",
+      "learn": "dátum- és időkezelés, foglalási ütközések, űrlapok, színlelt háttér",
       "beginner": "szolgáltatások listája, időpont választása fix listából",
       "intermediate": "naptár szabad és foglalt időpontokkal, foglalási űrlap, visszaigazolás",
       "advanced": "admin felület a nyitvatartáshoz, ütközések kezelése, e-mail emlékeztető, backend",
       "card": {
         "build": "Időpontfoglaló szabad idősávokkal",
-        "learn": "date-fns, foglalási ütközések, űrlapok, időzónák"
+        "learn": "dátumkezelés, foglalási ütközések, űrlapok"
       }
     },
     "en": {
       "title": "Booking App",
       "short": "Appointment booking",
-      "learn": "date and time handling (date-fns), booking conflicts, forms, a backend and database, time zones",
+      "learn": "date and time handling, booking conflicts, forms, a pretend back end",
       "beginner": "a list of services, choose a time from a fixed list",
       "intermediate": "a calendar with free and booked slots, a booking form, confirmation",
       "advanced": "an admin panel for opening hours, conflict handling, email reminders, a backend",
       "card": {
         "build": "Appointment booking with free time slots",
-        "learn": "date-fns, booking conflicts, forms, time zones"
+        "learn": "date handling, booking conflicts, forms"
       }
-    }
+    },
+    "dir": "47-booking",
+    "exercise": true
   },
   {
     "n": 48,
@@ -1597,10 +1607,10 @@
     "hu": {
       "title": "AI Chat Assistant",
       "short": "Saját AI chatbot",
-      "learn": "folyamatosan érkező (streamelt) válaszok kezelése, backend az API-kulcs elrejtésére, Markdown és kód megjelenítése, több beszélgetés állapota",
+      "learn": "folyamatosan érkező (streamelt) válaszok kezelése, Markdown és kód megjelenítése, több beszélgetés állapota (előre megírt színlelt asszisztenssel)",
       "beginner": "chatfelület, üzenet küldése, válasz megjelenítése",
-      "intermediate": "AI API bekötése, gépelődő válasz, beszélgetés-előzmények",
-      "advanced": "backend az API-kulcshoz, több beszélgetés, kódkiemelés, saját dokumentumokból válaszoló asszisztens",
+      "intermediate": "szavanként érkező válasz, Leállítás gomb, Markdown, mentett chat",
+      "advanced": "több beszélgetés, kódkiemelés és másolás, újragenerálás, válasz jegyzetekből",
       "card": {
         "build": "Saját AI chatbot folyamatosan érkező válaszokkal",
         "learn": "Streamelés, Markdown és kód, több beszélgetés"
@@ -1609,15 +1619,17 @@
     "en": {
       "title": "AI Chat Assistant",
       "short": "Your own AI chatbot",
-      "learn": "handling streamed responses, a backend that hides the API key, rendering Markdown and code, state for multiple conversations",
+      "learn": "handling streamed responses, rendering Markdown and code, state for multiple conversations (with a scripted pretend assistant)",
       "beginner": "a chat interface: send a message, show the reply",
-      "intermediate": "connect an AI API, replies that stream in as they are typed, conversation history",
-      "advanced": "a backend for the API key, multiple conversations, code highlighting, an assistant that answers from your own documents",
+      "intermediate": "replies that stream in word by word, a Stop button, Markdown, a saved chat",
+      "advanced": "multiple conversations, code highlighting and copying, regenerate, answers from notes",
       "card": {
         "build": "Your own AI chatbot with streamed answers",
         "learn": "Streaming, rendering Markdown, many conversations"
       }
-    }
+    },
+    "dir": "48-ai-chat",
+    "exercise": true
   },
   {
     "n": 49,
@@ -1628,28 +1640,30 @@
     },
     "hu": {
       "title": "Retro OS Desktop",
-      "short": "Windows 95-szerű asztal a böngészőben",
+      "short": "Retró asztal a böngészőben",
       "learn": "ablakkezelés állapota (pozíció, sorrend, fókusz), húzás és átméretezés, mini appokból felépülő szerkezet, Context",
       "beginner": "asztal ikonokkal, Start menü, óra a tálcán",
       "intermediate": "megnyitható, húzható, bezárható ablakok, a kattintott mindig felül",
       "advanced": "átméretezés, kis méretre tétel a tálcára, mini appok (jegyzettömb, aknakereső, lejátszó), állapot mentése",
       "card": {
-        "build": "Windows 95-szerű asztal ablakokkal és mini appokkal",
+        "build": "Retró asztal ablakokkal és mini appokkal",
         "learn": "Ablakkezelés, húzás és átméretezés, Context"
       }
     },
     "en": {
       "title": "Retro OS Desktop",
-      "short": "A Windows 95-style desktop in the browser",
+      "short": "A retro desktop in the browser",
       "learn": "window-management state (position, stacking order, focus), dragging and resizing, an architecture built from mini apps, Context",
       "beginner": "a desktop with icons, a Start menu, a clock in the taskbar",
       "intermediate": "windows that open, drag and close, with the clicked one always on top",
       "advanced": "resizing, minimizing to the taskbar, mini apps (notepad, minesweeper, player), saved state",
       "card": {
-        "build": "A Windows 95-style desktop with mini apps",
+        "build": "A retro desktop with mini apps",
         "learn": "Window management, drag and resize, Context"
       }
-    }
+    },
+    "dir": "49-retro-os",
+    "exercise": true
   },
   {
     "n": 50,
@@ -1659,28 +1673,30 @@
       "buttons": 4
     },
     "hu": {
-      "title": "Real-Time Chat / Slack Clone",
+      "title": "Real-Time Chat",
       "short": "Valós idejű chat csatornákkal",
-      "learn": "WebSocket / Socket.io vagy Supabase Realtime, valós idejű állapot, backend, felhasználók és csatornák",
+      "learn": "vonal a lapok között (BroadcastChannel), valós idejű állapot, jelenlét és gépelés, robotok, felhasználók és csatornák",
       "beginner": "chatfelület, üzenetek listája helyben",
       "intermediate": "valós idejű üzenetek, felhasználónevek, időbélyegek",
-      "advanced": "csatornák, privát üzenetek, „gépel…” jelzés, online státusz, fájlküldés, saját Socket.io szerver",
+      "advanced": "csatornák olvasatlan számlálóval, privát üzenetek, „gépel…” jelzés, online státusz, robotok",
       "card": {
         "build": "Valós idejű chat csatornákkal és felhasználókkal",
-        "learn": "WebSocket, valós idejű állapot, csatornák"
+        "learn": "valós idejű események, jelenlét, csatornák"
       }
     },
     "en": {
-      "title": "Real-Time Chat / Slack Clone",
+      "title": "Real-Time Chat",
       "short": "Real-time chat with channels",
-      "learn": "WebSocket / Socket.io or Supabase Realtime, real-time state, a backend, users and channels",
+      "learn": "a line between tabs (BroadcastChannel), real-time state, presence and typing, bots, users and channels",
       "beginner": "a chat interface with a local message list",
       "intermediate": "real-time messages, usernames, timestamps",
-      "advanced": "channels, direct messages, a “typing…” indicator, online status, file sharing, your own Socket.io server",
+      "advanced": "channels with unread counts, private messages, a “typing…” indicator, online status, bots",
       "card": {
         "build": "A real-time chat with channels and users",
-        "learn": "WebSockets, real-time state, users and channels"
+        "learn": "real-time events, presence, users and channels"
       }
-    }
+    },
+    "dir": "50-chat",
+    "exercise": true
   }
 ]

@@ -18,6 +18,8 @@
 //                                   GET /api/memes                   meme templates
 //                                   GET /api/weather?city=Budapest   current weather and a 5-day forecast
 //                                   GET /api/meals?q=                dishes
+//                                   GET /api/feed?sort=new|top&page= a feed of posts (votes, comment trees); /api/feed/:id for one,
+//                                   PATCH /api/feed/:id {vote}, POST /api/feed, POST /api/feed/:id/comments
 // Your own data (any other name):   GET/POST /api/posts, GET/PUT/PATCH/DELETE /api/posts/:id
 //                                   Saved in the browser (localStorage), so it survives a refresh.
 //
@@ -158,6 +160,136 @@ function weather(city) {
   return { city: found, current: { temp, sky, humidity: 55 + (found.length % 5) * 7, wind: 8 + (found.length % 6) * 3 }, forecast }
 }
 
+// ── The feed: posts with votes and nested comments ─────────────────────────────
+
+const COMMUNITIES = ['gardening', 'baking', 'retro-games', 'stargazing', 'bikes']
+const NOUNS = {
+  gardening: ['tomato plant', 'compost bin', 'herb garden', 'balcony box'],
+  baking: ['sourdough starter', 'cinnamon bun recipe', 'rye loaf', 'oven'],
+  'retro-games': ['pixel adventure', 'old handheld', 'arcade cabinet', 'high score'],
+  stargazing: ['telescope', 'meteor night', 'star chart', 'backyard sky'],
+  bikes: ['commuter bike', 'flat tire', 'bell collection', 'night ride'],
+}
+const OPENERS = ['My first ', 'A tiny update on my ', 'Show off your ', 'Help with my ', 'Weekend plans for the ', 'The best tip for a ', 'Why I love my ', 'Honest review of the ']
+const POST_BODIES = [
+  'I have been at this for a few weeks now and I would love to hear what you would do differently.',
+  'Nothing fancy, just sharing because it made my day.',
+  'Does anyone else run into this? I cannot tell if it is normal.',
+  'Photos in the comments soon. For now, here is the story.',
+  'Be kind, I am still learning!',
+]
+const COMMENT_TEXTS = [
+  'This is exactly what happened to me last month.',
+  'Have you tried starting smaller? It helped me a lot.',
+  'Great work, thanks for sharing.',
+  'I disagree a little, but I see your point.',
+  'Can you post a picture of the result?',
+  'Patience is the whole trick, honestly.',
+  'Same here. Waiting for answers too.',
+  'That sounds about right. Good luck!',
+  'Underrated advice, upvoted.',
+  'Came here to say this.',
+]
+const HANDLES = ['mossy_fox', 'quiet_kite', 'amber_owl', 'paper_lynx', 'teal_wren', 'north_moth', 'pebble_cat', 'slow_comet', 'maple_jay', 'dusty_hare']
+
+const feedRandom = (seed) => () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296
+  return seed / 4294967296
+}
+
+const FEED_NOW = Date.now()
+const FEED = (() => {
+  const random = feedRandom(11)
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  // A comment may have replies, which may have replies: a tree up to 4 levels deep.
+  const makeComments = (prefix, depth) => {
+    const count = depth === 0 ? Math.floor(random() * 5) : random() < 0.45 ? 1 + Math.floor(random() * 2) : 0
+    return Array.from({ length: depth >= 4 ? 0 : count }, (_, k) => ({
+      id: `${prefix}-${k + 1}`,
+      author: pick(HANDLES),
+      text: pick(COMMENT_TEXTS),
+      createdAt: new Date(FEED_NOW - Math.floor(random() * 3000) * 60000).toISOString(),
+      replies: makeComments(`${prefix}-${k + 1}`, depth + 1),
+    }))
+  }
+  return Array.from({ length: 80 }, (_, i) => {
+    const community = COMMUNITIES[i % COMMUNITIES.length]
+    return {
+      id: `f${i + 1}`,
+      title: OPENERS[Math.floor(random() * OPENERS.length)] + pick(NOUNS[community]),
+      body: pick(POST_BODIES),
+      author: pick(HANDLES),
+      community,
+      createdAt: new Date(FEED_NOW - (i * 55 + Math.floor(random() * 50)) * 60000).toISOString(),
+      score: Math.floor(random() * random() * 900),
+      comments: makeComments(`f${i + 1}`, 0),
+    }
+  })
+})()
+
+const commentTotal = (comments) => comments.reduce((sum, comment) => sum + 1 + commentTotal(comment.replies), 0)
+const withReplies = (nodes, extra) => nodes.map((node) => ({ ...node, replies: withReplies([...node.replies, ...extra.filter((c) => c.parent === node.id)], extra) }))
+
+// The built-in comments plus the ones you wrote (saved in the browser), joined into one tree.
+const commentsOf = (post) => {
+  const extra = store.read('feed-comments').filter((c) => c.postId === post.id).map((c) => ({ ...c, replies: [] }))
+  return withReplies([...post.comments, ...extra.filter((c) => c.parent === null)], extra)
+}
+
+const withVote = (post) => {
+  const vote = store.read('feed-votes').find((v) => v.id === post.id)?.vote ?? 0
+  return { ...post, score: post.score + vote, myVote: vote }
+}
+
+const summary = (post) => {
+  const { comments, ...rest } = post
+  return { ...rest, commentCount: commentTotal(commentsOf(post)) }
+}
+
+function feed(method, id, sub, query, body) {
+  const posts = [...store.read('feed-new'), ...FEED]
+  if (!id) {
+    if (method === 'GET') {
+      const byScore = (a, b) => b.score - a.score
+      const byDate = (a, b) => b.createdAt.localeCompare(a.createdAt)
+      const list = posts.map(withVote).sort(query.get('sort') === 'top' ? byScore : byDate)
+      const result = pageOf(list, Math.max(1, Number(query.get('page')) || 1), 10)
+      return [200, { ...result, results: result.results.map(summary) }]
+    }
+    if (method === 'POST') {
+      if (!String(body.title ?? '').trim()) return [400, { message: 'A post needs a title.' }]
+      const post = {
+        id: `u${Date.now()}`,
+        title: body.title.trim(),
+        body: String(body.body ?? '').trim(),
+        author: body.author || 'you',
+        community: COMMUNITIES.includes(body.community) ? body.community : COMMUNITIES[0],
+        createdAt: new Date().toISOString(),
+        score: 0,
+        comments: [],
+      }
+      store.write('feed-new', [post, ...store.read('feed-new')])
+      return [201, summary(withVote(post))]
+    }
+    return [405, { message: 'Method not allowed.' }]
+  }
+  const post = posts.find((p) => p.id === id)
+  if (!post) return [404, { message: 'Not found.' }]
+  if (method === 'GET' && !sub) return [200, { ...summary(withVote(post)), comments: commentsOf(post) }]
+  if (method === 'PATCH' && !sub) {
+    const vote = Math.sign(Number(body.vote)) || 0
+    store.write('feed-votes', [...store.read('feed-votes').filter((v) => v.id !== id), { id, vote }])
+    return [200, { id, score: post.score + vote, myVote: vote }]
+  }
+  if (method === 'POST' && sub === 'comments') {
+    if (!String(body.text ?? '').trim()) return [400, { message: 'A comment needs some text.' }]
+    const comment = { id: `c${Date.now()}`, postId: id, parent: body.parent ?? null, author: body.author || 'you', text: body.text.trim(), createdAt: new Date().toISOString() }
+    store.write('feed-comments', [...store.read('feed-comments'), comment])
+    return [201, { ...comment, replies: [] }]
+  }
+  return [405, { message: 'Method not allowed.' }]
+}
+
 // ── Your own collections (saved in localStorage) ───────────────────────────────
 
 const store = {
@@ -209,7 +341,7 @@ function collection(method, name, id, body, query) {
 // ── The router ─────────────────────────────────────────────────────────────────
 
 function route(method, parts, query, body) {
-  const [name, id] = parts
+  const [name, id, sub] = parts
   const one = (list) => {
     const item = list.find((x) => x.id === id)
     return item ? [200, item] : [404, { message: 'Not found.' }]
@@ -241,6 +373,7 @@ function route(method, parts, query, body) {
     return data ? [200, data] : [404, { message: `City not found. Try: ${Object.keys(CITIES).join(', ')}.` }]
   }
   if (read && name === 'meals') return id ? one(MEALS) : [200, { results: MEALS.filter((m) => matches(q, m.name, m.category, m.area)) }]
+  if (name === 'feed') return feed(method, id, sub, query, body)
   if (!name) return [404, { message: 'Not found.' }]
   return collection(method, name, id, body, query)
 }

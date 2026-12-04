@@ -1,0 +1,61 @@
+# 50 · Real-Time Chat
+
+Rika Mentoring · lesson 50 of 50 · Advanced · [Magyarul](#magyarul)
+
+Real-time chat with channels
+
+**What you learn:** a line between tabs (BroadcastChannel), real-time state, presence and typing, bots, users and channels
+
+| Folder | What is in it |
+|---|---|
+| [`exercise/`](exercise/) | The starting project. You build the app here, step by step, following the guide. |
+| [`solution/`](solution/) | The finished app, as it runs on the website. |
+
+- The guide, step by step: https://mazsola739.github.io/rika-mentoring/lessons/50-chat/solution/?view=guide
+- The finished app: https://mazsola739.github.io/rika-mentoring/lessons/50-chat/solution/?view=solution
+
+## Start
+
+```bash
+git clone https://github.com/mazsola739/rika-mentoring.git
+cp -r rika-mentoring/lessons/50-chat/exercise chat    # your own copy of the exercise
+cd chat
+npm install
+npm run dev
+```
+
+The solution is a page of the website: it uses the site's shared lesson frame from `shared/`. To run it on your own
+machine, run `npm install` and `npm run dev` in the root of the repository, then open
+http://localhost:7020/lessons/50-chat/solution/.
+
+---
+
+## Magyarul
+
+**50 · Real-Time Chat** · Rika Mentoring, 50. lecke (50-ből) · Haladó
+
+Valós idejű chat csatornákkal
+
+**Mit tanulsz:** vonal a lapok között (BroadcastChannel), valós idejű állapot, jelenlét és gépelés, robotok, felhasználók és csatornák
+
+| Mappa | Mi van benne? |
+|---|---|
+| [`exercise/`](exercise/) | A kiinduló projekt: ebben építed fel az appot, lépésről lépésre, az útmutató alapján. |
+| [`solution/`](solution/) | A kész app, ahogy a weboldalon fut. |
+
+- Az útmutató, lépésről lépésre: https://mazsola739.github.io/rika-mentoring/lessons/50-chat/solution/?view=guide
+- A kész app: https://mazsola739.github.io/rika-mentoring/lessons/50-chat/solution/?view=solution
+
+### Indítás
+
+```bash
+git clone https://github.com/mazsola739/rika-mentoring.git
+cp -r rika-mentoring/lessons/50-chat/exercise chat    # a feladat saját másolata
+cd chat
+npm install
+npm run dev
+```
+
+A megoldás a weboldal egyik oldala: az oldal közös leckekeretét használja a `shared/` mappából. Ha a saját gépeden
+futtatnád, a repó gyökerében futtasd az `npm install` és az `npm run dev` parancsot, majd nyisd meg a
+http://localhost:7020/lessons/50-chat/solution/ címet.
