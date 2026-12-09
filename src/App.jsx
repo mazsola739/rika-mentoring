@@ -268,6 +268,9 @@ export default function App() {
           </a>
           <span>{t.footerCopy}</span>
           <span className="site-foot__links">
+            <a href="https://mazsola739.github.io/mazsola739/support/" target="_blank" rel="noopener noreferrer">
+              {t.footerSupport}
+            </a>
             <a href="https://mazsola739.github.io/mazsola739" target="_blank" rel="noopener noreferrer">
               mazsola739
             </a>

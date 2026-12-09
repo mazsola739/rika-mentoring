@@ -38,6 +38,10 @@ npm run build    # the static site in dist/
 Every push to `main` publishes the site on GitHub Pages (`.github/workflows/deploy.yml`).
 The "under construction" strip is switched off with `"underConstruction": false` in `shared/site.json`.
 
+## Support
+
+If these lessons help you, you can [sponsor me](https://mazsola739.github.io/mazsola739/support/) 🦄 (GitHub Sponsors).
+
 ---
 
 ## Magyarul
@@ -59,3 +63,7 @@ npm run dev
 ```
 
 Részletek a [lecke mappájában](lessons/01-portfolio/); a lépésenkénti útmutató a weboldalon van.
+
+### Támogatás
+
+Ha hasznosak a leckék, [itt támogathatsz](https://mazsola739.github.io/mazsola739/support/) 🦄 (GitHub Sponsors).

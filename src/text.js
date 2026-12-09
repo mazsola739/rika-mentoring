@@ -60,6 +60,7 @@ export const SHELL_TEXT = {
     ],
     footerTagline: 'Hands-on React lessons from mentoring sessions.',
     footerCopy: '© 2023–2026 by Rika. Yes, I made this. Powered by coffee and late-night coding sessions.',
+    footerSupport: 'Sponsor me',
   },
   hu: {
     docTitle: 'Rika Mentoring – React-projektek',
@@ -121,5 +122,6 @@ export const SHELL_TEXT = {
     ],
     footerTagline: 'Gyakorlati React-leckék mentorálásból.',
     footerCopy: '© 2023–2026 Rika. Igen, én csináltam. Kávéval és késő esti kódolással hajtva.',
+    footerSupport: 'Támogass',
   },
 }
