@@ -1,0 +1,153 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.todo {
+  display: grid;
+  gap: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.todo__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.todo__form {
+  display: flex;
+  gap: 8px;
+}
+
+.todo__input,
+.todo__edit {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.todo__input:focus,
+.todo__edit:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.todo__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.todo__button:hover {
+  background: #01504a;
+}
+
+.todo__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.todo__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.todo__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.todo__label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.todo__text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.todo__item.is-done .todo__text {
+  color: #8a94a6;
+  text-decoration: line-through;
+}
+
+.todo__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.todo__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.todo__filters {
+  display: flex;
+  gap: 6px;
+}
+
+.todo__filter {
+  padding: 6px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.todo__filter.is-active {
+  border-color: #017b6b;
+  background: #017b6b;
+  color: #fff;
+}
+
+.todo__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+.todo__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
