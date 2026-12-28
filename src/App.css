@@ -1,0 +1,97 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.ml {
+  display: grid;
+  gap: 18px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.ml__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.ml__form {
+  display: grid;
+  gap: 12px;
+}
+
+.ml__field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.ml__field input,
+.ml__select {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.ml__field input:focus,
+.ml__select:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.ml__story {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: #0b1220;
+  color: #eef2fa;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.ml__story mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #feb800;
+  color: #0b1220;
+  font-weight: 700;
+}
+
+.ml__hint {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed #c9d1de;
+  border-radius: 14px;
+  color: #5b6576;
+}
+
+.ml__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ml__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ml__button:hover {
+  background: #01504a;
+}
+
+.ml__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.ml__button--ghost:hover {
+  background: #f1f4f8;
+}
