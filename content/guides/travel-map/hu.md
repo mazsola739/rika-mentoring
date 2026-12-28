@@ -8,28 +8,27 @@ Egy utazási kívánságlista egy térképen, de nem a mi Földünkén: **Cloudr
 - Színesre festett meglátogatott régiók, statisztika és megosztható link. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–41. lecke (állapot, refek, `localStorage`, fájlfeltöltés és az SVG a korábbi leckékből).
+**Jó, ha ismered** (ajánlott, de nem feltétel): állapot és refek, `localStorage`, fájlfeltöltés és SVG.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/42-travel-map/exercise travel-map
+git clone --single-branch -b 42-travel-map/start https://github.com/mazsola739/rika-mentoring.git travel-map
 cd travel-map
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `travel-map` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldal a „Travel Bucket List” címet mutatja. A `src/App.css` kész (osztályok: `trip`, `trip__map`, `trip__pin`, `trip__row`, …). Szintén a `src/`-ben: a `world.js` (a szigetek és a régiók), a `seed.js` (öt kezdő hely), a `photo.js` (a képzsugorító a korábbiakból) és a `useLocalStorage.js`.
+Az oldal a „Travel Bucket List” címet mutatja. A `src/App.css` kész (osztályok: `trip`, `trip__map`, `trip__pin`, `trip__row`, …). Szintén a `src/`-ben: a `world.js` (a szigetek és a régiók), a `seed.js` (öt kezdő hely), a `photo.js` (a `readPhoto` lekicsinyíti a kiválasztott képet, hogy el lehessen menteni) és a `useLocalStorage.js`.
 :::
 
 ### A világ adat
@@ -40,7 +39,9 @@ Egy **hely**: `{ id, name, island, x, y, status, note, photo }`, ahol az `island
 
 ### A lista
 
-Tartsd a helyeket a mentő hookban, a seeddel mint első értékkel, és adj hozzá egy űrlapot. Ezen a szinten egy új hely a listából választott sziget közepére kerül; a következő szinten a térképre kattintva lehet majd.
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza. Az űrlap mezői *vezéreltek*: mindegyik egy state értéket mutat, és minden változást visszaír bele.
+
+A `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst. A `useLocalStorage` (kész a feladatban) ugyanígy működik, de az értéket a `localStorage`-be, a böngésző kis szövegtárába is elmenti, így túléli az újratöltést. Tartsd ebben a helyeket, a seeddel mint első értékkel, és adj hozzá egy űrlapot. Ezen a szinten egy új hely a listából választott sziget közepére kerül; a következő szinten a térképre kattintva lehet majd.
 
 ```jsx file=src/components/AddPlace.jsx
 import { useState } from 'react'
@@ -128,7 +129,7 @@ const App = () => {
 export default App
 ```
 
-Az `add`, a `change` és a `remove` függvényt már sokszor megírtad. Itt ugyanolyan alakúak: minden alkalommal új tömb, a megváltozott helynek új objektum.
+Az `add`, a `change` és a `remove` sosem módosítja a régi listát: mindegyik új tömböt készít, a `change` pedig új objektumot a megváltozott helynek, mert a React csak akkor veszi észre a változást, ha új értéket kap.
 
 :::check Ellenőrzés
 Öt hely, kitöltött ponttal azoknál, ahol jártál. Adj hozzá egyet egy általad választott szigeten: a végén jelenik meg, és túléli az újratöltést. Változtass meg egy állapotot, törölj egyet. A kezdő szint kész: commitold.
@@ -214,7 +215,7 @@ const pick = (x, y) => {
 }
 ```
 
-Az `AddPlace` elveszti a sziget-választót és az `onAdd`-ot: küldéskor az `onStart({ name, status })`-t hívja; amíg a `pending` be van állítva, az űrlap helyett azt mutatja: „Most kattints a térképen egy szigetre, hogy kitűzd.”, és egy Mégse gombot. Az utolsó kérdés: a térkép **képernyőpixelben** ad kattintást, de az `islandAt` **térképegységet** vár. A böngésző át tud váltani, mert tudja, hogyan méretezte a `viewBox`-ot. A `WorldMap`-ben tarts egy refet az `svg`-re, és kattintáskor:
+Az `AddPlace` elveszti a sziget-választót és az `onAdd`-ot: küldéskor az `onStart({ name, status })`-t hívja; amíg a `pending` be van állítva, az űrlap helyett azt mutatja: „Most kattints a térképen egy szigetre, hogy kitűzd.”, és egy Mégse gombot. Az utolsó kérdés: a térkép **képernyőpixelben** ad kattintást, de az `islandAt` **térképegységet** vár. A böngésző át tud váltani, mert tudja, hogyan méretezte a `viewBox`-ot. A `WorldMap`-ben tarts egy refet az `svg`-re (a `useRef` egy doboz, ami újrarajzolás nélkül őriz egy értéket, itt magát az elemet), és kattintáskor:
 
 ```jsx file=src/components/WorldMap.jsx
 import { useRef } from 'react'
@@ -243,7 +244,7 @@ A `getScreenCTM()` az a mátrix, ami a térképegységeket képernyőpixelekre v
 
 A nagyítás a szélesség: az SVG `width: ${scale * 100}%` egy görgethető dobozban, a `viewBox` pedig arányosan tart mindent (a kattintás-átváltást is, ami bármilyen nagyításnál működik). Két gomb változtat egy `scale` állapotot 1 és 2,5 között, 0,5-ös lépésekben.
 
-A kijelölt hely kap egy részletkártyát (`src/components/Detail.jsx`): a szigete és a régiója, egy állapotválasztó, egy `textarea` a jegyzetnek és egy fotó feltöltés és törlés gombbal, mind a `change(id, { … })`-en át. A fotó a `readPhoto`-t használja, mint a hangulattáblánál; a jegyzet minden leütésre mentődik, mint az állásokat követő leckében. Egy „Hely törlése” gomb a `selected` törlésével zárja be a kártyát.
+A kijelölt hely kap egy részletkártyát (`src/components/Detail.jsx`): a szigete és a régiója, egy állapotválasztó, egy `textarea` a jegyzetnek és egy fotó feltöltés és törlés gombbal, mind a `change(id, { … })`-en át. A fotó a `photo.js` `readPhoto(file)` függvényét használja, ami a kép kicsinyített másolatát adja vissza szövegként, így a hellyel együtt elmenthető; a jegyzet minden leütésre mentődik, mert minden változás frissíti a `places`-t. Egy „Hely törlése” gomb a `selected` törlésével zárja be a kártyát.
 
 :::check Ellenőrzés
 A térkép tizenkét szigetet mutat a nevükkel és öt jelölőt, zöldet a „jártam”-hoz és rózsaszínt a „szeretnék”-hez. Kattints egy jelölőre vagy egy sorra: mindkettő kiemelődik. Írj be egy nevet, nyomd meg a „Hozzáadás”-t, aztán kattints egy szigetre: egy jelölő jelenik meg pontosan ott, ahová kattintottál, és megnyílik a kártya. Kattints a tengerre: a tipp azt mondja, hogy ez tenger, és nem adódik hozzá semmi. Nagyíts, és kattints újra: a jelölő még mindig a mutató alá kerül. Írj jegyzetet, adj hozzá fotót, töltsd újra: minden mentve. A közép szint kész: commitold.

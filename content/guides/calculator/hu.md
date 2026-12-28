@@ -10,25 +10,25 @@ komponensekből sima függvényekbe kivinni, és a billentyűzetet egy kis újra
 - Billentyűzettámogatás és a számításaid rövid előzménye. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–7. lecke (komponensek, propok, állapot, `useEffect`).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, a propokat, az állapotot
+és a `useEffect`-et.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/08-calculator/exercise calculator
+git clone --single-branch -b 08-calculator/start https://github.com/mazsola739/rika-mentoring.git calculator
 cd calculator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `calculator` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon egy sötét számológéptest látszik a „Calculator” címmel. Az `src/App.css` kész, és a lent használt osztályneveket
@@ -82,7 +82,8 @@ export function pressEquals(state) {
 }
 ```
 
-Az `OPERATIONS` egy objektum, amelynek értékei függvények: az `OPERATIONS['+']` az összeadó függvény, így a `compute` a művelet nevéből
+Az `(a, b) => a + b` [[nyílfüggvény]], a függvényírás rövid módja, a `{ ...state, … }` pedig lemásolja az objektumot
+néhány lecserélt tulajdonsággal. Az `OPERATIONS` egy objektum, amelynek értékei függvények: az `OPERATIONS['+']` az összeadó függvény, így a `compute` a művelet nevéből
 választja ki a megfelelőt, egy hosszú `if`-lánc helyett. A kijelző **szöveg** (`'12'`), mert a számológép azt mutatja, amit beírtál, még a `'0.'`
 vagy a `'007'` alakot is; csak számoláskor alakítjuk a `Number(…)`-rel. Járd végig magad a `2 + 3 =` műveletet:
 
@@ -99,7 +100,7 @@ ugyanazt az objektumot látná, és nem rajzolna újra. Itt minden függvény **
 ### A képernyő darabjai
 
 A billentyűzeten 19 egyformán kinéző gomb van, ezért egy komponens szolgálja ki mindet: kap egy `label`-t, egy opcionális extra
-`className`-et, és a meghívandó függvényt. Hozd létre a `src/components/Button.jsx` fájlt:
+`className`-et, és a meghívandó függvényt, [[propként|props]], vagyis a címkéjére írt értékekként. Hozd létre a `src/components/Button.jsx` fájlt:
 
 ```jsx file=src/components/Button.jsx mark=1-7,9
 function Button({ label, className = '', onClick }) {
@@ -137,7 +138,9 @@ változik, félbeszakítás nélkül. Az `is-error` osztály a hamarosan érkez�
 
 ### A gombsor
 
-Az `App` tartja az állapotobjektumot, és minden gomb ugyanazt a lépést teszi: meghívja az egyik függvényünket a jelenlegi állapottal, és
+Az `App` az objektumot [[állapotban|state]] tartja, vagyis olyan értékben, amelyet a React megjegyez a komponensnek: a
+`useState(INITIAL)` visszaadja a jelenlegi értéket (`calc`) és a függvényt, amely megváltoztatja (`setCalc`), mire a
+React újrarajzol. Minden gomb ugyanazt a lépést teszi: meghívja az egyik függvényünket a jelenlegi állapottal, és
 eltárolja, amit az visszaad.
 
 ```jsx file=src/App.jsx mark=1,3-5,8,10-11,16-34
@@ -282,7 +285,8 @@ felesleges gomb semmit sem csinál. Az ilyen szabályok miatt van a logika egy r
 ### A billentyűzet
 
 Egy számológépet, amelyre nem lehet gépelni, bosszantó használni. A billentyűleütések ugyanazokon a függvényeken mennek át, mint a
-gombok. Egy billentyű lenyomása az egész oldalon a `window` eseménye, a Reacten kívül, ezért az [[useEffect]] adja hozzá a figyelőt,
+gombok. Egy billentyű lenyomása az egész oldalon a `window` eseménye, a Reacten kívül, ezért az [[useEffect]] (az oldal
+kirajzolása után futtat egy függvényt) adja hozzá a figyelőt,
 az általa visszaadott függvény pedig leveszi. A `*` és a `/` jelet a mi `×` és `÷` jelünkre képezzük, és az `event.preventDefault()`-ot
 használjuk a `/`-hez (a Firefox keresést nyit vele) és az ++Enter++-hez (fókuszban lévő gombon az is kattintana).
 

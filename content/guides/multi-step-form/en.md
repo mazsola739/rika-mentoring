@@ -13,25 +13,24 @@ The form signs people up for an imaginary club. At the end it sends the data to 
 - The same form with React Hook Form and Zod, a field that appears only for some plans, a saved draft, and sending to the server. | about 2.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 13 (controlled inputs, state, `useEffect`) and lesson 14 for `fetch`.
+**Helpful to know beforehand** (recommended, not required): controlled inputs, state, `useEffect` and `fetch`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/22-multi-step-form/exercise multi-step-form
+git clone --single-branch -b 22-multi-step-form/start https://github.com/mazsola739/rika-mentoring.git multi-step-form
 cd multi-step-form
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `multi-step-form` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Multi-Step Form". `src/App.css` is ready (classes `steps`, `steps__card`, `steps__progress`, …). The
@@ -43,7 +42,7 @@ exercise's `package.json` lists `react-hook-form`, `zod` and `@hookform/resolver
 
 The form has six answers: `name`, `email`, `plan`, `guests`, `notes` and `agree`. The user moves between steps, and an answer given in step 1 has to survive when step 1 is
 not on the screen. So the answers cannot live **inside** a step: when a step is no longer shown, its state is gone. They live in the **parent**,
-`App`, in one object, together with the number of the current step; the steps only get the values and a function to change one.
+`App`, in one object, together with the number of the current step; the steps only get the values and a function to change one. (**State** is data a component remembers, made with `useState`; when it changes, React redraws. What a parent passes down to a child are its **props**.)
 
 ```jsx file=src/App.jsx mark=1-2,4-5,7-8,10-11,13-14
 import { useState } from 'react'
@@ -383,7 +382,7 @@ passes the schema, even though the field is not on the screen.)
 
 ### A saved draft, and sending
 
-Closing the tab in the middle of a long form should not lose the answers. `watch` can also take a **function** that is called on every change; we save the values with `useLocalStorage`, and start the form from the saved draft:
+Closing the tab in the middle of a long form should not lose the answers. `watch` can also take a **function** that is called on every change; we save the values with `useLocalStorage`, and start the form from the saved draft. (`useLocalStorage`, ready in `src/useLocalStorage.js`, works like `useState` but keeps the value in the browser. `useEffect` runs code after the component is drawn; the function it returns, the **cleanup**, runs when the component goes away.)
 
 ```jsx file=src/App.jsx
 const [draft, setDraft] = useLocalStorage('signup-draft', DEFAULTS)
@@ -397,7 +396,7 @@ useEffect(() => {
 ```
 
 The subscription returns an `unsubscribe` method, and the cleanup calls it. Finally, sending. `handleSubmit(callback)` runs the callback **only if the whole schema passes**, so everything is checked once more. We send a
-`POST` request to the pretend server, show a problem if it fails, and clear the draft when it works:
+`POST` request to the pretend server, show a problem if it fails, and clear the draft when it works. (`fakeFetch` works like the browser's `fetch`: it sends a request and, after `await`, gives back the answer.)
 
 ```jsx file=src/App.jsx mark=1-2,4-14
 import { fakeFetch } from './fakeApi.js'

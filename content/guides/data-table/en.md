@@ -8,31 +8,32 @@ A user management table like the ones in admin panels: thousands of people, a he
 - Inline status editing, row selection, CSV export, a virtual list for thousands of rows. | about 2.5 hours
 :::
 
-**You need:** lessons 1–42 (state, lists with keys, controlled inputs).
+**Helpful to know** (recommended, not required): state, lists with keys and controlled inputs.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/43-data-table/exercise data-table
+git clone --single-branch -b 43-data-table/start https://github.com/mazsola739/rika-mentoring.git data-table
 cd data-table
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `data-table` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Users" and a note. `src/App.css` is ready (class names `dt`, `dt__table`, `dt__sort`, …). `src/users.js` makes 3000 made-up users, the same ones on every load: each has an `id`, `name`, `email`, `role` (`admin`, `editor`, `viewer`), `status` (`active`, `invited`, `suspended`) and a `joined` date.
 :::
 
 ### A table from an array
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`. A component gets its inputs as [[props]], here `rows`.
 
 A table is a list in disguise: one `<tr>` for every item of an [[array]]. Make `src/components/Table.jsx`:
 
@@ -118,7 +119,7 @@ export const sortUsers = (users, { key, dir }) => {
 
 `sort` changes the array it is called on, which would break React's rule that [[state]] is never changed in place, so we sort a **copy** (`[...users]` is the [[spread]] syntax). The comparison returns a negative number, zero or a positive number; multiplying by `sign` flips the order for descending.
 
-The *choice* is state: which column and which direction. In `App`:
+The *choice* is state: which column and which direction. `useState` keeps such a value, and React draws the component again when it changes. In `App`:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -186,7 +187,7 @@ const changeFilter = (name, value) => setFilters({ ...filters, [name]: value })
 // …and in the JSX: <Toolbar filters={filters} onFilter={changeFilter} /> above the table
 ```
 
-Never store `filtered` in state: it would be a second copy that must be kept in sync by hand. Now `src/components/Toolbar.jsx`, a search box and two selects (the role and status values come from `users.js`):
+Never store `filtered` in state: it would be a second copy that must be kept in sync by hand. Now `src/components/Toolbar.jsx`, a search box and two selects, each *controlled* (it shows the value from state and reports every change) (the role and status values come from `users.js`):
 
 ```jsx file=src/components/Toolbar.jsx
 import { ROLES, STATUSES } from '../users.js'

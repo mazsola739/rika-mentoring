@@ -10,31 +10,32 @@ A „szerver” a kurzus színjáték szervere (`src/fakeApi.js`): 80 kitalált 
 - Tetszőleges mélységű válaszok és végtelen görgetés. | kb. 2,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–45. lecke (lekérdezés `useEffect`-tel, útválasztás, saját hookok).
+**Jó, ha ismered** (ajánlott, de nem feltétel): lekérdezés `useEffect`-tel, útválasztás és saját hookok.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/46-feed/exercise feed
+git clone --single-branch -b 46-feed/start https://github.com/mazsola739/rika-mentoring.git feed
 cd feed
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `feed` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Community feed” cím látszik. A `src/App.css` kész (osztálynevek: `fd`, `fd__post`, `fd__vote`, `fd__comment`, …). A `src/fakeApi.js` a színjáték szerver (a címei a fájl tetején vannak felsorolva; ez a lecke az `/api/feed`-et használja), a `src/timeAgo.js` pedig egy dátumból „3 hours ago”-t csinál. A `react-router-dom` telepítve van. A minta posztok angolul vannak.
 :::
 
 ### Beszélgetés a szerverrel
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
 
 A színjáték szerver úgy válaszol, mint egy valódi, ezért egyszer becsomagoljuk, és minden kérdésnek nevet adunk. Egy sikertelen válasz (az `ok` értéke `false`) dobott hibává válik, ami a szerver saját üzenetét hordozza. Készítsd el a `src/api.js` fájlt:
 
@@ -82,6 +83,8 @@ export default VoteBox
 
 Az `aria-pressed` megmondja a képernyőolvasónak, melyik gomb van bekapcsolva, az `aria-live="polite"` pedig kimondatja vele a pontszámot, ha változik. A komponens megmutatja a szavazatot, de nem dönt semmiről: meghívja az `onVote(post, value)`-t, és a szülőre bízza. Aztán a `src/components/PostCard.jsx`:
 
+A `PostCard`-ban a `post` és az `onVote` [[props]]: a bemenetek, amiket a komponens a szülőtől kap.
+
 ```jsx file=src/components/PostCard.jsx
 import { timeAgo } from '../timeAgo.js'
 import VoteBox from './VoteBox.jsx'
@@ -105,7 +108,7 @@ export default PostCard
 
 ### A folyam betöltése
 
-Az `App.jsx`-ben egy első, egyszerű `Feed`: az oldal megnyitásakor elkéri az 1. oldalt, és megmutatja a három állapotot, ami minden szerverhívásnak van: betöltés, hiba, kész. Az `ignore` jelző a szokásos védelem: ha a komponens a válasz előtt megszűnik, a választ eldobjuk.
+Az `App.jsx`-ben egy első, egyszerű `Feed`: az oldal megnyitásakor elkéri az 1. oldalt, és megmutatja a három állapotot, ami minden szerverhívásnak van: betöltés, hiba, kész. A `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst; a `useEffect` a képernyő kirajzolása után futtat kódot (`[]` mellett csak egyszer). Az `ignore` jelző védelem: ha a komponens a válasz előtt megszűnik, a választ eldobjuk.
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
@@ -267,7 +270,7 @@ A „Legnépszerűbb” a legnagyobb pontszámúakat mutatja elöl, a „Legúja
 
 ### Oldalak: a folyam és egy poszt
 
-Egy posztnak saját oldal kell, ezért felvesszük az útválasztót (a webshopból ismered). Az `App.jsx`-ben a `Feed` átköltözik a `src/pages/Feed.jsx` fájlba (az importjaival együtt), az `App` pedig az útválasztó lesz:
+Egy posztnak saját oldal kell, ezért felveszünk egy **útválasztót** (router): címenként egy komponenst mutat (a `HashRouter` a `#` után írja a címet), a `Link` újratöltés nélkül vált címet, a `useParams` pedig kiolvassa az `:id` részt. Az `App.jsx`-ben a `Feed` átköltözik a `src/pages/Feed.jsx` fájlba (az importjaival együtt), az `App` pedig az útválasztó lesz:
 
 ```jsx file=src/App.jsx
 import { HashRouter, Link, Route, Routes } from 'react-router-dom'
@@ -592,6 +595,8 @@ Vég nélküli rekurzív komponens. Itt a vég a `comment.replies.map(...)` egy 
 
 ### Végtelen görgetés
 
+A [[custom hook]] egy saját függvény, aminek a neve `use`-zal kezdődik, és más hookokat használ. A lenti másodikban használt `useRef` egy doboz, ami a renderelések között őriz egy értéket, és nem rajzol újra semmit.
+
 A folyamnak 8 oldala van. Oldalgombok helyett a következő oldalt akkor töltjük be, amikor a lista vége görgetéskor a látótérbe ér. Két darab kell hozzá: egy hook, ami az oldalakat tölti, és egy hook, ami észreveszi a végét. Először a `src/useFeed.js`. Azt csinálja, amit a `Feed` effektje, de egy növekvő **oldalszámra**, és hozzáfűz:
 
 ```jsx file=src/useFeed.js
@@ -742,5 +747,5 @@ A következő oldal újbóli betöltése, amíg az előző még töltődik: dupl
 :::
 
 :::try Próbáld ki
-Adj szavazást a hozzászólásokhoz (egy `vote` mező és egy PATCH útvonal a szerver dolga lenne; az `applyVote` már működik bármilyen `{ myVote, score }`-ra), vagy egy „Felkapott” rendezést, ami keveri a pontszámot és a korát. A közösségek (`c/baking`) szűrők lehetnének a címben (`#/c/baking`), a folyamban egy `useParams`-szal. A belépés, hogy a posztoknak valódi szerzőik legyenek, az előző lecke épített fel.
+Adj szavazást a hozzászólásokhoz (egy `vote` mező és egy PATCH útvonal a szerver dolga lenne; az `applyVote` már működik bármilyen `{ myVote, score }`-ra), vagy egy „Felkapott” rendezést, ami keveri a pontszámot és a korát. A közösségek (`c/baking`) szűrők lehetnének a címben (`#/c/baking`), a folyamban egy `useParams`-szal. A belépéshez, hogy a posztoknak valódi szerzőik legyenek, igazi szerver kellene.
 :::

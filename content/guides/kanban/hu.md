@@ -8,25 +8,24 @@ Egy Kanban-tábla, olyan, amilyet a csapatok használnak: oszlopok (Teendő, Fol
 - Pirosra váltó határidők és több tábla. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–37. lecke (állapot, a `useReducer` a pénztárcás leckéből, `useEffect`, és a dnd-kit alapjai az állásokat követő leckéből).
+**Jó, ha ismered (ajánlott, de nem kötelező):** állapot, `useReducer`, `useEffect`, a dnd-kit húzás alapjai. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/38-kanban/exercise kanban
+git clone --single-branch -b 38-kanban/start https://github.com/mazsola739/rika-mentoring.git kanban
 cd kanban
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `kanban` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Kanban Board” címet mutatja. A `src/App.css` kész (osztályok: `kb`, `kb__board`, `kb__column`, `kb__ticket`, …). A `src/seed.js` a kezdőadatokat tartalmazza, az `@dnd-kit/core` pedig már fel van telepítve.
@@ -58,11 +57,11 @@ export const boardReducer = (board, action) => {
 }
 ```
 
-A `mapCards` segéd egyszer elvégzi az unalmas másolást: újraépíti a táblát, és **minden oszlop kártyalistáját** átadja egy függvénynek, ami az új listát adja vissza. Így minden eset csak azt mondja meg, mi történik egy listával. Az `add` hozzáfűz egy kártyát az egyező oszlophoz, a többit békén hagyja; a `remove` minden listából kiszűri a kártyát. A reducer tiszta: nincs benne `Date.now()`, így az `id` az akcióval érkezik.
+A `mapCards` segéd egyszer elvégzi az unalmas másolást: újraépíti a táblát, és **minden oszlop kártyalistáját** átadja egy függvénynek, ami az új listát adja vissza. Így minden eset csak azt mondja meg, mi történik egy listával. Az `add` hozzáfűz egy kártyát az egyező oszlophoz, a többit békén hagyja; a `remove` minden listából kiszűri a kártyát. A reducer tiszta: nincs benne `Date.now()`, így az `id` az akcióval érkezik. A `(board, action) => { … }` egy **nyílfüggvény**, a `function (board, action) { … }` rövidebb írásmódja.
 
 ### Oszlopok és űrlap az új kártyáknak
 
-A `src/components/AddCard.jsx`-ben egy kis űrlap, mint a korábbi leckékben:
+A `src/components/AddCard.jsx`-ben egy kis űrlap. Nyílfüggvényként írt komponens, az `onAdd` [[propot|props]] a szülőtől kapja, a mező pedig vezérelt: az értéke [[állapotban|state]] van (`useState`):
 
 ```jsx file=src/components/AddCard.jsx
 import { useState } from 'react'
@@ -121,7 +120,7 @@ const Column = ({ column, dispatch }) => (
 export default Column
 ```
 
-A `src/App.jsx`-ben a `useReducer` köti a reducert egy állapothoz, és visszaadja a `dispatch`-et:
+A `src/App.jsx`-ben a `useReducer` köti a reducert egy állapothoz, és visszaadja a `dispatch`-et: a `dispatch(action)` lefuttatja a reducert, a React pedig kirajzolja az új eredményt.
 
 ```jsx file=src/App.jsx
 import { useReducer } from 'react'
@@ -245,7 +244,7 @@ case 'move': {
 
 Lépésről lépésre: megkeressük a kártyát (a `flatMap` az összes oszlop összes kártyáját egy listába teszi). Aztán minden oszlopból kivesszük a kártyát (`rest`). Csak a cél-oszlopba tesszük vissza: a végére (az `at === -1` azt jelenti, hogy a `before` `null` volt vagy nem található), vagy a `before` kártya elé, a listát az adott indexnél kettévágva. Egy oszlopon belüli mozgatás tehát ugyanaz, mint az átrendezés. Egy kártya önmagára ejtése nem változtat semmit (`return board`).
 
-Most a húzás oldala, ugyanaz a három dnd-kit darab, mint az állásokat követő leckében, egy csavarral: egy **kártya egyszerre** húzható és célterület is. A `Card`-ban:
+Most a húzás oldala, a **dnd-kit** könyvtárral. A `DndContext` körbeveszi mindazt, ami részt vesz, és jelzi, ha a húzás véget ért, a `useDraggable` húzhatóvá tesz egy elemet, a `useDroppable` pedig célterületté; mindegyik kap egy `id`-t, a `listeners` a fogantyúra kerül, a `setNodeRef` pedig megmondja a könyvtárnak, melyik elemről van szó. Egy csavarral: egy **kártya egyszerre** húzható és célterület is. A `Card`-ban:
 
 ```jsx file=src/components/Card.jsx
 import { useDraggable, useDroppable } from '@dnd-kit/core'
@@ -323,7 +322,7 @@ Elfelejteni, hogy az `over.data.current` a **te** általad a `data:`-val csatolt
 
 ### Mentés
 
-Minden egyetlen állapotobjektum, így a mentés egyetlen `JSON.stringify`. Két kis kiegészítés az `App`-ban: a reducer első állapota **betöltődik** (egy függvény, így csak egyszer fut, az elején: a lusta forma, `useReducer(reducer, null, load)`), és egy effekt minden változás után visszaírja:
+Minden egyetlen állapotobjektum, így a mentés egyetlen `JSON.stringify`. Két kis kiegészítés az `App`-ban: a reducer első állapota **betöltődik** (egy függvény, így csak egyszer fut, az elején: a lusta forma, `useReducer(reducer, null, load)`), és egy effekt (`useEffect`, a rajzolás után futó kód, itt minden `board`-változáskor) visszaírja a `localStorage`-ba, a böngésző kis szövegtárába:
 
 ```jsx file=src/App.jsx
 import { useEffect, useReducer } from 'react'

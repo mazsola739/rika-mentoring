@@ -1,8 +1,8 @@
 # Mit építünk?
 
 Egy bevásárlólista, amelyet tényleg magaddal viszel a boltba: tételeket veszel fel mennyiséggel, a kosárban kipipálod, törlöd őket,
-és részlegek szerint csoportosítva látod, hogy ne kelljen oda-vissza járkálni. A mozdulatok ismerősek a teendőlistából, ezért ez a
-lecke gyorsabb, és az idejét azzal tölti, ami új: egy számmező, az ismétlődések összevonása, valamint egy lista csoportosítása és rendezése.
+és részlegek szerint csoportosítva látod, hogy ne kelljen oda-vissza járkálni. A listák alapmozdulatai (felvétel, pipálás,
+törlés) mellett megtanulod a számmezőt, az ismétlődések összevonását, valamint egy lista csoportosítását és rendezését.
 
 :::levels
 - Tételek felvétele mennyiséggel, kipipálás, törlés. | kb. 1,5 óra
@@ -10,30 +10,30 @@ lecke gyorsabb, és az idejét azzal tölti, ami új: egy számmező, az ismétl
 - Mennyiséggombok, haladássáv és a „bevásárolt tételek törlése”. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–9. lecke (különösen a teendőlista).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, a propokat, az állapotot
+és az űrlapokat.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/10-shopping-list/exercise shopping-list
+git clone --single-branch -b 10-shopping-list/start https://github.com/mazsola739/rika-mentoring.git shopping-list
 cd shopping-list
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `shopping-list` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Shopping List” cím látszik. A feladat hozza az `src/App.css` fájlt (a kész `shop`, `shop__form`, `shop__item`, … osztályokkal), az
-`src/aisles.js` fájlt (a részlegek listája, angolul: fordítsd le vagy változtasd, ahogy jólesik) és az `src/useLocalStorage.js` fájlt (a
-tanulókártyák leckéből ismert hookod).
+`src/aisles.js` fájlt (a részlegek listája, angolul: fordítsd le vagy változtasd, ahogy jólesik) és az `src/useLocalStorage.js` fájlt (egy
+kis kész [[hook]] a böngészőben mentéshez).
 :::
 
 ### Az űrlap: név és mennyiség
@@ -86,12 +86,18 @@ export default ItemForm
 ```
 
 A `Number(quantity) || 1` azt jelenti: ha az átalakítás `0`-t vagy `NaN`-t ad (az üres mező `0`-t ad, az értelmetlen `NaN`-t), legyen helyette 1; a
-`Math.max(1, …)` pedig gondoskodik róla, hogy negatív szám se kerüljön be, bármit mond is a `min` attribútum (a felhasználó így is beírhat `-5`-öt). A többi megint a
-teendőlista űrlapja: az ++Enter++ elküldi, az üres nevet figyelmen kívül hagyjuk, a mezők hozzáadás után kiürülnek.
+`Math.max(1, …)` pedig gondoskodik róla, hogy negatív szám se kerüljön be, bármit mond is a `min` attribútum (a felhasználó így is beírhat `-5`-öt).
+
+A `useState` [[állapotot|state]] hoz létre, egy értéket, amelyet a React megjegyez a komponensnek: visszaadja az értéket
+és a függvényt, amely megváltoztatja, a változásra pedig a React újrarajzol. Mindkét mező [[vezérelt|controlled]]: az
+állapotot mutatják, az `onChange` pedig eltárolja, amit beírsz. Az `onAdd` egy [[prop|props]], egy függvény, amelyet a
+szülő a címkére ír. Az ++Enter++ elküldi az űrlapot, az `event.preventDefault()` megakadályozza az oldal újratöltését,
+az üres nevet figyelmen kívül hagyjuk, a mezők hozzáadás után kiürülnek.
 
 ### Felvétel, pipálás és törlés
 
-Hozd létre a `src/components/ShopItem.jsx` fájlt: egy jelölőnégyzet a névvel, a mennyiség és egy törlőgomb. Ez a teendősor még egy információval.
+Hozd létre a `src/components/ShopItem.jsx` fájlt: egy jelölőnégyzet a névvel, a mennyiség és egy törlőgomb. Maga nem módosít semmit: a tételt és két függvényt kap propként,
+és ezeken át jelzi a kattintást.
 
 ```jsx file=src/components/ShopItem.jsx mark=1-14,16
 function ShopItem({ item, onToggle, onDelete }) {
@@ -114,7 +120,9 @@ export default ShopItem
 
 Most az `App`. Egy módosító függvény mostantól a pipálásra, később a mennyiségekre is jó: a `changeItem(id, change)` megkapja az azonosítót és egy objektumot a módosítandó
 tulajdonságokkal, és ezeket egy másolatra szórja (`{ ...item, ...change }`: a későbbi szórás nyer). A felvételnek van egy plusz szabálya: ugyanaz a tétel kétszer ne
-legyen két sor, hanem a mennyiség adódjon össze, ezért egy azonos nevű meglévő tételt keresünk (a nagybetűket figyelmen kívül hagyva, a `toLowerCase`-zel):
+legyen két sor, hanem a mennyiség adódjon össze, ezért egy azonos nevű meglévő tételt keresünk (a nagybetűket figyelmen kívül hagyva, a `toLowerCase`-zel).
+A lista egy tömb az állapotban, és a Reactnak mindig újat adunk: a `[...items, item]` hozzáad, a `map` lecserél, a `filter`
+eltávolít. A listában minden elemnek kell egy `key`, egyedi név (itt az `id`), amelyből a React megkülönbözteti őket:
 
 ```jsx file=src/App.jsx mark=1,3-4,7,10-17,19-20,25-39
 import { useState } from 'react'
@@ -258,7 +266,8 @@ Vedd fel: „Kenyér” (Bakery), „Alma” (Fruit & vegetables), „Banán” 
 
 ### Egy lista, amely megmarad
 
-A boltban a lista haszontalan, ha az oldal elfelejtette. Használd a feladat hookját:
+A boltban a lista haszontalan, ha az oldal elfelejtette. Használd a feladat hookját: úgy működik, mint a `useState`, de az
+értéket a böngésző [[localStorage]]-ába is elmenti, és frissítés után visszaolvassa.
 
 ```jsx file=src/App.jsx mark=1,4
 import { useLocalStorage } from './useLocalStorage.js'
@@ -311,7 +320,8 @@ Kattints a + és − gombra: a mennyiség változik, és 1-nél megáll.
 
 ### Haladás és takarítás
 
-Alul egy sáv mutatja, mennyi van már a kosárban, egy gomb pedig leveszi a listáról a megvett tételeket, amikor hazaértél. Mindkettő az `items`-ből származtatott:
+Alul egy sáv mutatja, mennyi van már a kosárban, egy gomb pedig leveszi a listáról a megvett tételeket, amikor hazaértél. Mindkettő az `items`-ből származtatott
+(a `<>…</>` fragment: úgy fog össze elemeket, hogy nem tesz újat az oldalra):
 
 ```jsx file=src/App.jsx mark=1,4,7-21
 const clearBought = () => setItems(items.filter((item) => !item.done))

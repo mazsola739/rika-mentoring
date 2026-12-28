@@ -11,25 +11,24 @@ is `useRef`. The board is drawn on a **canvas**.
 - Best score saved, levels with walls, and swipe controls for phones. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 31 (components, state, `useEffect` with cleanup, `useRef`, a reducer helps).
+**Helpful to know (recommended, not required):** components, state, `useEffect` with cleanup, `useRef`. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/32-snake/exercise snake
+git clone --single-branch -b 32-snake/start https://github.com/mazsola739/rika-mentoring.git snake
 cd snake
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `snake` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Snake". `src/App.css` is ready (class names `snake`, `snake__canvas`, `snake__stats`, …), and `src/useLocalStorage.js`
@@ -175,7 +174,7 @@ export default App
 
 `ref={canvasRef}` fills `canvasRef.current` with the real canvas element once it is on the page. Three effects, three jobs: draw the first picture, run the
 loop, listen to the keys; each one **cleans up** after itself (stops the timer, removes the listener). `event.preventDefault()` keeps the arrow keys from
-scrolling the page. The canvas has a `width` and `height` in pixels (its drawing resolution), and the CSS scales it to fit the screen.
+scrolling the page. The canvas has a `width` and `height` in pixels (its drawing resolution), and the CSS scales it to fit the screen. `const App = () => { … }` is the component written as an arrow function; it does the same as `function App() { … }`. `useEffect(fn, [])` runs `fn` once, after the component appears on the page, and a function that `fn` returns is its cleanup.
 
 :::check Check
 A snake moves right across a dark board. The arrow keys turn it, but not straight back. A pink dot is the food: eat it and the snake grows by one. At the edge
@@ -214,7 +213,7 @@ left out of the check.
 
 ### Score, status, pause
 
-The loop must now be able to stop. What the player **sees** is state: `status` (`'ready'`, `'playing'`, `'paused'` or `'over'`) and `score`. The game
+The loop must now be able to stop. What the player **sees** is [[state]] (`useState`: a value React remembers; changing it with its setter draws the page again): `status` (`'ready'`, `'playing'`, `'paused'` or `'over'`) and `score`. The game
 itself stays in the ref, and the loop copies the score into state, so the page redraws the number:
 
 ```jsx file=src/App.jsx
@@ -293,7 +292,7 @@ stands still, the keys do not move it), and "Resume" continues from the same spo
 
 ### The best score
 
-The best score is kept with `useLocalStorage`. A detail worth noticing: the loop runs inside an interval, so a plain `setBest(Math.max(best, score))` would use a stale
+The best score is kept with `useLocalStorage`, ready in `src/useLocalStorage.js`: it works like `useState`, but also saves the value in the browser, so it survives a refresh. A detail worth noticing: the loop runs inside an interval, so a plain `setBest(Math.max(best, score))` would use a stale
 `best`. The **updater form** of the setter fixes it: it gets the latest value, and the score comes from the ref:
 
 ```jsx file=src/App.jsx

@@ -12,25 +12,24 @@ Az adat a kurzus kamu szerveréről jön (`src/fakeApi.js`): tizenkét szereplő
 - Oldalszámok, azonos fajú szereplők és epizódlista a részletes oldalon, és a saját, szerkeszthető jegyzeteid. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** a 14. és 20. lecke (`useFetch`, `useDebounce`, React Router) és az 1–13. lecke.
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): állapot és props, listák megjelenítése, adatbetöltés `useFetch`-csel, `useDebounce`, React Router és `localStorage`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/23-fan-wiki/exercise fan-wiki
+git clone --single-branch -b 23-fan-wiki/start https://github.com/mazsola739/rika-mentoring.git fan-wiki
 cd fan-wiki
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `fan-wiki` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Fan Wiki" címet mutatja. A `src/App.css` kész (osztályok: `wiki`, `wiki__grid`, `wiki__card`, …). A feladatban benne van a kamu szerver (`src/fakeApi.js`)
@@ -58,7 +57,7 @@ function CharacterCard({ character }) {
 export default CharacterCard
 ```
 
-És az `App`-ban, minden kérés három állapotával (betöltés, hiba, kész):
+És az `App`-ban, minden kérés három állapotával (betöltés, hiba, kész). A `useFetch` egy kész **hook** (`use`-zal kezdődő nevű függvény): betölti a címet, és `data`, `loading`, `error` és `reload` értékeket ad. A kártyák `key`-e egyedi azonosító, amiből a React megkülönbözteti őket:
 
 ```jsx file=src/App.jsx mark=1-3,6,11-19
 import './App.css'
@@ -100,7 +99,7 @@ Commitold a kezdő szintet.
 
 ### Egy oldal minden szereplőhöz
 
-Told a listát a `src/pages/List.jsx` fájlba (a `useFetch` és a rács, egy `<>…</>` fragmentet visszaadva), és az `App` egy **routerrel** válasszon oldalt (20. lecke). Az újdonság a `/character/:id` útvonal:
+Told a listát a `src/pages/List.jsx` fájlba (a `useFetch` és a rács, egy `<>…</>` fragmentet visszaadva), és az `App` egy **routerrel** válasszon oldalt: a `react-router-dom` minden címhez más komponenst mutat, a `HashRouter` pedig a `#` utáni részben tartja a címet. Az újdonság a `/character/:id` útvonal:
 az `:id` **paraméter**, az a rész, ami minden szereplőnél más.
 
 ```jsx file=src/App.jsx
@@ -128,7 +127,7 @@ function App() {
 export default App
 ```
 
-A cím a főoldalra mutató link: a szokásos út vissza. A kártya a szereplő oldalára mutat (`Link`, mint a 20. leckében):
+A cím a főoldalra mutató link: a szokásos út vissza. A kártya a szereplő oldalára mutat (a `Link` a router linkje: újratöltés nélkül vált oldalt):
 
 ```jsx file=src/components/CharacterCard.jsx
 import { Link } from 'react-router-dom'
@@ -187,7 +186,7 @@ Kattints egy kártyára: egy oldal nagy képpel és tényekkel. A Vissza gomb é
 
 ### Keresés és szűrők
 
-A lista három vezérlőt kap: szöveges keresést, egy faj választót és egy állapot választót. Három kis érték változtatja a kérést, így a kérést belőlük **építjük**. A `URLSearchParams` egy objektumból helyes
+A lista három vezérlőt kap: szöveges keresést, egy faj választót és egy állapot választót. Három kis érték változtatja a kérést, így a kérést belőlük **építjük**. Az értékek **állapotban** vannak (`useState`: adat, amire a komponens emlékszik, és a változás újrarajzolja). A kész `useDebounce` hook csak akkor adja tovább a szöveget, amikor a gépelés megállt, így nem megy betűnként kérés. A `URLSearchParams` egy objektumból helyes
 query stringet csinál (`q=aria&species=&status=&page=1`), a speciális karakterek escape-elésével együtt:
 
 ```jsx file=src/pages/List.jsx
@@ -233,8 +232,8 @@ A `data?.species ?? []` jelentése: "a fajok, vagy egy üres lista, amíg még s
 
 ### Szűrők és oldalak a címben
 
-A szűrők most `useState`-ben élnek, és egy frissítés elveszíti őket; és ha megnyitsz egy szereplőt és megnyomod a Vissza gombot, a lista újra üres. Told őket a **címbe**, a `useSearchParams`-szal (20. lecke), így a lista egy link, amit bárki megoszthat.
-Egy függvény módosít egy szűrőt és újra az első oldalról indít, mert egy másik keresés 3. oldalának nincs értelme:
+A szűrők most `useState`-ben élnek, és egy frissítés elveszíti őket; és ha megnyitsz egy szereplőt és megnyomod a Vissza gombot, a lista újra üres. Told őket a **címbe** a router `useSearchParams` hookjával, ami a `?` utáni részt olvassa és írja, így a lista egy link, amit bárki megoszthat.
+Egy függvény módosít egy szűrőt és újra az első oldalról indít, mert egy másik keresés 3. oldalának nincs értelme. (A részlet a `useEffect`-et is használja, a `react`-ből importálva: rajzolás után futtat kódot, itt akkor, ha a `typed` változik.)
 
 ```jsx file=src/pages/List.jsx mark=1,3-9,11-17,19-25
 import { useSearchParams } from 'react-router-dom'
@@ -326,7 +325,7 @@ Nyisd meg az "Aria Mossglen"-t: a tényei, három epizód-gomb, és alatta a tö
 
 ### A saját jegyzeteid
 
-Egy rajongói wiki abból él, amit a rajongók hozzáadnak. A közös szerverre nem írhatunk, de **saját jegyzeteket** tarthatsz minden szereplőhöz a böngészőben, egy id szerint kulcsolt objektumban (`{ '1': '…', '3': '…' }`): egy szerkeszthető bejegyzés.
+Egy rajongói wiki abból él, amit a rajongók hozzáadnak. A közös szerverre nem írhatunk, de **saját jegyzeteket** tarthatsz minden szereplőhöz a böngészőben, egy id szerint kulcsolt objektumban (`{ '1': '…', '3': '…' }`): egy szerkeszthető bejegyzés. A kész `useLocalStorage` hook úgy működik, mint a `useState`, de az értéket a böngészőben is megőrzi.
 
 ```jsx file=src/pages/Detail.jsx mark=1-2,5-13
 import { useLocalStorage } from '../useLocalStorage.js'
@@ -346,7 +345,7 @@ const [notes, setNotes] = useLocalStorage('wiki-notes', {})
 </label>
 ```
 
-A `{ ...notes, [id]: value }` lemásolja az összes jegyzetet, és lecseréli ennek a szereplőnek az övét (a számított kulcs a 22. leckéből).
+A `{ ...notes, [id]: value }` lemásolja az összes jegyzetet, és lecseréli ennek a szereplőnek az övét (a szögletes zárójeles `[id]` **számított kulcs**: az `id` értéke lesz a tulajdonság neve).
 
 :::check Ellenőrzés
 Írj egy jegyzetet egy szereplőre, menj egy másikra és vissza, frissíts: megmarad. A többi szereplőnek saját, üres jegyzete van.

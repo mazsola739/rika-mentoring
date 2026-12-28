@@ -13,25 +13,24 @@ The data comes from the course's pretend server (`src/fakeApi.js`): twelve chara
 - Page numbers, more characters of the same species and an episode list on the detail page, and your own editable notes. | about 2 hours
 :::
 
-**Before you start you need:** lessons 14 and 20 (`useFetch`, `useDebounce`, React Router) and lessons 1 to 13.
+**Helpful to know beforehand** (recommended, not required): state and props, rendering lists, loading data with `useFetch`, `useDebounce`, React Router and `localStorage`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/23-fan-wiki/exercise fan-wiki
+git clone --single-branch -b 23-fan-wiki/start https://github.com/mazsola739/rika-mentoring.git fan-wiki
 cd fan-wiki
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `fan-wiki` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Fan Wiki". `src/App.css` is ready (classes `wiki`, `wiki__grid`, `wiki__card`, …). The exercise has the pretend server (`src/fakeApi.js`)
@@ -59,7 +58,7 @@ function CharacterCard({ character }) {
 export default CharacterCard
 ```
 
-And in `App`, with the three states of every request (loading, error, ready):
+And in `App`, with the three states of every request (loading, error, ready). `useFetch` is a ready **hook** (a function whose name starts with `use`): it loads the address and gives back `data`, `loading`, `error` and `reload`. The `key` on each card is a unique id that lets React tell the cards apart:
 
 ```jsx file=src/App.jsx mark=1-3,6,11-19
 import './App.css'
@@ -101,7 +100,7 @@ Commit the beginner level.
 
 ### A page for each character
 
-Move the list into `src/pages/List.jsx` (the `useFetch` and the grid, returning a fragment `<>…</>`), and let `App` choose pages with a **router** (lesson 20). The new thing is the path `/character/:id`:
+Move the list into `src/pages/List.jsx` (the `useFetch` and the grid, returning a fragment `<>…</>`), and let `App` choose pages with a **router**: `react-router-dom` shows a different component for each address, and `HashRouter` keeps the address after a `#`. The new thing is the path `/character/:id`:
 `:id` is a **parameter**, the part that is different for each character.
 
 ```jsx file=src/App.jsx
@@ -129,7 +128,7 @@ function App() {
 export default App
 ```
 
-The title is a link to the home page: the usual way back. The card links to the page of the character (`Link`, as in lesson 20):
+The title is a link to the home page: the usual way back. The card links to the page of the character (`Link` is the router's link: it changes the page without reloading it):
 
 ```jsx file=src/components/CharacterCard.jsx
 import { Link } from 'react-router-dom'
@@ -188,7 +187,7 @@ Click a card: a page with a large image and a list of facts. The Back button and
 
 ### Search and filters
 
-The list gets three controls: a text search, a species select, a status select. Three small values change the request, so the request is **built** from them. `URLSearchParams` turns an object into a correct
+The list gets three controls: a text search, a species select, a status select. Three small values change the request, so the request is **built** from them. The values live in **state** (`useState`: data the component remembers, and a change redraws it). The ready `useDebounce` hook gives back the text only after typing has paused, so we do not send a request per letter. `URLSearchParams` turns an object into a correct
 query string (`q=aria&species=&status=&page=1`), including the escaping of special characters:
 
 ```jsx file=src/pages/List.jsx
@@ -234,8 +233,8 @@ Type `a`: the list narrows after a short pause. Choose the species "Cloudsinger"
 
 ### Filters and pages in the address
 
-Now the filters live in `useState`, and a refresh loses them; and if you open a character and press Back, the list is empty again. Move them into the **address**, with `useSearchParams` (lesson 20), so the list is a link that anyone can share.
-One function changes a filter and starts again from the first page, because page 3 of a different search makes no sense:
+Now the filters live in `useState`, and a refresh loses them; and if you open a character and press Back, the list is empty again. Move them into the **address**, with the router's `useSearchParams`, which reads and writes the part after `?`, so the list is a link that anyone can share.
+One function changes a filter and starts again from the first page, because page 3 of a different search makes no sense. (The snippet also uses `useEffect`, imported from `react`: it runs code after a redraw, here whenever `typed` changes.)
 
 ```jsx file=src/pages/List.jsx mark=1,3-9,11-17,19-25
 import { useSearchParams } from 'react-router-dom'
@@ -327,7 +326,7 @@ Open "Aria Mossglen": her facts, three episode chips, and below, the other Glimm
 
 ### Your own notes
 
-A fan wiki lives on what the fans add. We cannot write to the shared server, but you can keep **your own notes** for every character in the browser, in one object keyed by id (`{ '1': '…', '3': '…' }`): an editable entry.
+A fan wiki lives on what the fans add. We cannot write to the shared server, but you can keep **your own notes** for every character in the browser, in one object keyed by id (`{ '1': '…', '3': '…' }`): an editable entry. The ready `useLocalStorage` hook works like `useState`, but keeps the value in the browser.
 
 ```jsx file=src/pages/Detail.jsx mark=1-2,5-13
 import { useLocalStorage } from '../useLocalStorage.js'
@@ -347,7 +346,7 @@ const [notes, setNotes] = useLocalStorage('wiki-notes', {})
 </label>
 ```
 
-`{ ...notes, [id]: value }` copies all the notes and replaces the one of this character (the computed key from lesson 22).
+`{ ...notes, [id]: value }` copies all the notes and replaces the one of this character (`[id]` in brackets is a **computed key**: the value of `id` becomes the property name).
 
 :::check Check
 Write a note on one character, go to another and back, refresh: it is kept. Other characters have their own, empty, notes.

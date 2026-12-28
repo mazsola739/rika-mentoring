@@ -8,25 +8,24 @@ A photo booth that runs in the page. It shows you in a mirror, you pick a filter
 - Frames, a flipbook preview and a gallery that remembers. | about 1.5 hours
 :::
 
-**You need:** lessons 1–38 (state, `useEffect` with cleanup, `useRef`, the canvas from the drawing lesson, `async` and `await` basics).
+**Helpful to know (recommended, not required):** state, `useEffect` with cleanup, `useRef`, the canvas, `async` and `await`. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/39-photo-booth/exercise photo-booth
+git clone --single-branch -b 39-photo-booth/start https://github.com/mazsola739/rika-mentoring.git photo-booth
 cd photo-booth
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `photo-booth` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Photo Booth". `src/App.css` is ready (class names `booth`, `booth__stage`, `booth__canvas`, `booth__chip`, …). `src/pattern.js` holds `drawPattern`, the test picture for computers without a camera: a function that draws moving color bands and a bouncing ball on a canvas.
@@ -34,7 +33,7 @@ The page shows the title "Photo Booth". `src/App.css` is ready (class names `boo
 
 ### Asking for the camera
 
-A page cannot just use your camera: the browser asks for permission first, and the page learns the answer **later**, so it is an `async` function. The call is `navigator.mediaDevices.getUserMedia({ video: true })`. It gives back a **stream**, the live pictures, which you feed into a `<video>` element. The video element does not even have to be on the page: we only use it as a source for the canvas. Put all this in a hook, `src/useCamera.js`:
+A page cannot just use your camera: the browser asks for permission first, and the page learns the answer **later**, so it is an `async` function. The call is `navigator.mediaDevices.getUserMedia({ video: true })`. It gives back a **stream**, the live pictures, which you feed into a `<video>` element. The video element does not even have to be on the page: we only use it as a source for the canvas. Put all this in a **hook**, a function whose name starts with `use` and may use React’s `useState` (a value React remembers; setting it draws again) and `useEffect` (code that runs after the component appears), `src/useCamera.js`:
 
 ```js file=src/useCamera.js
 import { useEffect, useState } from 'react'
@@ -83,7 +82,7 @@ Read it slowly, there are three things to learn. **One:** `await getUserMedia(..
 
 ### A canvas as the screen
 
-Why a canvas and not just a `<video>`? Because the picture we **photograph** must be exactly the picture we **show**, with the mirror and (soon) the filter in it. A canvas is the one place where both are true. The component draws a new frame on every animation frame, the same loop as the visualizer in the player lesson. Create `src/components/Stage.jsx`:
+Why a canvas and not just a `<video>`? Because the picture we **photograph** must be exactly the picture we **show**, with the mirror and (soon) the filter in it. A canvas is the one place where both are true. The component draws a new frame on every animation frame: `requestAnimationFrame` asks the browser to call our function before the next screen refresh, and calling it again each time makes a loop. Create `src/components/Stage.jsx`:
 
 ```jsx file=src/components/Stage.jsx
 import { useEffect } from 'react'
@@ -120,7 +119,7 @@ const Stage = ({ canvasRef, video }) => {
 export default Stage
 ```
 
-`ctx.drawImage(video, …)` copies the current picture of the video onto the canvas, and `drawPattern` draws the test picture. The two lines `translate(WIDTH, 0)` and `scale(-1, 1)` flip the canvas left to right before drawing, so your movements look like in a mirror. `save()` and `restore()` put the flip away again, so it does not pile up from frame to frame. The `canvasRef` comes from outside: `App` needs the canvas too, to take the photo.
+`ctx.drawImage(video, …)` copies the current picture of the video onto the canvas, and `drawPattern` draws the test picture. The two lines `translate(WIDTH, 0)` and `scale(-1, 1)` flip the canvas left to right before drawing, so your movements look like in a mirror. `save()` and `restore()` put the flip away again, so it does not pile up from frame to frame. The `canvasRef` comes from outside: `App` needs the canvas too, to take the photo. It is a ref (`useRef`), a box whose `.current` holds the canvas element. `const Stage = ({ canvasRef, video }) => …` is a component written as an arrow function, taking its [[props]] from the parent.
 
 ### The first photo
 

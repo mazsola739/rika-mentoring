@@ -11,25 +11,24 @@ the **keyboard** (events outside of any button), and making **sound**.
 - Record what you play and play it back. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 13 (components, props, state, `useEffect`). A speaker or headphones.
+**Helpful to know (recommended, not required):** components, props, state and `useEffect`. Each is explained where it first appears. You need a speaker or headphones.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/17-piano/exercise piano
+git clone --single-branch -b 17-piano/start https://github.com/mazsola739/rika-mentoring.git piano
 cd piano
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `piano` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Musical Instrument". `src/App.css` is ready (classes `piano`, `piano__keys`, `piano__key`, …).
@@ -65,7 +64,7 @@ export default Key
 ```
 
 We use pointer events instead of `onClick` because a piano must sound at the **moment of pressing**, not after the mouse button comes
-up (and pointer events work for touch screens too). `onPointerLeave` lets go of the key when you slide away while holding. The
+up (and pointer events work for touch screens too). `note`, `down`, `onPress` and `onRelease` are [[props]]: inputs that `App` gives the component. `onPointerLeave` lets go of the key when you slide away while holding. The
 label shows the computer key that plays the note (used from the intermediate level on). Now `App`:
 
 ```jsx file=src/App.jsx mark=1-3,5,8-9,16-30
@@ -103,7 +102,7 @@ function App() {
 export default App
 ```
 
-`down` is a list of the keys that are held down right now. `NOTES[i + 1]?.black` asks about the **next** note, and the `?.` makes it
+`down` is a list of the keys that are held down right now, kept in [[state]] (`useState`: a value the component remembers; changing it draws the screen again). The `key` on each slot is a unique value by which React tells list items apart. `NOTES[i + 1]?.black` asks about the **next** note, and the `?.` makes it
 safe at the end of the list, where there is no next one.
 
 :::check Check
@@ -171,8 +170,8 @@ only a console warning. Create it (or `resume()` it) inside a handler of a user 
 ### The computer keyboard
 
 A real player uses ten fingers, and the keys of the keyboard are laid out to match: the home row (`A S D F G H J K`) for the
-white keys and the row above for the black ones. We listen to `keydown` and `keyup` on the whole window, in an effect that adds the
-listeners and, in its cleanup, removes them:
+white keys and the row above for the black ones. We listen to `keydown` and `keyup` on the whole window, in an effect ([[useEffect]]: code React runs after drawing) that adds the
+listeners and, in its cleanup (the function the effect returns), removes them:
 
 ```jsx file=src/App.jsx
 // …inside App, after release:
@@ -260,7 +259,7 @@ Octave 3 sounds lower, 5 higher, in both mouse and keyboard play. Changing the s
 ### Record and play back
 
 The recorder remembers **what** was played and **when**: a list of `{ freq, type, at }`, where `at` is the milliseconds since the recording
-started. The list is not shown while recording, so it lives in a ref (as the start time did in the typing lesson); the state only
+started. The list is not shown while recording, so it lives in a ref (`useRef`: a box whose `.current` survives between draws, and changing it does not redraw); the state only
 says whether we are recording, so the buttons can change. `id` is the key, to light it up in playback:
 
 ```jsx file=src/App.jsx
@@ -328,7 +327,7 @@ up. Changing the instrument before playback does not change the recording. "Play
 :::
 
 :::try Try it
-Save the recording in `localStorage` (`useLocalStorage`) so that it stays after a refresh. Or add a "learn" mode: a short melody as a
+Save the recording in `localStorage` (`localStorage.setItem` with `JSON.stringify`, read back with `JSON.parse`) so that it stays after a refresh. Or add a "learn" mode: a short melody as a
 list of key names, the next key highlighted, and a correct press moves to the following one. The Web Audio API can do much more
 synthesis too: try `createBiquadFilter()` between the oscillator and the gain for a warmer sound, and for a MIDI keyboard look up
 `navigator.requestMIDIAccess()` (Chrome and Edge).

@@ -8,25 +8,24 @@ A Kanban board like the ones teams use: columns (To do, In progress, Done) with 
 - Due dates that turn red, and several boards. | about 1 hour
 :::
 
-**You need:** lessons 1–37 (state, `useReducer` from the wallet lesson, `useEffect`, and the dnd-kit basics from the job tracker).
+**Helpful to know (recommended, not required):** state, `useReducer`, `useEffect`, the basics of drag & drop with dnd-kit. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/38-kanban/exercise kanban
+git clone --single-branch -b 38-kanban/start https://github.com/mazsola739/rika-mentoring.git kanban
 cd kanban
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `kanban` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Kanban Board". `src/App.css` is ready (class names `kb`, `kb__board`, `kb__column`, `kb__ticket`, …). `src/seed.js` holds the starting data and `@dnd-kit/core` is already installed.
@@ -58,11 +57,11 @@ export const boardReducer = (board, action) => {
 }
 ```
 
-The helper `mapCards` does the boring copying once: it rebuilds the board and gives **each column's card list** to a function, which returns the new list. Then each case only says what happens to one list. `add` appends a card to the matching column and leaves the others; `remove` filters the card out of every list. The reducer is pure: no `Date.now()` inside, so the `id` comes in with the action.
+The helper `mapCards` does the boring copying once: it rebuilds the board and gives **each column's card list** to a function, which returns the new list. Then each case only says what happens to one list. `add` appends a card to the matching column and leaves the others; `remove` filters the card out of every list. The reducer is pure: no `Date.now()` inside, so the `id` comes in with the action. `(board, action) => { … }` is an **arrow function**, a shorter way to write `function (board, action) { … }`.
 
 ### Columns and a form for new cards
 
-In `src/components/AddCard.jsx` a little form, as in the previous lessons:
+In `src/components/AddCard.jsx` a little form. It is a component written as an arrow function, its `onAdd` [[prop]] comes from the parent, and the input is a controlled input: its value lives in [[state]] (`useState`):
 
 ```jsx file=src/components/AddCard.jsx
 import { useState } from 'react'
@@ -121,7 +120,7 @@ const Column = ({ column, dispatch }) => (
 export default Column
 ```
 
-In `src/App.jsx`, `useReducer` ties the reducer to a state and gives back `dispatch`:
+In `src/App.jsx`, `useReducer` ties the reducer to a state and gives back `dispatch`: calling `dispatch(action)` runs the reducer, and React draws the new result.
 
 ```jsx file=src/App.jsx
 import { useReducer } from 'react'
@@ -245,7 +244,7 @@ case 'move': {
 
 Step by step: find the card (`flatMap` puts all cards of all columns into one list). Then for every column take the card out (`rest`). Only in the target column put it back: at the end (`at === -1` means `before` was `null` or not found), or in front of the card `before`, by cutting the list in two at that index. Moving within one column therefore is the same as reordering. Dropping a card onto itself changes nothing (`return board`).
 
-Now the drag side, the same three dnd-kit pieces as in the job tracker, with a twist: a **card is both** draggable and droppable. In `Card`:
+Now the drag side, with the **dnd-kit** library. `DndContext` wraps everything that takes part and reports when a drag ends, `useDraggable` makes an element draggable and `useDroppable` makes it a place to drop on; each gets an `id`, `listeners` go on the handle and `setNodeRef` tells the library which element it is. With a twist: a **card is both** draggable and droppable. In `Card`:
 
 ```jsx file=src/components/Card.jsx
 import { useDraggable, useDroppable } from '@dnd-kit/core'
@@ -323,7 +322,7 @@ Forgetting that `over.data.current` is the note **you** attached with `data:`, n
 
 ### Saving
 
-Everything is one state object, so saving is one `JSON.stringify`. Two small additions in `App`: the reducer's first state is **loaded** (a function, so it runs only once at the start: the lazy form `useReducer(reducer, null, load)`), and an effect writes it back after every change:
+Everything is one state object, so saving is one `JSON.stringify`. Two small additions in `App`: the reducer's first state is **loaded** (a function, so it runs only once at the start: the lazy form `useReducer(reducer, null, load)`), and an effect (`useEffect`, code that runs after drawing, here whenever `board` changes) writes it back into `localStorage`, the browser’s small text store:
 
 ```jsx file=src/App.jsx
 import { useEffect, useReducer } from 'react'

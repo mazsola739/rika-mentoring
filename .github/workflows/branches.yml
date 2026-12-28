@@ -1,0 +1,27 @@
+# Regenerates the two branches of every lesson (<NN-slug>/start and <NN-slug>/solution)
+# from the folders of main. See scripts/build-branches.mjs.
+name: Lesson branches
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lesson-branches
+  cancel-in-progress: true
+
+jobs:
+  branches:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the commit dates of the branches come from the history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-branches.mjs --push

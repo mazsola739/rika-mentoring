@@ -14,36 +14,35 @@ A három klip egy programmal rajzolt (`public/clips/*.mp4`), így nincs szerzői
 - Lejátszási lista, felirat, folytatás ott, ahol abbahagytad, és kép a képben. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke, és a `useRef` ötlete a 16. és 17. leckéből.
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, props, állapot, `useRef`, `useEffect`. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/18-video-player/exercise video-player
+git clone --single-branch -b 18-video-player/start https://github.com/mazsola739/rika-mentoring.git video-player
 cd video-player
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `video-player` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Video Player" címet mutatja. A `src/App.css` kész (osztályok: `video`, `video__screen`, `video__controls`, …). A
 `src/clips.js` három klipet sorol fel; maguk a fájlok a `public/clips/` mappában vannak (a `public` mappát változtatás nélkül, az oldal
-gyökeréből szolgálja ki a szerver, így a címük `/clips/aurora.mp4`), a `public/poster.svg` pedig a kép, amit a videó indulása előtt látni.
+gyökeréből szolgálja ki a szerver, így a címük `/clips/aurora.mp4`), a `public/poster.svg` pedig a kép, amit a videó indulása előtt látni. A `src/useLocalStorage.js` egy kész hook, amely egy értéket a böngészőben tart meg (a haladó szinten használjuk).
 :::
 
 ### A video elem
 
 A `<video>` olyan elem, mint az `<img>`: van `src`-je és `poster`-e (a kép, amit az indulásig mutat). A `controls` attribútum nélkül semmilyen
-gombot nem mutat, csak a képet: a gombok a mieink lesznek. Hozd létre a `src/components/Player.jsx` fájlt:
+gombot nem mutat, csak a képet: a gombok a mieink lesznek. A `clip` egy [[prop|props]]: bemenet, amelyet a komponens az `App`-tól kap. Hozd létre a `src/components/Player.jsx` fájlt:
 
 ```jsx file=src/components/Player.jsx
 import { POSTER } from '../clips.js'
@@ -85,10 +84,10 @@ Egy sötét doboz jelenik meg a poszterrel: egy kerek lejátszás jel egy zöld 
 ### Saját lejátszás gomb
 
 A videó tud lejátszani, de a JSX-ben nem mondhatod azt, hogy "játszd": ez egy **művelet**, a `video.play()`. Ehhez a valódi elem kell, és
-a `useRef` megadja: tedd a `ref={videoRef}`-et az elemre, és a React kitölti vele a `videoRef.current`-et. A gomb aztán a
+a `useRef` megadja: tedd a `ref={videoRef}`-et az elemre, és a React kitölti vele a `videoRef.current`-et (a ref egy doboz, amely megmarad a rajzolások között; a változtatása nem rajzol újra). A gomb aztán a
 `videoRef.current.play()`-t hívja.
 
-Tartsunk egy `playing` állapotot, hogy a gomb "Lejátszás"-t vagy "Szünet"-et mutasson? Igen, de vigyázz, ki a főnök. A videó az: magától is
+Tartsunk egy `playing` [[állapot|state]]-ot (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt), hogy a gomb "Lejátszás"-t vagy "Szünet"-et mutasson? Igen, de vigyázz, ki a főnök. A videó az: magától is
 megállhat a végén, vagy ha valami más szünetelteti. Ha az állapotunk lenne a főnök, nem értenének egyet. A videó ezért
 **szól nekünk** az eseményeivel (`onPlay`, `onPause`), az állapot pedig csak tükrözi, amit mondott:
 
@@ -234,7 +233,7 @@ olyan gyorsan fut (és a hangmagasság nő).
 
 A teljes lejátszót tesszük teljes képernyőre (nem csak a videót), hogy a vezérlőink látszódjanak. A böngésző hívása az
 `element.requestFullscreen()`, a `document.exitFullscreen()` pedig kilép. A felhasználó az ++Esc++-cel is kiléphet, amit nem kattintásként látunk, ezért az
-állapot a dokumentum `fullscreenchange` eseményét követi, egy takarítós effektben, mint a zongoránál a billentyűzet:
+állapot a dokumentum `fullscreenchange` eseményét követi, egy effektben ([[useEffect]]: a rajzolás után futó kód), amely felveszi a figyelőt, és visszaad egy takarító függvényt, ami leveszi:
 
 ```jsx file=src/components/Player.jsx
 const boxRef = useRef(null)
@@ -390,7 +389,7 @@ const onTimeUpdate = () => {
 }
 ```
 
-(Importáld a `useLocalStorage`-et a `../useLocalStorage.js` fájlból.) Az utolsó funkció a **kép a képben**: egy kis lebegő ablak, ami a többi
+(Importáld a `useLocalStorage`-et a `../useLocalStorage.js` fájlból: úgy működik, mint a `useState`, de az értéket a megadott néven a böngészőbe is elmenti.) Az utolsó funkció a **kép a képben**: egy kis lebegő ablak, ami a többi
 ablak fölött marad. Egyetlen böngészőmetódus, a `requestPictureInPicture()`, és egy gomb, ami csak ott létezik, ahol a böngésző támogatja:
 
 ```jsx file=src/components/Player.jsx

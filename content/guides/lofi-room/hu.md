@@ -11,25 +11,24 @@ zaj az esőt. Megtanulsz egyszerre több dolgot futtatni, és mindegyiket tiszt�
 - Egy második téma (erdő), teendőlista a szobában, és tanulási statisztika. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–32. lecke (komponensek, állapot, `useEffect` takarítással, `useRef`, `localStorage`). Kapcsold be a hangszórót vagy a fejhallgatót, halkan.
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek, állapot, `useEffect` takarítással, `useRef`, `localStorage`. Mindegyiket röviden elmagyarázzuk, ahol előkerül. Kapcsold be a hangszórót vagy a fejhallgatót, halkan.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/33-lofi-room/exercise lofi-room
+git clone --single-branch -b 33-lofi-room/start https://github.com/mazsola739/rika-mentoring.git lofi-room
 cd lofi-room
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `lofi-room` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Lofi Study Room” címet mutatja. A `src/App.css` kész (osztályok: `room`, `room__scene`, `room__slider`, `room__clock`, …), a csillagok pislákolása már benne van. A
@@ -96,7 +95,7 @@ export default Scene
 
 Egy komponens **listát** is visszaadhat (a `Stars` a `map` készítette körök tömbjét adja), a `<>…</>` pedig fragment: egy burkoló, ami nem ad hozzá semmit az oldalhoz. A hold egy világos
 kör egy kissé eltolt sötét körrel a tetején, ami sarlót hagy. Egy ablak világít, ha a `(b.x + column * 7 + row * 13) % 3` szám nem 0: egy kitalált képlet, ami véletlennek látszik, de ugyanarra az ablakra mindig
-ugyanazt adja. Az `aria-hidden="true"` elrejti a puszta dísz képet a képernyőolvasók elől.
+ugyanazt adja. Az `aria-hidden="true"` elrejti a puszta dísz képet a képernyőolvasók elől. A `const Stars = () => …` nyílfüggvényként írt komponens, a `({ playing })` pedig egy [[propot|props]] vesz ki, vagyis a szülőtől kapott értéket.
 
 ### Hang a semmiből: a Web Audio API
 
@@ -229,7 +228,7 @@ export default App
 ```
 
 A `useEffect(() => () => stopMusic(), [])` furcsán néz ki, de egyszerűen olvasható: maga az effekt nem csinál semmit, és a takarító függvényt **adja vissza**, ami akkor fut, amikor a
-komponens eltűnik.
+komponens eltűnik. (A `useState` megőriz egy értéket a rajzolások között, itt a `playing`-et, és ha beállítod, újrarajzol; a `useEffect` azután futtat kódot, hogy a komponens megjelent.)
 
 :::check Ellenőrzés
 Egy éjszakai város világító ablakokkal és pislákoló csillagokkal. Kattints a „Zene be”-re: lassú, puha akkordok szólalnak meg, néha egy gyengéd hanggal a tetején, az ablakok pedig fényesebben izzanak.
@@ -540,7 +539,7 @@ const Scene = ({ theme, playing }) => (
 ```
 
 Az elemek ugyanazok (ég, hold, formák, az izzó csoport), csak az adat más. Minden fa két háromszög egy útvonallal rajzolva (az `l` relatív vonalat húz, a `z` zár); a szentjánosbogarak
-a pislákoló osztályt használják újra. A választás mentett beállítás, így a szoba úgy van, ahogy hagytad:
+a pislákoló osztályt használják újra. A `src/useLocalStorage.js`-ben kész `useLocalStorage` úgy működik, mint a `useState`, de a böngészőben is megőrzi az értéket. A választás mentett beállítás, így a szoba úgy van, ahogy hagytad:
 
 ```jsx file=src/App.jsx
 import { useLocalStorage } from './useLocalStorage.js'
@@ -558,7 +557,7 @@ const [theme, setTheme] = useLocalStorage('room-theme', 'city')
 
 ### Teendőlista a szobában
 
-Ugyanaz a kis lista, mint a 9. leckében, egy komponensként, saját mentett feladatokkal. Hozd létre a `src/components/Todos.jsx` fájlt:
+Egy kis teendőlista, egy komponensként, saját mentett feladatokkal: a feladatok egy [[tömbben|array]] vannak, és minden változás új tömböt készít, a régit nem írja át. Hozd létre a `src/components/Todos.jsx` fájlt:
 
 ```jsx file=src/components/Todos.jsx
 import { useState } from 'react'
@@ -602,7 +601,7 @@ const Todos = () => {
 export default Todos
 ```
 
-Add hozzá a `<Todos />`-t az `App`-hoz. Ez a 9. lecke alakja (hozzáadás, kipipálás `map`-pel, törlés `filter`-rel) egy rövid fájlban.
+Add hozzá a `<Todos />`-t az `App`-hoz. A hozzáadás, a kipipálás (`map`-pel) és a törlés (`filter`-rel) elfér egy rövid fájlban.
 
 ### Tanulási statisztika
 

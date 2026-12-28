@@ -10,25 +10,24 @@ Egy kis webshop: termékek listája, amiben keresel, szűrsz és rendezel, minde
 - Pénztár ellenőrzéssel, a színjáték fizetés és a rendelések oldala. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–42. lecke (útválasztás a blogos leckéből, `useReducer`, `useEffect`, vezérelt űrlapok).
+**Jó, ha ismered** (ajánlott, de nem feltétel): útválasztás, `useReducer`, `useEffect` és vezérelt űrlapok.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/44-webshop/exercise webshop
+git clone --single-branch -b 44-webshop/start https://github.com/mazsola739/rika-mentoring.git webshop
 cd webshop
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `webshop` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Corner Shop” felirat látszik. A `src/App.css` kész (osztálynevek: `ws`, `ws__card`, `ws__line`, …). Három kis fájl érkezik a projekttel: a `src/products.js` (16 termék és a kategóriák; az ár **centben** van, az `1400` 14,00-t jelent, így sosem adunk össze tizedeseket, mint `0.1 + 0.2`), a `src/money.js` (a centből „€14.00”-t csinál) és a `src/ProductArt.jsx` (a termék képét [[SVG]]-ként rajzolja, így a boltnak nincs szüksége képfájlokra). A `react-router-dom` telepítve van. A minták angolul vannak, nyugodtan lefordíthatod.
@@ -36,7 +35,9 @@ Az oldalon a „Corner Shop” felirat látszik. A `src/App.css` kész (osztály
 
 ### Oldalak útválasztóval
 
-Egy boltnak több oldala van: a lista, egy termék, a kosár. Az **útválasztó** (router) minden címhez egy komponenst mutat. Mi a `HashRouter`-t használjuk (a címek így néznek ki: `#/cart`), ami bármilyen statikus tárhelyen működik. A `src/App.jsx`-ben:
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
+
+Egy boltnak több oldala van: a lista, egy termék, a kosár. Az **útválasztó** (router) minden címhez egy komponenst mutat. Mi a `HashRouter`-t használjuk (a címek így néznek ki: `#/cart`), ami bármilyen statikus tárhelyen működik. A `Routes` és a `Route` mondja meg, melyik komponens melyik útvonalhoz tartozik, a `Link` pedig az oldal újratöltése nélkül vált címet. A `src/App.jsx`-ben:
 
 ```jsx file=src/App.jsx
 import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
@@ -74,6 +75,8 @@ Az `:id` az útvonalban egy **paraméter**: a `/product/p3` és a `/product/p7` 
 
 ### A termékek listája
 
+A komponensnek szükséges adat [[props]]-ként érkezik a szülőtől, itt ez a `product`.
+
 Először egy kártya egy termékhez. Készítsd el a `src/components/ProductCard.jsx` fájlt:
 
 ```jsx file=src/components/ProductCard.jsx
@@ -98,6 +101,8 @@ const ProductCard = ({ product }) => (
 
 export default ProductCard
 ```
+
+Az oldal a `map`-pel termékenként egy kártyát készít; a `key` alapján különbözteti meg őket a React.
 
 Aztán az oldal, a `src/pages/Shop.jsx`:
 
@@ -169,7 +174,7 @@ Tizenhat kártya rajzolt képpel és árral. Kattints egyre: a cím `#/product/p
 
 ### A kosár: globális állapot
 
-A kosárra három helyen van szükség: egy gomb a kártyákon és a termékoldalon, egy jelvény a fejlécben, és maga a kosároldal. Ha minden szinten [[props]]-ként adnánk le, kész káosz lenne. A **Context** lehetővé teszi, hogy egy magasabban lévő komponens értéket kínáljon mindennek, ami alatta van. Ezt egy reducerrel kombináljuk (a `useReducer`-t ismered a kanbanos leckéből). Készítsd el a `src/cart.jsx` fájlt:
+A kosárra három helyen van szükség: egy gomb a kártyákon és a termékoldalon, egy jelvény a fejlécben, és maga a kosároldal. Ha minden szinten [[props]]-ként adnánk le, kész káosz lenne. A **Context** lehetővé teszi, hogy egy magasabban lévő komponens értéket kínáljon mindennek, ami alatta van. Ezt egy **reducerrel** kombináljuk: ez egy függvény, ami megkapja a jelenlegi állapotot és egy *actiont* (annak leírását, mi történt, például „tedd be ezt a terméket”), és visszaadja az új állapotot. A `useReducer` futtatja, és ad egy `dispatch`-et, amivel actiont küldhetsz. Készítsd el a `src/cart.jsx` fájlt:
 
 ```jsx file=src/cart.jsx
 import { createContext, useContext, useEffect, useReducer } from 'react'
@@ -224,7 +229,7 @@ export const CartProvider = ({ children }) => {
 export const useCart = () => useContext(CartContext)
 ```
 
-Olvasd darabonként. Az állapot csak `{ id, qty }` párokat tárol: az ár és a név a katalógusban van, így a kosárban sosem avulhatnak el. A reducer nem engedi, hogy a darabszám a raktárkészlet fölé vagy 1 alá menjen. A `CartProvider` egy komponens, ami másokat (`children`) vesz körül, és mindnyájuknak felkínálja a `{ lines, count, total, dispatch }` értéket; a `useCart` egy apró [[custom hook]], ami ezt olvassa. Az effekt minden változás után elmenti a kosarat, a `load` (a `useReducer` lusta formája) pedig egyszer, induláskor beolvassa, így a kosár túléli az újratöltést. A `count` és a `total` **számolt** érték: minden rajzoláskor a `lines`-ból készül.
+Olvasd darabonként. Az állapot csak `{ id, qty }` párokat tárol: az ár és a név a katalógusban van, így a kosárban sosem avulhatnak el. A reducer nem engedi, hogy a darabszám a raktárkészlet fölé vagy 1 alá menjen. A `CartProvider` egy komponens, ami másokat (`children`) vesz körül, és mindnyájuknak felkínálja a `{ lines, count, total, dispatch }` értéket; a `useCart` egy apró [[custom hook]], ami ezt olvassa. Az effekt (a `useEffect` a képernyő kirajzolása után futtat kódot, itt valahányszor az `items` változik) minden változás után elmenti a kosarat a `localStorage`-be, a böngésző kis szövegtárába, a `load` (a `useReducer` lusta formája) pedig egyszer, induláskor beolvassa, így a kosár túléli az újratöltést. A `count` és a `total` **számolt** érték: minden rajzoláskor a `lines`-ból készül.
 
 Vedd körül az appot a szolgáltatóval, és tedd a darabszámot a fejlécbe. Az `App.jsx`-ben:
 
@@ -346,7 +351,7 @@ Nyisd meg a „Kosár” oldalt: minden sorban kép, ár és mennyiség a − é
 
 ### Keresés, szűrés, rendezés
 
-A `Shop`-ban három választás (a szöveg, a kategória, a sorrend) dönti el, mely termékek látszanak. Mint a táblázatos leckében, ezek az állapot, a látható lista pedig **számolt**:
+A `Shop`-ban három választás (a szöveg, a kategória, a sorrend) dönti el, mely termékek látszanak. Mindegyik [[state]] (a `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst), a látható lista pedig ezekből **számolt**. A keresőmező és a választólista *vezérelt*: az állapotot mutatják, és minden változást visszaírnak bele:
 
 ```jsx file=src/pages/Shop.jsx
 import { useState } from 'react'
@@ -415,7 +420,7 @@ A teljes termék (név, ár) betétele a kosár állapotába. Ha a katalógusban
 
 ### A pénztár űrlapja
 
-A pénztár a szállítási adatokat kéri be. Az ellenőrzés egy kis függvény, ami egy objektumot ad vissza hibaüzenetekkel, rossz mezőnként egyet (az ötletet ismered az űrlapos leckékből). Készítsd el a `src/pages/Checkout.jsx` fájlt, először csak az űrlappal:
+A pénztár a szállítási adatokat kéri be. Az ellenőrzés egy kis függvény, ami egy objektumot ad vissza hibaüzenetekkel, rossz mezőnként egyet. Készítsd el a `src/pages/Checkout.jsx` fájlt, először csak az űrlappal:
 
 ```jsx file=src/pages/Checkout.jsx
 import { useState } from 'react'
@@ -629,5 +634,5 @@ Töltsd ki az űrlapot, hagyd a bankot „Elfogadja” értéken, és nyomd meg 
 :::
 
 :::try Próbáld ki
-Adj egy kedvezménykód mezőt a kosárhoz (a `SPRING` 10% kedvezmény; a végösszeg továbbra is számolt, nem tárolt), vagy egy „Újrarendelés” gombot minden rendeléshez, ami visszateszi a sorait a kosárba. Egy valódi bolthoz fiókok és a tulajdonos admin oldala is kellene, amihez igazi szerver kell: a következő lecke a belépés oldalát építi fel szimulációként.
+Adj egy kedvezménykód mezőt a kosárhoz (a `SPRING` 10% kedvezmény; a végösszeg továbbra is számolt, nem tárolt), vagy egy „Újrarendelés” gombot minden rendeléshez, ami visszateszi a sorait a kosárba. Egy valódi bolthoz fiókok és a tulajdonos admin oldala is kellene, amihez igazi szerver kell.
 :::

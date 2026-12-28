@@ -10,26 +10,24 @@ gomb, amely kimásolja. Kicsi app, de megtanítja, hogyan marad szinkronban az o
 - Biztonsági hálók: az utolsó opciót nem lehet kikapcsolni, a hibákat kezeljük. | kb. 0,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1. és a 2. lecke (komponensek, propok, `useState`).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, a propokat és a `useState`-et.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van). Abban a mappában, ahol a
-kurzust tartod:
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/03-password-generator/exercise password-generator
+git clone --single-branch -b 03-password-generator/start https://github.com/mazsola739/rika-mentoring.git password-generator
 cd password-generator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot: `git init -b main`, `git add .`, `git commit -m "Starting point"`.
+Nyisd meg a `password-generator` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Password Generator” cím látszik, más semmi. A `src/App.css` kész: a lenti kódban szereplő osztályneveket
@@ -122,6 +120,12 @@ function App() {
 export default App
 ```
 
+Az [[állapot|state]] egy érték, amelyet a React megjegyez a komponensnek: a `useState(16)` visszaadja a jelenlegi
+értéket (`length`) és a függvényt, amely megváltoztatja (`setLength`), és ennek meghívására a React újra lefuttatja a
+komponenst, és újrarajzolja az oldalt. Az `onChange` és az `onClick` [[eseménykezelő|event handler]]: függvény, amelyet a
+React akkor hív meg, amikor történik valami; itt [[nyílfüggvényként|nyílfüggvény]] (`() => …`) írjuk. A kapcsos zárójel
+JavaScript-értéket tesz a JSX-be.
+
 Az `event.target.value` a mező jelenlegi tartalma, mindig szövegként, ezért a `Number(…)` számot csinál belőle. A
 `useState(() => generatePassword(…))` értéke helyett függvényt kap: a React egyszer, az első rajzoláskor hívja meg, így a
 jelszó nem készül újra minden újrarajzoláskor. A csúszkát körülvevő `<label>` a szöveget a mezőhöz köti: a szövegre
@@ -206,7 +210,8 @@ function App() {
 export default App
 ```
 
-Az `Object.keys(OPTION_LABELS).map(…)` opciónként egy jelölőnégyzetet csinál, az 1. leckéből ismert `key`-jel. A `[key]:
+Az `Object.keys(OPTION_LABELS).map(…)` opciónként egy jelölőnégyzetet csinál. Egy lista minden elemének kell egy `key`,
+egy egyedi név, amelyből a React megkülönbözteti az elemeket. A `[key]:
 !options[key]` a `key` változóban lévő nevet használja tulajdonságnévként, és megfordítja az értékét (a `!` jelentése „nem”).
 
 :::check Ellenőrzés
@@ -219,7 +224,7 @@ mindent: a jelszómező kiürül, mert üres a zsák (ezt a haladó szinten jav�
 A böngésző tud írni a vágólapra: `navigator.clipboard.writeText(szöveg)`. Ez időbe telik, ezért ígéretet (promise) ad vissza, és
 egy `async` függvényben (olyan függvényben, amely várakozhat) az `await`tel megvárjuk. Másolás után a gomb egy pillanatra
 „Kimásolva!” feliratot kap: ez megint egy állapot, a `setTimeout` pedig néhány ezredmásodperc múlva egyszer lefuttat egy
-függvényt. Az `App.jsx`-ben:
+függvényt. A `copied ? 'Kimásolva!' : 'Másolás'` az első szöveget adja, ha a `copied` igaz, különben a másodikat. Az `App.jsx`-ben:
 
 ```jsx file=src/App.jsx mark=5,13-17,22,24-27
 function App() {

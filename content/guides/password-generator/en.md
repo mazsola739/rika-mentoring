@@ -10,25 +10,24 @@ you change something, and a button that copies it. It is a small app, but it tea
 - Safety nets: the last option cannot be switched off, and errors are handled. | about 0.5 hours
 :::
 
-**Before you start you need:** lessons 1 and 2 (components, props, `useState`).
+**Before you start you need:** the basics. It helps, but is not required, to know components, props and `useState`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0). In the folder where you keep the course:
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/03-password-generator/exercise password-generator
+git clone --single-branch -b 03-password-generator/start https://github.com/mazsola739/rika-mentoring.git password-generator
 cd password-generator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point: `git init -b main`, `git add .`, `git commit -m "Starting point"`.
+Open the `password-generator` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Password Generator" and nothing else. `src/App.css` is ready: it styles the class names that
@@ -122,6 +121,11 @@ function App() {
 export default App
 ```
 
+[[State]] is a value React remembers for a component: `useState(16)` gives back the current value (`length`) and the
+function that changes it (`setLength`), and calling that function makes React run the component again and redraw the
+page. `onChange` and `onClick` are [[event handlers|event handler]]: functions React calls when something happens, here
+written as [[arrow functions|arrow function]] (`() => …`). Curly braces put a JavaScript value into JSX.
+
 `event.target.value` is what the field holds now, always as text, so `Number(…)` makes it a number. `useState(() =>
 generatePassword(…))` gives a function instead of a value: React calls it once, at the first draw, so the password is
 not made again on every redraw. The `<label>` around the slider ties the text to the field: a click on the text
@@ -206,7 +210,8 @@ function App() {
 export default App
 ```
 
-`Object.keys(OPTION_LABELS).map(…)` makes one checkbox per option, with the `key` that you know from lesson 1.
+`Object.keys(OPTION_LABELS).map(…)` makes one checkbox per option. Each item of a list needs a `key`, a unique name that
+lets React tell the items apart.
 `[key]: !options[key]` uses the name in the variable `key` as the property name and flips its value (`!` means "not").
 
 :::check Check
@@ -219,7 +224,7 @@ everything off: the password field goes empty, because the bag is empty (we fix 
 The browser can write to the clipboard: `navigator.clipboard.writeText(text)`. It takes a little time, so it returns a
 promise, and we wait for it with `await` inside an `async` function (a function that is allowed to wait). After copying,
 the button says "Copied!" for a moment: another piece of state, and `setTimeout` runs a function once after some
-milliseconds. In `App.jsx`:
+milliseconds. `copied ? 'Copied!' : 'Copy'` picks the first text if `copied` is true, otherwise the second. In `App.jsx`:
 
 ```jsx file=src/App.jsx mark=5,13-17,22,24-27
 function App() {

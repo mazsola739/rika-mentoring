@@ -11,25 +11,24 @@ React-fejlesztőnek, hogy a ciklus a Reacten *kívül* fut tovább, ezért mindi
 - Mentett rekord, pályák falakkal, és húzásvezérlés telefonra. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–31. lecke (komponensek, állapot, `useEffect` takarítással, `useRef`, a reducer segít).
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek, állapot, `useEffect` takarítással, `useRef`. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/32-snake/exercise snake
+git clone --single-branch -b 32-snake/start https://github.com/mazsola739/rika-mentoring.git snake
 cd snake
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `snake` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Snake” címet mutatja. A `src/App.css` kész (osztályok: `snake`, `snake__canvas`, `snake__stats`, …), és a `src/useLocalStorage.js`
@@ -174,7 +173,7 @@ export default App
 
 A `ref={canvasRef}` kitölti a `canvasRef.current`-et a valódi canvas elemmel, amint az az oldalon van. Három effekt, három feladat: az első kép megrajzolása, a ciklus futtatása,
 a billentyűk figyelése; mindegyik **takarít** maga után (leállítja az időzítőt, leveszi a figyelőt). Az `event.preventDefault()` megakadályozza, hogy a nyilak
-görgessék az oldalt. A canvasnak pixelben van `width`-je és `height`-ja (a rajzfelbontása), a CSS pedig a képernyőhöz méretezi.
+görgessék az oldalt. A canvasnak pixelben van `width`-je és `height`-ja (a rajzfelbontása), a CSS pedig a képernyőhöz méretezi. A `const App = () => { … }` nyílfüggvényként írt komponens; ugyanazt teszi, mint a `function App() { … }`. A `useEffect(fn, [])` egyszer futtatja az `fn`-t, miután a komponens megjelent az oldalon, az `fn` által visszaadott függvény pedig a takarítás.
 
 :::check Ellenőrzés
 Egy kígyó mozog jobbra egy sötét táblán. A nyilak elfordítják, de nem egyenesen vissza. Egy rózsaszín pont az étel: edd meg, és a kígyó eggyel nő. A szélen a kígyó a
@@ -212,7 +211,7 @@ Nézd a `body`-t: ha a kígyó nem eszik, a farka éppen távozik, így a fej bi
 
 ### Pontszám, állapot, szünet
 
-A ciklusnak most már meg kell tudni állni. Amit a játékos **lát**, az állapot: a `status` (`'ready'`, `'playing'`, `'paused'` vagy `'over'`) és a `score`. A játék
+A ciklusnak most már meg kell tudni állni. Amit a játékos **lát**, az [[állapot|state]] (`useState`: egy érték, amit a React megjegyez; ha a beállító függvénnyel megváltoztatod, újrarajzolja az oldalt): a `status` (`'ready'`, `'playing'`, `'paused'` vagy `'over'`) és a `score`. A játék
 maga a refben marad, a ciklus pedig átmásolja a pontszámot az állapotba, hogy az oldal újrarajzolja a számot:
 
 ```jsx file=src/App.jsx
@@ -291,7 +290,7 @@ Nyomd meg az „Indítás”-t. A falnak vagy a saját testnek ütközés „Vé
 
 ### A rekord
 
-A rekordot a `useLocalStorage` őrzi. Egy figyelemre méltó részlet: a ciklus egy intervallumban fut, így egy sima `setBest(Math.max(best, score))` elavult `best`-et használna.
+A rekordot a `src/useLocalStorage.js`-ben kész `useLocalStorage` őrzi: úgy működik, mint a `useState`, de a böngészőben is elmenti az értéket, így a frissítés után is megvan. Egy figyelemre méltó részlet: a ciklus egy intervallumban fut, így egy sima `setBest(Math.max(best, score))` elavult `best`-et használna.
 A beállító **frissítő alakja** megoldja: a legfrissebb értéket kapja, a pontszám pedig a refből jön:
 
 ```jsx file=src/App.jsx

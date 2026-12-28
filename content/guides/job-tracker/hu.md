@@ -8,28 +8,27 @@ Egy tábla az álláskereséshez. Minden jelentkezés egy kártya a céggel, a p
 - Interjú-emlékeztetők, statisztika és önéletrajz-verziók. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–36. lecke (komponensek, állapot, `useEffect`, mentés `localStorage`-ba, objektumokból álló tömbök kezelése).
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek, állapot, `useEffect`, mentés `localStorage`-ba, objektumokból álló tömbök kezelése. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/37-job-tracker/exercise job-tracker
+git clone --single-branch -b 37-job-tracker/start https://github.com/mazsola739/rika-mentoring.git job-tracker
 cd job-tracker
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `job-tracker` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldal a „Job Application Tracker” címet mutatja. A `src/App.css` kész (osztályok: `jobs`, `jobs__form`, `jobs__board`, `jobs__column`, `jobs__job`, …). A `src/seed.js` öt kitalált jelentkezést tartalmaz, a `src/useLocalStorage.js` pedig a mentő hook a teendőlistás leckéből. Az `npm install` letöltötte az `@dnd-kit/core`-t is, a következő szint húzós könyvtárát.
+Az oldal a „Job Application Tracker” címet mutatja. A `src/App.css` kész (osztályok: `jobs`, `jobs__form`, `jobs__board`, `jobs__column`, `jobs__job`, …). A `src/seed.js` öt kitalált jelentkezést tartalmaz, a `src/useLocalStorage.js` pedig egy kész hook, ami úgy működik, mint a `useState`, de a böngészőben is elmenti az értéket. Az `npm install` letöltötte az `@dnd-kit/core`-t is, a következő szint húzós könyvtárát.
 :::
 
 ### Egy jelentkezés adat
@@ -75,7 +74,7 @@ const AddForm = ({ onAdd }) => {
 export default AddForm
 ```
 
-Mindkét mező [[vezérelt beviteli mező|controlled input]]. A `submit` megállítja az oldal újratöltését, üres űrlapnál nem csinál semmit, és kiüríti a mezőket. A `src/App.jsx`-ben tartsd a jelentkezéseket a mentő hookban, a seeddel mint kezdőértékkel, és írd meg azt a három **létrehozás, módosítás, törlés** függvényt, ami minden adatos appnak kell:
+A `const AddForm = ({ onAdd }) => …` nyílfüggvényként írt komponens, az `onAdd` pedig egy [[prop|props]], a szülőtől kapott érték (itt egy függvény). Mindkét mező [[vezérelt beviteli mező|controlled input]]: az értékét [[állapotból|state]] veszi (`useState`, a React megjegyzi), az `onChange` pedig visszaírja. A `submit` megállítja az oldal újratöltését, üres űrlapnál nem csinál semmit, és kiüríti a mezőket. A `src/App.jsx`-ben tartsd a jelentkezéseket a mentő hookban, a seeddel mint kezdőértékkel, és írd meg azt a három **létrehozás, módosítás, törlés** függvényt, ami minden adatos appnak kell:
 
 ```jsx file=src/App.jsx
 import './App.css'
@@ -122,7 +121,7 @@ const App = () => {
 export default App
 ```
 
-Az `update` a fontos: végigmegy a listán, és az egy, egyező `id`-jú kártyából a régi objektumból és a `changes`-ből (`{ ...app, ...changes }`) csinál egy **új objektumot**; a többi kártya marad. Az állapotot sosem írjuk át helyben. A `Date.now()` egy szám, ami ezredmásodpercenként nő: egy személyes eszköz `id`-jának éppen elég.
+Az `update` a fontos: végigmegy a listán, és az egy, egyező `id`-jú kártyából a régi objektumból és a `changes`-ből (`{ ...app, ...changes }`) csinál egy **új objektumot**; a többi kártya marad. Az állapotot sosem írjuk át helyben. A `Date.now()` egy szám, ami ezredmásodpercenként nő: egy személyes eszköz `id`-jának éppen elég. A listában a `map` minden jelentkezésből egy `<li>`-t készít, a `key` pedig megmondja a Reactnek, melyik melyik.
 
 :::check Ellenőrzés
 Öt jelentkezés látszik. Adj hozzá egyet: legfelül jelenik meg, és frissítés után is megvan (`localStorage`). Állíts át egy státuszt a legördülőben, és törölj egyet a kereszttel. Üres mezőkkel nem jön létre semmi. A kezdő szint kész: commitold.

@@ -8,25 +8,24 @@ Egy fotófülke, ami az oldalban fut. Tükörben mutat téged, választasz egy s
 - Keretek, lapozgatós előnézet és egy galéria, ami emlékszik. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–38. lecke (állapot, `useEffect` takarítással, `useRef`, a canvas a rajzolós leckéből, az `async` és `await` alapjai).
+**Jó, ha ismered (ajánlott, de nem kötelező):** állapot, `useEffect` takarítással, `useRef`, a canvas, az `async` és `await`. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/39-photo-booth/exercise photo-booth
+git clone --single-branch -b 39-photo-booth/start https://github.com/mazsola739/rika-mentoring.git photo-booth
 cd photo-booth
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `photo-booth` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Photo Booth” címet mutatja. A `src/App.css` kész (osztályok: `booth`, `booth__stage`, `booth__canvas`, `booth__chip`, …). A `src/pattern.js` tartalmazza a `drawPattern`-t, a kamera nélküli gépek tesztképét: egy függvényt, ami mozgó színsávokat és egy pattogó labdát rajzol egy canvasra.
@@ -34,7 +33,7 @@ Az oldal a „Photo Booth” címet mutatja. A `src/App.css` kész (osztályok: 
 
 ### A kamera kérése
 
-Egy oldal nem használhatja csak úgy a kameránkat: a böngésző előbb engedélyt kér, és az oldal a választ **később** tudja meg, ezért ez egy `async` függvény. A hívás a `navigator.mediaDevices.getUserMedia({ video: true })`. Egy **adatfolyamot** (stream) ad vissza, az élő képeket, amiket egy `<video>` elembe vezetünk. A video elemnek nem is kell az oldalon lennie: csak a canvas forrásaként használjuk. Tedd ezt mind egy hookba, a `src/useCamera.js`-be:
+Egy oldal nem használhatja csak úgy a kameránkat: a böngésző előbb engedélyt kér, és az oldal a választ **később** tudja meg, ezért ez egy `async` függvény. A hívás a `navigator.mediaDevices.getUserMedia({ video: true })`. Egy **adatfolyamot** (stream) ad vissza, az élő képeket, amiket egy `<video>` elembe vezetünk. A video elemnek nem is kell az oldalon lennie: csak a canvas forrásaként használjuk. Tedd ezt mind egy **hookba** (olyan függvény, aminek a neve `use`-zal kezdődik, és használhatja a React `useState`-jét, egy értéket, amit a React megjegyez, és beállításkor újrarajzol, valamint a `useEffect`-jét, a komponens megjelenése után futó kódot), a `src/useCamera.js`-be:
 
 ```js file=src/useCamera.js
 import { useEffect, useState } from 'react'
@@ -83,7 +82,7 @@ Olvasd lassan, három dolgot kell tanulni. **Egy:** az `await getUserMedia(...)`
 
 ### Egy canvas mint képernyő
 
-Miért canvas, és miért nem csak egy `<video>`? Mert a kép, amit **lefotózunk**, pontosan az legyen, amit **mutatunk**, benne a tükörrel és (hamarosan) a szűrővel. Egy canvas az egyetlen hely, ahol mindkettő igaz. A komponens minden animációs képkockán új képet rajzol, ugyanaz a ciklus, mint a vizualizáció a lejátszós leckében. Készítsd el a `src/components/Stage.jsx` fájlt:
+Miért canvas, és miért nem csak egy `<video>`? Mert a kép, amit **lefotózunk**, pontosan az legyen, amit **mutatunk**, benne a tükörrel és (hamarosan) a szűrővel. Egy canvas az egyetlen hely, ahol mindkettő igaz. A komponens minden animációs képkockán új képet rajzol: a `requestAnimationFrame` megkéri a böngészőt, hogy a következő képernyőfrissítés előtt hívja meg a függvényünket, és ha minden alkalommal újra meghívjuk, ciklus lesz belőle. Készítsd el a `src/components/Stage.jsx` fájlt:
 
 ```jsx file=src/components/Stage.jsx
 import { useEffect } from 'react'
@@ -120,7 +119,7 @@ const Stage = ({ canvasRef, video }) => {
 export default Stage
 ```
 
-A `ctx.drawImage(video, …)` a video aktuális képét másolja a canvasra, a `drawPattern` pedig a tesztképet rajzolja. A két sor, a `translate(WIDTH, 0)` és a `scale(-1, 1)` rajzolás előtt balról jobbra megfordítja a canvast, így a mozdulataid úgy néznek ki, mint egy tükörben. A `save()` és a `restore()` visszateszi a fordítást, hogy ne halmozódjon képkockáról képkockára. A `canvasRef` kívülről jön: az `App`-nak is kell a canvas, a fotó elkészítéséhez.
+A `ctx.drawImage(video, …)` a video aktuális képét másolja a canvasra, a `drawPattern` pedig a tesztképet rajzolja. A két sor, a `translate(WIDTH, 0)` és a `scale(-1, 1)` rajzolás előtt balról jobbra megfordítja a canvast, így a mozdulataid úgy néznek ki, mint egy tükörben. A `save()` és a `restore()` visszateszi a fordítást, hogy ne halmozódjon képkockáról képkockára. A `canvasRef` kívülről jön: az `App`-nak is kell a canvas, a fotó elkészítéséhez. Ez egy ref (`useRef`), egy doboz, aminek a `.current`-jében a canvas elem van. A `const Stage = ({ canvasRef, video }) => …` nyílfüggvényként írt komponens, a [[propjait|props]] a szülőtől kapja.
 
 ### Az első fotó
 

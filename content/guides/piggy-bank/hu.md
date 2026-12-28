@@ -12,29 +12,28 @@ változik együtt: a tételek, az egyenleg és a cél. Megtanulsz számolni a `r
 - Havi grafikon Recharts-szal, minta adatok, és exportálás CSV-fájlba. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–26. lecke (komponensek, props, állapot, `useEffect`, listák, űrlapok).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): komponensek, props, állapot, `useEffect`, listák, űrlapok.
 
-**Egy kis stílusváltás.** Ettől a leckétől a komponenseket [[nyílfüggvényként|arrow function]] írjuk:
-`const App = () => { … }` a `function App() { … }` helyett. Pontosan ugyanazt csinálják, és ma a legtöbb projekt ezt a stílust
+**Így írjuk itt a komponenseket.** Ebben a leckében a komponenseket [[nyílfüggvényként|arrow function]] írjuk:
+`const App = () => { … }` a `function App() { … }` helyett. A kettő pontosan ugyanazt csinálja, és ma a legtöbb projekt a nyilas stílust
 használja. Az egyetlen látható különbség a `const` az elején és a `=>`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/27-piggy-bank/exercise piggy-bank
+git clone --single-branch -b 27-piggy-bank/start https://github.com/mazsola739/rika-mentoring.git piggy-bank
 cd piggy-bank
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `piggy-bank` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Piggy Bank” címet mutatja. A `src/App.css` kész, és stílusozza az alább használt osztályneveket (`wallet`,
@@ -124,7 +123,7 @@ Az oldal „Egyenleg €0.00”-t mutat. Akkor mozdul meg, ha lesznek tételek.
 ### A tételűrlap
 
 Az űrlapon két választás van (befizetés vagy kivétel), egy összeg és egy megjegyzés. A mezőket saját állapotban tartja, és csak a
-kész tételt adja fel az `onAdd` propon át. Hozd létre a `src/components/EntryForm.jsx` fájlt:
+kész tételt adja fel az `onAdd` propon át. (Az állapot olyan adat, amire a komponens emlékszik, a `useState` hozza létre; a prop az, amit a szülő ad át.) Hozd létre a `src/components/EntryForm.jsx` fájlt:
 
 ```jsx file=src/components/EntryForm.jsx
 import { useState } from 'react'
@@ -176,7 +175,7 @@ export default EntryForm
 
 Egy beviteli mező az értékét mindig **szövegként** adja, ezért a `Number(amount)` számmá alakítja. A `!(value > 0)` igaz az üres
 mezőre, a nullára, a negatív számra és a `NaN`-ra is, így ezeket mind figyelmen kívül hagyjuk. A befizetés/kivétel választás egy
-`is-active` gombpár, ugyanaz a minta, mint a szűrőgombok a teendőlistás leckében. Használd az `App`-ban:
+`is-active` gombpár, két gomb, amiből a kiválasztott kap egy plusz osztályt. Használd az `App`-ban:
 
 ```jsx file=src/App.jsx
 import EntryForm from './components/EntryForm.jsx'
@@ -188,7 +187,7 @@ import EntryForm from './components/EntryForm.jsx'
 ### A tételek listája
 
 Minden tétel egy sor: a megjegyzés, az összeg előjellel és egy törlés gomb. Mutasd a listát, vagy egy barátságos sort, ha még
-nincs semmi:
+nincs semmi (a sorok `key`-e egyedi azonosító, amiből a React megkülönbözteti őket):
 
 ```jsx file=src/App.jsx
 {entries.length === 0 ? (
@@ -264,8 +263,8 @@ Az `entry.date` egy `2026-03-14T12:00:00.000Z` formájú szöveg; a `slice(0, 10
 
 ### Szűrő
 
-A szűrőgombok egyszerre egy kategóriát mutatnak. Mint a teendőlistában, a szűrő állapot, a mutatott lista pedig
-**származtatott**: a valódi `entries` érintetlen marad.
+A szűrőgombok egyszerre egy kategóriát mutatnak. A szűrő állapot, a mutatott lista pedig
+**származtatott** (minden rajzoláskor kiszámoljuk): a valódi `entries` érintetlen marad.
 
 ```jsx file=src/App.jsx
 import { useReducer, useState } from 'react'
@@ -349,7 +348,7 @@ mindent: a sáv üres, nem negatív.
 
 Zárd be a lapot, és a malacpersely üres. Két kis változtatás megőrzi. Először: a kezdőállapotot a [[localStorage]]-ból olvassuk,
 amikor a pénztárca létrejön: a `useReducer` harmadik argumentuma egy függvény, ami a kezdőállapotot elkészíti (csak egyszer
-fut, az elején). Másodszor: egy [[useEffect]] visszaírja a pénztárcát, valahányszor változik:
+fut, az elején). Másodszor: egy [[useEffect]] visszaírja a pénztárcát, valahányszor változik. (Az effekt olyan kód, ami a komponens kirajzolása után fut, és újra, ha a felsorolt értékek változnak)
 
 ```jsx file=src/App.jsx
 import { useEffect, useReducer, useState } from 'react'

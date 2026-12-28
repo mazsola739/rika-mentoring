@@ -11,29 +11,28 @@ CSS animations.
 - A smooth 3D turn, a pop for a found pair and a shake for a miss. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 12 (state, lists, `useEffect`, timers).
+**Helpful to know (recommended, not required):** state, lists, `useEffect` and timers. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/13-memory-game/exercise memory-game
+git clone --single-branch -b 13-memory-game/start https://github.com/mazsola739/rika-mentoring.git memory-game
 cd memory-game
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `memory-game` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Memory Game". The exercise brings `src/App.css` (ready classes `memory`, `memory__board`,
-`memory__card`, …), and two of your own helpers from earlier lessons: `src/shuffle.js` (lesson 6) and `src/useLocalStorage.js`.
+`memory__card`, …), and two ready helpers: `src/shuffle.js` (`shuffle(list)` gives back a mixed copy of a list) and `src/useLocalStorage.js` (used at the intermediate level).
 The card styles already contain the two faces and the 3D turn: what you write is the logic.
 :::
 
@@ -54,7 +53,7 @@ export function makeDeck(pairs) {
 }
 ```
 
-`slice(0, pairs)` takes the first `pairs` symbols; `[...symbols, ...symbols]` is the list followed by itself, so each appears twice. Your
+`slice(0, pairs)` takes the first `pairs` symbols; `[...symbols, ...symbols]` is the list followed by itself, so each appears twice.
 `shuffle` mixes them, and `map` turns each symbol into a card object with an id from its place. The symbols are emoji: ordinary
 characters that your system draws as pictures, so they need no image files.
 
@@ -65,7 +64,7 @@ order. Remove it again.
 
 ### A card and the board
 
-A card shows its back until it is turned. It does not decide anything: it gets `faceUp` and reports a click. Create
+A card shows its back until it is turned. It does not decide anything: it gets `faceUp` and reports a click. These arrive as [[props]]: the inputs a component gets from the one that uses it. Create
 `src/components/Card.jsx`:
 
 ```jsx file=src/components/Card.jsx mark=1-2,4-16,18
@@ -92,7 +91,7 @@ export default Card
 The class text is built from a list: `faceUp && 'is-up'` is `false` when the card is down, and `filter(Boolean)` throws the `false`
 values away, and `join(' ')` makes one text of the rest. A button needs a name for screen readers; the faces are decoration (`aria-hidden`), so
 the `aria-label` speaks for them. A found pair is `disabled`: nothing more to do with it. Now the board in `App`. We remember which
-cards are face up by their **ids**, in the `flipped` list, which never holds more than two:
+cards are face up by their **ids**, in the `flipped` list, kept in [[state]] (`useState`: a value the component remembers; changing it draws the screen again), which never holds more than two:
 
 ```jsx file=src/App.jsx mark=1,3-4,7-8,10-13,18-27
 import { useState } from 'react'
@@ -130,7 +129,7 @@ export default App
 ```
 
 `useState(() => makeDeck(8))` gives a function, so the deck is made (and shuffled) **once**, not on every draw. `flip` ignores a click when
-two cards are already up (the player must wait) or when this very card is already up.
+two cards are already up (the player must wait) or when this very card is already up. The `key` on each `Card` is a unique value by which React tells the list items apart.
 
 :::check Check
 Sixteen teal cards with a "?". Click one: it turns and shows a symbol. Click another: it turns too. A third click does nothing: the two stay up, and
@@ -141,7 +140,7 @@ nothing happens to them yet. That is the next step.
 
 When two cards are up, one of two things happens: the symbols are equal, and the pair is marked `matched` (it stays up for good), or they
 differ, and after a moment both turn back. "After a moment" is a timer: `setTimeout`. The moment to decide is when `flipped` gets its second
-card, so an [[useEffect]] with `[flipped]` as the list watches it. Two values are derived from the state: the two cards that are up, and
+card, so an [[useEffect]] watches it: code that React runs after drawing, again whenever a value in its list (`[flipped]`) has changed. Two values are derived from the state: the two cards that are up, and
 whether they differ.
 
 ```jsx file=src/App.jsx mark=1,4-5,8-17
@@ -217,7 +216,7 @@ Find all eight pairs: the "You won!" box appears under the board. "New game" shu
 
 A game needs a measure: the number of **moves** (turning two cards is one move). It is state, and it grows when the second card of a
 pair is turned, which is in `flip`. Three sizes of game make a level choice: the number of pairs is state too, and changing it starts a new game.
-The best result for each size is the one thing that must survive a refresh, so it uses your `useLocalStorage` hook, and is an object like
+The best result for each size is the one thing that must survive a refresh, so it uses the ready `useLocalStorage` hook (it works like `useState`, but also saves the value in the browser under the given name), and is an object like
 `{ 4: 7, 8: 19 }`: for each number of pairs, the fewest moves so far.
 
 ```jsx file=src/App.jsx mark=1,3,6-8,11,14-19
@@ -370,6 +369,6 @@ Turn a card: it spins smoothly. Find a pair: both cards pop. Miss: both shake, t
 :::
 
 :::try Try it
-Add a timer that starts at the first move and stops when you win (an interval with a cleanup, like the slideshow in the previous lesson), and show it next to
+Add a timer that starts at the first move and stops when you win (`setInterval` in a `useEffect`, and `clearInterval` in the function the effect returns), and show it next to
 the moves. Or make the symbols a theme choice: a list of lists, and a select that picks one.
 :::

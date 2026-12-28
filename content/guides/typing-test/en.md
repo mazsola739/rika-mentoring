@@ -13,34 +13,33 @@ The passages are in `src/passages.js`, written for this lesson, so there is noth
 - A history of your results with your best, saved in the browser and drawn as a small bar chart. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 13 (components, props, state, `useEffect`, `useLocalStorage`).
+**Helpful to know (recommended, not required):** components, props, state, `useEffect` and `localStorage`. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/16-typing-test/exercise typing-test
+git clone --single-branch -b 16-typing-test/start https://github.com/mazsola739/rika-mentoring.git typing-test
 cd typing-test
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `typing-test` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Typing Speed Test". `src/App.css` is ready (classes `typing`, `typing__text`, …),
-`src/passages.js` holds five passages (an array of texts: add your own), and `src/useLocalStorage.js` is the storage hook.
+`src/passages.js` holds five passages (an array of texts: add your own), and `src/useLocalStorage.js` is a ready [[hook]] that keeps a value in the browser (used at the advanced level).
 :::
 
 ### A passage and a box
 
-Pick a random passage when the app starts, and let the user type into a text box. The passage is state (it must stay the same
+Pick a random passage when the app starts, and let the user type into a text box. The passage is [[state]] (`useState`: a value the component remembers; changing it draws the screen again. It must stay the same
 while typing, but a new one comes after "Again"), and so is the typed text. `useState(() => pick(PASSAGES))` passes a **function**:
 React calls it once, at the first draw, so a new random passage is not picked on every draw.
 
@@ -251,7 +250,7 @@ Right now the numbers stay at zero until the end, because `elapsed` is only set 
 ### A running clock
 
 While the status is `'running'`, look at the time ten times a second with `setInterval`, a function that calls another again and
-again. A timer is something to start and to **stop**: the cleanup function of `useEffect` is exactly the place. Without it, every
+again. A timer is something to start and to **stop**: the cleanup function of `useEffect` is exactly the place. ([[useEffect]] runs code after React has drawn the screen, again when a value in its list changes; the function it returns is the cleanup, run before the next run and when the component goes away.) Without it, every
 restart would leave another timer running forever.
 
 ```jsx file=src/App.jsx mark=1-6
@@ -334,7 +333,7 @@ of a word. "Passage" returns to the one-passage mode.
 ### A history of results
 
 Improvement is motivating only if you can see it. When a round ends, add its result to a list that is saved in the browser (the
-last 20 are kept). An effect that runs when the status **becomes** `'done'` is the right moment:
+last 20 are kept). `useLocalStorage(name, start)` works like `useState`, but also saves the value in the browser's `localStorage`, so it survives a refresh. An effect that runs when the status **becomes** `'done'` is the right moment:
 
 ```jsx file=src/App.jsx mark=1,4,6-10
 import { useLocalStorage } from './useLocalStorage.js'

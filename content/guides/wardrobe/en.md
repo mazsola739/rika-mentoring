@@ -11,30 +11,29 @@ generating a combination from rules.
 - A "what should I wear today?" idea from the weather, and a wear count for each piece. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 33 (components, state, forms, `useEffect`, fetching data, `localStorage`, file input from lesson 29).
+**Helpful to know (recommended, not required):** components, state, forms, `useEffect`, fetching data, `localStorage`, file inputs. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/34-wardrobe/exercise wardrobe
+git clone --single-branch -b 34-wardrobe/start https://github.com/mazsola739/rika-mentoring.git wardrobe
 cd wardrobe
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `wardrobe` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Digital Wardrobe". `src/App.css` is ready (class names `wardrobe`, `wardrobe__grid`, `wardrobe__piece`, …). The exercise
 also holds small ready-made files: `src/options.js` (the lists of categories, colours with their shade, seasons and occasions), `src/photo.js` (`readPhoto`, the
-shrinking of a picture from lesson 29), `src/sample.js` (a few pieces without photos), `src/fakeApi.js` (the pretend server of the course, used at the advanced level) and
+which shrinks a chosen picture so that it fits in the browser’s storage), `src/sample.js` (a few pieces without photos), `src/fakeApi.js` (the pretend server of the course, used at the advanced level) and
 `src/useLocalStorage.js`.
 :::
 
@@ -61,7 +60,7 @@ export const Picture = ({ item }) =>
 ```
 
 A file can have **more than one named export** (`export const Picture`), and the importer takes it in braces: `import { Picture } from './Piece.jsx'`. `COLORS[item.color]` looks the shade up
-by the colour's name (`'blue'` becomes `'#013e8e'`).
+by the colour's name (`'blue'` becomes `'#013e8e'`). `({ item }) => …` is a component written as an arrow function, and `item` is a [[prop]], a value the parent passes in.
 
 ### The form
 
@@ -112,9 +111,9 @@ const ItemForm = ({ onAdd }) => {
 export default ItemForm
 ```
 
-`set('name')` is a function that returns a function: call it with a field name, and you get a handler that sets just that field. The `[field]` in brackets is a **computed key**, as in
-the mood tracker lesson. After adding, the form keeps the chosen category and colour (handy when you add three tops in a row) and clears only the name and the photo.
-Now `App`, which keeps the pieces saved in the browser:
+`set('name')` is a function that returns a function: call it with a field name, and you get a handler that sets just that field. The `[field]` in brackets is a **computed key**: the value of `field` becomes the name of the property.
+The state comes from `useState` (a value React remembers; setting it draws again), and each input shows its value from it (a controlled input). `await readPhoto(…)` waits until the picture has been read. After adding, the form keeps the chosen category and colour (handy when you add three tops in a row) and clears only the name and the photo.
+`useLocalStorage`, ready in `src/useLocalStorage.js`, works like `useState`, but also keeps the value in the browser’s `localStorage`. Now `App`, which keeps the pieces saved in the browser:
 
 ```jsx file=src/App.jsx
 import './App.css'
@@ -333,8 +332,8 @@ shows two. The intermediate level is done: commit it.
 ### Asking for the weather
 
 The pretend server of the course (`src/fakeApi.js`) knows the weather of six cities: `fakeFetch('/api/weather?city=Oslo')` works exactly like `fetch`, and answers
-`{ city, current: { temp, sky, humidity, wind }, forecast: [...] }`. The idea component loads it in an effect whenever the city changes, with the `ignore` flag from the fetching lessons, so that a slow
-answer of an old city never overwrites a newer one. Create `src/components/TodayIdea.jsx`, first the loading:
+`{ city, current: { temp, sky, humidity, wind }, forecast: [...] }`. The idea component loads it in an effect whenever the city changes, with an `ignore` flag that the effect’s cleanup sets, so that a slow
+answer of an old city never overwrites a newer one. (An effect, `useEffect`, runs after the component is drawn, and again when `city` changes. `fetch` asks a server for data that arrives later: `.then` runs when it is there.) Create `src/components/TodayIdea.jsx`, first the loading:
 
 ```jsx file=src/components/TodayIdea.jsx
 import { useEffect, useState } from 'react'

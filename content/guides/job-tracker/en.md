@@ -8,28 +8,27 @@ A board for your job hunt. Every application is a card with the company, the rol
 - Interview reminders, statistics and résumé versions. | about 1.5 hours
 :::
 
-**You need:** lessons 1–36 (components, state, `useEffect`, saving to `localStorage`, working with arrays of objects).
+**Helpful to know (recommended, not required):** components, state, `useEffect`, saving to `localStorage`, working with arrays of objects. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/37-job-tracker/exercise job-tracker
+git clone --single-branch -b 37-job-tracker/start https://github.com/mazsola739/rika-mentoring.git job-tracker
 cd job-tracker
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `job-tracker` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
-The page shows the title "Job Application Tracker". `src/App.css` is ready (class names `jobs`, `jobs__form`, `jobs__board`, `jobs__column`, `jobs__job`, …). `src/seed.js` holds five made-up applications, and `src/useLocalStorage.js` is the saving hook from the to-do lesson. `npm install` also downloaded `@dnd-kit/core`, the drag & drop library of the next level.
+The page shows the title "Job Application Tracker". `src/App.css` is ready (class names `jobs`, `jobs__form`, `jobs__board`, `jobs__column`, `jobs__job`, …). `src/seed.js` holds five made-up applications, and `src/useLocalStorage.js` is a ready hook that works like `useState`, but also saves the value in the browser. `npm install` also downloaded `@dnd-kit/core`, the drag & drop library of the next level.
 :::
 
 ### An application is data
@@ -75,7 +74,7 @@ const AddForm = ({ onAdd }) => {
 export default AddForm
 ```
 
-Both inputs are [[controlled inputs|controlled input]]. The `submit` stops the page reload, ignores an empty form and clears the fields. In `src/App.jsx` keep the applications in the saving hook, with the seed as the first value, and write the three **create, update, delete** functions every data app needs:
+`const AddForm = ({ onAdd }) => …` is a component written as an arrow function, and `onAdd` is a [[prop]], a value (here a function) the parent passes in. Both inputs are [[controlled inputs|controlled input]]: they show a value from [[state]] (`useState`, which React remembers) and `onChange` writes it back. The `submit` stops the page reload, ignores an empty form and clears the fields. In `src/App.jsx` keep the applications in the saving hook, with the seed as the first value, and write the three **create, update, delete** functions every data app needs:
 
 ```jsx file=src/App.jsx
 import './App.css'
@@ -122,7 +121,7 @@ const App = () => {
 export default App
 ```
 
-`update` is the important one: it goes through the list, and for the one card with the matching `id` it makes a **new object** from the old one plus the `changes` (`{ ...app, ...changes }`); the other cards stay as they are. The state is never changed in place. `Date.now()` is a number that grows every millisecond, a good enough `id` for a personal tool.
+`update` is the important one: it goes through the list, and for the one card with the matching `id` it makes a **new object** from the old one plus the `changes` (`{ ...app, ...changes }`); the other cards stay as they are. The state is never changed in place. `Date.now()` is a number that grows every millisecond, a good enough `id` for a personal tool. In the list, `map` makes one `<li>` for each application, and `key` tells React which is which.
 
 :::check Check
 Five applications appear. Add one: it shows at the top and stays after a refresh (`localStorage`). Change a status in the dropdown and delete one with the cross. Empty fields add nothing. The beginner level is done: commit.

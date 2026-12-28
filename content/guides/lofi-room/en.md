@@ -11,25 +11,24 @@ notes, noise shaped by filters makes the rain. You also learn to run several thi
 - A second theme (a forest), a to-do list in the room, and study statistics. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 32 (components, state, `useEffect` with cleanup, `useRef`, `localStorage`). Have your speakers or headphones on, quietly.
+**Helpful to know (recommended, not required):** components, state, `useEffect` with cleanup, `useRef`, `localStorage`. Each is explained briefly where it appears. Have your speakers or headphones on, quietly.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/33-lofi-room/exercise lofi-room
+git clone --single-branch -b 33-lofi-room/start https://github.com/mazsola739/rika-mentoring.git lofi-room
 cd lofi-room
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `lofi-room` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Lofi Study Room". `src/App.css` is ready (class names `room`, `room__scene`, `room__slider`, `room__clock`, …), with
@@ -97,7 +96,7 @@ export default Scene
 A component can return a **list** of elements (`Stars` returns the array of circles `map` makes), and `<>…</>` is a fragment: a wrapper
 that adds nothing to the page. The moon is a light circle with a slightly shifted dark circle on top of it, which leaves a crescent. A window is lit when the
 number `(b.x + column * 7 + row * 13) % 3` is not 0: a made-up formula that looks random but is always the same for the same window. `aria-hidden="true"` hides
-a purely decorative picture from screen readers.
+a purely decorative picture from screen readers. `const Stars = () => …` is a component written as an arrow function, and `({ playing })` picks out a [[prop]], a value the parent passes in.
 
 ### Sound from nothing: the Web Audio API
 
@@ -233,7 +232,7 @@ export default App
 ```
 
 `useEffect(() => () => stopMusic(), [])` looks odd, but reads simply: the effect itself does nothing, and **returns** the cleanup function, which runs when the
-component goes away.
+component goes away. (`useState` keeps a value between draws, here `playing`, and setting it draws again; `useEffect` runs code after the component appears.)
 
 :::check Check
 A night city with lit windows and twinkling stars. Click "Music on": slow, soft chords appear, with now and then a gentle note on top, and the windows glow brighter.
@@ -544,7 +543,7 @@ const Scene = ({ theme, playing }) => (
 ```
 
 The pieces are the same (sky, moon, shapes, the glowing group), only the data differs. Each tree is two triangles drawn with a path (`l` draws relative lines, `z` closes it); the fireflies
-reuse the twinkling class. The choice is a saved setting, so the room is as you left it:
+reuse the twinkling class. `useLocalStorage`, ready in `src/useLocalStorage.js`, works like `useState`, but also keeps the value in the browser. The choice is a saved setting, so the room is as you left it:
 
 ```jsx file=src/App.jsx
 import { useLocalStorage } from './useLocalStorage.js'
@@ -562,7 +561,7 @@ const [theme, setTheme] = useLocalStorage('room-theme', 'city')
 
 ### A to-do list in the room
 
-The same small list as in lesson 9, as one component with its own saved tasks. Create `src/components/Todos.jsx`:
+A small to-do list, as one component with its own saved tasks: the tasks are an [[array]], and every change builds a new array instead of editing the old one. Create `src/components/Todos.jsx`:
 
 ```jsx file=src/components/Todos.jsx
 import { useState } from 'react'
@@ -606,7 +605,7 @@ const Todos = () => {
 export default Todos
 ```
 
-Add `<Todos />` to `App`. It is the lesson 9 shape (add, toggle with `map`, delete with `filter`) in one short file.
+Add `<Todos />` to `App`. Adding, ticking (with `map`) and deleting (with `filter`) all fit in one short file.
 
 ### Study statistics
 

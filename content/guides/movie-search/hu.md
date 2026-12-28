@@ -13,37 +13,36 @@ valódi filmadatbázis.
 - Oldalszámok, a címben tartott keresés, és kedvencek saját oldalon. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** a 14. lecke (`fetch`, a `useFetch` hook) és az 1–13. lecke.
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, props, állapot, `useEffect`, `fetch`, saját hookok. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/20-movie-search/exercise movie-search
+git clone --single-branch -b 20-movie-search/start https://github.com/mazsola739/rika-mentoring.git movie-search
 cd movie-search
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `movie-search` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Movie Search" címet mutatja. A `src/App.css` kész (osztályok: `movies`, `movies__grid`, `movies__card`, …). A
-`src/fakeApi.js` a kamu szerver, a `src/useFetch.js` a 14. lecke hookja, a `src/useLocalStorage.js` a tároló hook. A feladat `package.json` fájlja már
+`src/fakeApi.js` a kamu szerver, a `src/useFetch.js` egy kész [[saját hook|custom hook]], amely adatot tölt be, a `src/useLocalStorage.js` pedig egy hook, amely egy értéket a böngészőben tart meg. A feladat `package.json` fájlja már
 tartalmazza a `react-router-dom`-ot, amit az `npm install` letöltött: a középső szinten használjuk.
 :::
 
 ### Egy keresőmező
 
 A keresés egy **kérés**, amiben egy szó van: `/api/movies?q=moon`. A `?` utáni rész a **lekérdezés** (query string): nevek és értékek a szervernek. A szöveget
-címbarát alakra kell hozni (a szóköz és az `&` elrontaná), amit az `encodeURIComponent` tesz meg. Két állapotot tartunk: mi van a mezőben (`text`), és mire
-kerestünk (`query`); az Enter egy űrlapban az egyiket átmásolja a másikba. Az eredmény a `useFetch`-ből jön, ami újra kérdez, ha a cím változik:
+címbarát alakra kell hozni (a szóköz és az `&` elrontaná), amit az `encodeURIComponent` tesz meg. Két [[állapot|state]]-ot tartunk (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt): mi van a mezőben (`text`), és mire
+kerestünk (`query`); az Enter egy űrlapban az egyiket átmásolja a másikba. Az eredmény a `useFetch(url)`-ből jön: ez egy hook (`use`-zal kezdődő függvény), amely visszaadja a `data`, `loading` (még vár), `error` és `reload` értékeket, és újra kérdez, ha a cím változik:
 
 ```jsx file=src/App.jsx mark=1-3,6-7,9-12,17-27
 import { useState } from 'react'
@@ -108,7 +107,7 @@ function MovieCard({ movie }) {
 export default MovieCard
 ```
 
-A plakát `alt=""` üres: a cím mellette van, és egy dekoratív képet nem kell kétszer felolvasni. Az `App`-ban cseréld le a "film" számláló sort:
+A plakát `alt=""` üres: a cím mellette van, és egy dekoratív képet nem kell kétszer felolvasni. A `movie` egy [[prop|props]] (bemenet a szülő komponenstől), a listában pedig minden kártya `key`-t kap: egyedi értéket, amelyről a React megkülönbözteti az elemeket. Az `App`-ban cseréld le a "film" számláló sort:
 
 ```jsx file=src/App.jsx mark=1,4-8
 import MovieCard from './components/MovieCard.jsx'
@@ -150,7 +149,7 @@ export function useDebounce(value, delay = 400) {
 }
 ```
 
-A `value` minden változása elindít egy időzítőt, és a takarítóban **törli az előzőt**: csak ha 400 ms telik el újabb változás nélkül, fejeződik be az időzítő, és a
+A [[useEffect]] a rajzolás után futtat kódot, és újra, ha a listájában lévő érték változik; a visszaadott függvény (a takarítás) ez előtt fut le. Így a `value` minden változása elindít egy időzítőt, és a takarítóban **törli az előzőt**: csak ha 400 ms telik el újabb változás nélkül, fejeződik be az időzítő, és a
 `debounced` felveszi az értéket. Az űrlapra már nincs szükség:
 
 ```jsx file=src/App.jsx mark=1,3-4,6-12
@@ -199,7 +198,7 @@ A hiba kipróbálásához egy időre add hozzá: `fakeApi.config({ failRate: 0.5
 
 Eddig az egész app egyetlen képernyő. Egy filmnek **saját oldal** kell, saját címmel, hogy a Vissza működjön, és a linket el lehessen küldeni egy barátnak.
 Ez a **routing**: a cím egy része dönti el, melyik komponens látszik. A React Router ennek a szokásos könyvtára. Mi a hash-os változatot, a `HashRouter`-t használjuk, ami az oldalt a
-`#` utáni részben tartja (mint az 1. lecke saját routingja), így bármilyen statikus tárhelyen működik.
+`#` utáni részben tartja, így bármilyen statikus tárhelyen működik.
 
 Először vidd ki a kereső képernyőt az `App`-ból a `src/pages/Search.jsx` fájlba (vágj ki mindent a `<main>`-ben a címen kívül, az állapotával és hookjaival együtt, és csinálj belőle
 `function Search() { … }` komponenst, ami `<main>` helyett egy `<>…</>` fragmentet ad vissza). Az `App` ezután csak azt dönti el, melyik oldalt mutassa:
@@ -342,7 +341,7 @@ Keress rá: `s`: a címben `?q=s` látszik. Menj a 2. oldalra, nyiss meg egy fil
 
 ### Kedvencek
 
-Egy szív minden kártyán, és egy kedvencek oldal. A lista a `localStorage`-ban él; egy kis hook egy helyen tartja a három műveletet, és csak azt menti, amire a kártyának szüksége van (így a kedvencek oldal
+Egy szív minden kártyán, és egy kedvencek oldal. A lista a `localStorage`-ban (a böngésző kis, frissítés után is megmaradó tárolójában) él; a `useLocalStorage` úgy működik, mint a `useState`, de oda is menti az értéket. egy kis hook egy helyen tartja a három műveletet, és csak azt menti, amire a kártyának szüksége van (így a kedvencek oldal
 a szerver megkérdezése nélkül meg tudja mutatni). Hozd létre a `src/useFavorites.js` fájlt:
 
 ```jsx file=src/useFavorites.js

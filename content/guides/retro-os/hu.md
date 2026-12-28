@@ -10,31 +10,32 @@ Semmi nincs kölcsönvéve egy valódi rendszerből: a megjelenés általános r
 - Átméretezés, kis méret és teljes méret, tálcagombok, három mini app, mentett állapot. | kb. 3 óra
 :::
 
-**Szükséged lesz:** az 1–48. leckére (state, effect, `useReducer`, Context).
+**Jó, ha ismered** (ajánlott, de nem feltétel): state és effectek, `useReducer` és Context.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt belekezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. leckében van, a 0. lépés):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/49-retro-os/exercise retro-os
-cd retro-os
+git clone --single-branch -b 49-retro-os/start https://github.com/mazsola739/rika-mentoring.git retro-desktop
+cd retro-desktop
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `retro-desktop` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon "Retro desktop" látszik. Három dolog már készen áll a `src/`-ben: az `App.css` (osztálynevek: `os__screen`, `os__window`, `os__taskbar`, …), az `icons.jsx` (négy kis SVG kép és egy `ICONS` objektum, ami név szerint keres: `ICONS.notepad`) és a `minesweeper.js` (a játék szabályai sima függvényekként, a haladó szinten használjuk).
 :::
 
 ### Az appok listája
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
 
 Az asztal egy appokból álló listából épül fel; minden ikon, menüpont és ablak ebből jön. Készítsd el a `src/apps.jsx` fájlt:
 
@@ -53,6 +54,8 @@ export const findApp = (id) => APPS.find((app) => app.id === id)
 Egy app hozzáadása később egyetlen sor ide. Ez a lecke ötlete: a kód többi része egyetlen appot sem ismer név szerint.
 
 ### Az óra
+
+A `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst. A `useEffect` a képernyő kirajzolása után futtat kódot.
 
 A `src/components/Clock.jsx` mutatja az időt és frissíti. Az időzítő mellékhatás, ezért [[useEffect]]-ben él, a **takarító** függvény pedig leállítja, amikor az óra eltűnik:
 
@@ -80,6 +83,8 @@ export default Clock
 Tíz másodperc gyakran elég egy olyan órának, ami csak a perceket mutatja, és csendben tartja az oldalt.
 
 ### A tálca és a Start menü
+
+Egy komponens [[props]]-ként kapja a bemeneteit a szülőtől; a lenti `onOpen` is ilyen: egy meghívható függvény.
 
 `src/components/Taskbar.jsx`: egy Start gomb, ami menüt nyit, és jobbra az óra. Egyelőre egy menüpontra kattintva az `onOpen` hívódik:
 
@@ -218,7 +223,7 @@ Egy ablak nem elég egy asztalhoz. Mit kell tudnunk minden nyitott ablakról? Ho
 { id: 'notepad', x: 36, y: 24, w: 380, h: 300, z: 3 }
 ```
 
-Az összes nyitott ablak ilyen objektumok [[array]]-e, és az asztalon minden művelet (megnyitás, bezárás, mozgatás, előrehozás) ennek a tömbnek a módosítása. Sok művelet egyetlen beágyazott állapoton: megint `useReducer`. Készítsd el a `src/windowsReducer.js` fájlt:
+Az összes nyitott ablak ilyen objektumok [[array]]-e, és az asztalon minden művelet (megnyitás, bezárás, mozgatás, előrehozás) ennek a tömbnek a módosítása. Sok művelet egyetlen beágyazott állapoton: ide a `useReducer` illik: a **reducer** egy függvény, ami megkapja a jelenlegi állapotot és egy *actiont* (azt, hogy mi történt), és visszaadja az új állapotot, a `dispatch` pedig actiont küld neki. Készítsd el a `src/windowsReducer.js` fájlt:
 
 ```js file=src/windowsReducer.js
 // State: { z, windows: [{ id, x, y, w, h, z }] }
@@ -254,11 +259,11 @@ export const windowsReducer = (state, action) => {
 export const activeId = (state) => [...state.windows].sort((a, b) => b.z - a.z)[0]?.id ?? null
 ```
 
-Két kis döntés. **Egy ablak appenként**: egy már nyitott app megnyitása csak előrehozza az ablakát, ahogy a legtöbb kis eszköz viselkedik, és így az app id-ja lehet az ablak id-ja. A **takarási szám** csak nő (`state.z + 1`): egy ablak előrehozásához olyan számot adsz neki, amilyen senkinek sincs, a többit nem kell átrendezni. A `change` és a `raise` a "másolj le egy elemet" segédek a kanban leckéből.
+Két kis döntés. **Egy ablak appenként**: egy már nyitott app megnyitása csak előrehozza az ablakát, ahogy a legtöbb kis eszköz viselkedik, és így az app id-ja lehet az ablak id-ja. A **takarási szám** csak nő (`state.z + 1`): egy ablak előrehozásához olyan számot adsz neki, amilyen senkinek sincs, a többit nem kell átrendezni. A `change` és a `raise` két kis segéd: lemásolják a listát, és egy ablakot kicserélnek benne.
 
 ### Context: bármelyik komponens nyithat ablakot
 
-Az ikonoknak, a Start menünek, a tálcagomboknak és magának az ablakoknak is olvasniuk kell az ablakokat vagy actiont kell küldeniük. A `state` és a `dispatch` leadogatása minden szinten kuszaság lenne, ezért [[Context]]-et használunk. `src/desktop.jsx`:
+Az ikonoknak, a Start menünek, a tálcagomboknak és magának az ablakoknak is olvasniuk kell az ablakokat vagy actiont kell küldeniük. A `state` és a `dispatch` leadogatása minden szinten kuszaság lenne, ezért [[Context]]-et használunk: ezzel egy magasabban lévő komponens értéket kínálhat mindennek, ami alatta van. `src/desktop.jsx`:
 
 ```jsx file=src/desktop.jsx
 import { createContext, useContext, useReducer } from 'react'
@@ -359,7 +364,7 @@ Nyisd meg a Jegyzettömböt és az Aknakeresőt az ikonokról: két ablak, a má
 
 ### Húzás
 
-A húzás három esemény kis tánca: pointer **down** (indul, megjegyzi, hol), pointer **move** (az ablakot annyival mozgatja, amennyit a mutató megtett), pointer **up** (megáll). *Pointer eseményeket* használunk, amik ugyanazzal a kóddal fedik le az egeret, a tollat és az ujjat. Kétszer is kell ez a minta (mozgatás és később átméretezés), ezért [[custom hook]] lesz. `src/useDrag.js`:
+A húzás három esemény kis tánca: pointer **down** (indul, megjegyzi, hol), pointer **move** (az ablakot annyival mozgatja, amennyit a mutató megtett), pointer **up** (megáll). *Pointer eseményeket* használunk, amik ugyanazzal a kóddal fedik le az egeret, a tollat és az ujjat. Kétszer is kell ez a minta (mozgatás és később átméretezés), ezért [[custom hook]] lesz: egy saját függvény, aminek a neve `use`-zal kezdődik, és más hookokat használ. `src/useDrag.js`:
 
 ```js file=src/useDrag.js
 import { useRef } from 'react'
@@ -674,7 +679,7 @@ Jegyzettömb: írj, zárd be az ablakot, nyisd meg újra: a szöveged ott van (�
 
 ### Az asztal mentése
 
-Az ablakok egyetlen objektum, így a mentésük a szokásos páros. A `desktop.jsx`-ben olvasd be a mentett állapotot lusta kezdőértékként (a `useReducer` harmadik argumentuma egy függvény, ami az első state-et készíti), és írd ki minden változás után:
+Az ablakok egyetlen objektum, így a mentésükhöz két dolog kell: induláskor egyszer beolvasni, és minden változás után kiírni őket. A `desktop.jsx`-ben olvasd be a mentett állapotot lusta kezdőértékként (a `useReducer` harmadik argumentuma egy függvény, ami az első state-et készíti), és írd ki minden változás után:
 
 ```jsx file=src/desktop.jsx
 import { createContext, useContext, useEffect, useReducer } from 'react'

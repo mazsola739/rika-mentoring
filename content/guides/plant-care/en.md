@@ -11,29 +11,28 @@ shrinking it, and saving it all in the browser.
 - Plant types with care tips, and a notification for thirsty plants. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 28 (components, state, lists, forms, dates, `localStorage`).
+**Helpful to know beforehand** (recommended, not required): components, state, lists, forms, dates and `localStorage`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/29-plant-care/exercise plant-care
+git clone --single-branch -b 29-plant-care/start https://github.com/mazsola739/rika-mentoring.git plant-care
 cd plant-care
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `plant-care` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Plant Care Tracker". `src/App.css` is ready (class names `plants`, `plants__grid`,
-`plants__plant`, …). The exercise has `src/useLocalStorage.js` (the saving hook from the to-do lesson) and `src/plantTypes.js`
+`plants__plant`, …). The exercise has `src/useLocalStorage.js` (a ready hook: like `useState`, but the value stays in the browser) and `src/plantTypes.js`
 (care data, used at the advanced level).
 :::
 
@@ -73,7 +72,7 @@ not enlarged). `toDataURL('image/jpeg', 0.8)` gives the result at 80 % quality.
 
 ### The form
 
-The form has a name and the file input. Create `src/components/PlantForm.jsx`:
+The form has a name and the file input. Components here are written as arrow functions (`const PlantForm = (…) => { … }`, the same job as `function PlantForm(…) { … }`); they remember their fields in **state** (`useState`, a change redraws them), and `onAdd` is a **prop**, a function the parent passes in. Create `src/components/PlantForm.jsx`:
 
 ```jsx file=src/components/PlantForm.jsx
 import { useState } from 'react'
@@ -132,7 +131,7 @@ export default Leaf
 ```
 
 A component that is only a picture needs no `return` and no braces: the arrow function's body is the parentheses, and its value
-is the JSX. In `App`, the plants are saved with `useLocalStorage`, and shown as cards:
+is the JSX. In `App`, the plants are saved with `useLocalStorage`, and shown as cards (the `key` on each card is a unique id that lets React tell them apart):
 
 ```jsx file=src/App.jsx
 import './App.css'
@@ -260,7 +259,7 @@ const PlantCard = ({ plant, onWater, onRemove }) => {
 export default PlantCard
 ```
 
-In `App`, the list uses the card, and watering sets `last` to today (the same `map` shape as "toggle" in the to-do lesson):
+In `App`, the list uses the card, and watering sets `last` to today (`map` returns a new list in which only that one plant is changed):
 
 ```jsx file=src/App.jsx
 import PlantCard from './components/PlantCard.jsx'
@@ -360,8 +359,8 @@ import { plantTypes } from '../plantTypes.js'
 
 ### A reminder for thirsty plants
 
-The same idea as in the last lesson: the browser may show a notification, but only after a click that asks for permission. First, the
-list of thirsty plants in `App`, then the button and an effect that fires once when reminders get switched on:
+The browser can show a small notification of the operating system, but only after a click that asks for permission. First, the
+list of thirsty plants in `App`, then the button and an effect that fires once when reminders get switched on. (`useEffect` is code that runs after the component is drawn, again when the listed values change.)
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'

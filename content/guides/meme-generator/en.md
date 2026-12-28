@@ -4,7 +4,7 @@ A meme maker: pick a picture (a ready template, or your own photo), write captio
 sent anywhere: the picture is drawn by your own browser, on a **canvas**. That is what the lesson is about: drawing with code (a picture, then text with an outline), turning the finished drawing back into a file, and reading a file the user chooses
 from their own computer.
 
-The templates come from the course's pretend server (`/api/memes`), exactly like the data in lessons 14 to 23. The pictures in it are drawn in code, so there is nothing to download or license.
+The templates come from the course's pretend server (`/api/memes`), which you ask for data like a real server. The pictures in it are drawn in code, so there is nothing to download or license.
 
 :::levels
 - Pick a template and write a top and a bottom caption on it, drawn on a canvas. | about 2 hours
@@ -12,25 +12,24 @@ The templates come from the course's pretend server (`/api/memes`), exactly like
 - Drag the captions, add and remove them, emoji stickers, and a gallery of saved memes (with sharing where the device supports it). | about 2.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 13 and lesson 14 (loading data, `useFetch`).
+**Helpful to know beforehand** (recommended, not required): state and props, `useEffect`, rendering lists and loading data.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/25-meme-generator/exercise meme-generator
+git clone --single-branch -b 25-meme-generator/start https://github.com/mazsola739/rika-mentoring.git meme-generator
 cd meme-generator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `meme-generator` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Meme Generator". `src/App.css` is ready (classes `meme`, `meme__canvas`, `meme__thumb`, …). `src/templates.js` holds three pictures drawn in code (`TEMPLATES`, each `{ id, name, url }`). The files `fakeApi.js`, `useFetch.js`
@@ -42,7 +41,7 @@ and `useLocalStorage.js` are for the next levels.
 A `<canvas>` is an empty rectangle that you **draw on with code**: pictures, lines, text, colors. It is not made of elements like the rest of the page: once something is drawn, it is just colored pixels, and the canvas does not remember
 "here is a caption". To change anything you **clear and draw everything again**. You get the pen from the canvas with `canvas.getContext('2d')`, and every drawing command (`drawImage`, `fillText`, …) is a method of that pen.
 
-That fits React well: the *state* (picture, texts) is the truth, and a [[useEffect]] redraws the canvas whenever it changes.
+That fits React well: the *state* (picture, texts) is the truth, and a [[useEffect]] redraws the canvas whenever it changes. (State is data a component remembers, made with `useState`; an effect, `useEffect`, is code that runs after the component is drawn, again whenever the listed values change.)
 
 ### A file for drawing
 
@@ -106,7 +105,7 @@ Let us go through the pieces:
 
 ### Show a template with two captions
 
-`src/App.jsx` keeps the [[state]]: the chosen picture, the loaded image, and two texts. The canvas is reached with a [[ref]]. Two effects: one loads the image when the choice changes, one draws.
+`src/App.jsx` keeps the [[state]]: the chosen picture, the loaded image, and two texts. The canvas is reached with a [[ref]]. (A ref, from `useRef`, is a box that keeps a value between redraws; React puts the real element into it.) Two effects: one loads the image when the choice changes, one draws.
 
 ```jsx file=src/App.jsx
 import { useEffect, useRef, useState } from 'react'
@@ -175,7 +174,7 @@ function App() {
 export default App
 ```
 
-The `ignore` flag in the first effect is the same trick as in `useFetch`: if the choice changes again before the first picture has loaded, the late answer must not win.
+The `ignore` flag in the first effect guards against late answers: the function the effect returns (the cleanup) sets it, so if the choice changes again before the first picture has loaded, the late answer must not win.
 
 :::check Check
 A coloured template with two white captions with a black outline. Type in the fields: the captions change as you type. Click another thumbnail: the picture changes, the captions stay. Commit the beginner level.
@@ -190,7 +189,7 @@ has **no size** (a canvas without `width` and `height` is 300 by 150; `drawMeme`
 
 ### Templates from the pretend server
 
-The three pictures in `templates.js` were only to get started. Real templates come from `/api/memes`, the way movies did in lesson 20: with the `useFetch` hook the exercise already has. The answer is `{ results: [{ id, name, url, width, height }] }`. Delete
+The three pictures in `templates.js` were only to get started. Real templates come from `/api/memes`, with the `useFetch` hook the exercise already has: it loads the address and gives back `data`, `loading`, `error` and `reload`. The answer is `{ results: [{ id, name, url, width, height }] }`. Delete
 `src/templates.js` and its import, and move the picker into a component, `src/components/TemplatePicker.jsx`:
 
 ```jsx file=src/components/TemplatePicker.jsx
@@ -247,7 +246,7 @@ useEffect(() => {
 }, [url])
 ```
 
-Above the picker show the loading and error states from lesson 14 (`{loading && …}`, and the error with a "Retry" button calling `reload`). `problem` is a new `useState('')` that holds a message to show in a `<p className="meme__error">`.
+Above the picker show the loading and error states of the request (`{loading && …}`, and the error with a "Retry" button calling `reload`). `problem` is a new `useState('')` that holds a message to show in a `<p className="meme__error">`.
 
 :::check Check
 After a moment six templates (Surprised Cat, Thinking Robot, …) appear and the first one is drawn. Click one: it is drawn. Reload a few times: sometimes the pretend server is slow, and "Loading templates…" shows.
@@ -469,7 +468,7 @@ The × removes a layer. Pressing on an empty part of the picture does nothing.
 ### A gallery of saved memes
 
 "Save to gallery" keeps a small copy in the browser. `toDataURL('image/jpeg', 0.8)` makes a smaller file than PNG (the 0.8 is the quality), which matters because `localStorage` holds only a few megabytes. The list is kept with the
-`useLocalStorage` hook the exercise already has, newest first and **capped** at twelve:
+`useLocalStorage` hook the exercise already has (like `useState`, but the value stays in the browser), newest first and **capped** at twelve:
 
 ```jsx file=src/App.jsx
 const [gallery, setGallery] = useLocalStorage('meme-gallery', [])
@@ -538,5 +537,5 @@ canvas's *displayed* box, never from its 600-pixel drawing size.
 
 :::try Try it
 **Rotation, and a real back end.** A layer could have an `angle`: in `drawMeme`, `ctx.translate(x, y)`, `ctx.rotate(angle)`, draw at `0, 0`, and `ctx.restore()` after a `ctx.save()`; a slider in the editor sets it. For a gallery that other people see, the
-saved pictures would be **uploaded** to a server (a `POST` with the file) instead of living in `localStorage`, and the gallery would come from a `GET`, which is what lesson 26 (and later the back-end lessons) show for posts.
+saved pictures would be **uploaded** to a server (a `POST` with the file) instead of living in `localStorage`, and the gallery would come from a `GET`, as apps with posts do.
 :::

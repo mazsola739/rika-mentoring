@@ -10,29 +10,28 @@ függő logika (hány napja volt?), egy **képfájl kiválasztása** a gépről 
 - Növényfajták gondozási tippekkel, és értesítés a szomjas növényekről. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–28. lecke (komponensek, állapot, listák, űrlapok, dátumok, `localStorage`).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): komponensek, állapot, listák, űrlapok, dátumok, `localStorage`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/29-plant-care/exercise plant-care
+git clone --single-branch -b 29-plant-care/start https://github.com/mazsola739/rika-mentoring.git plant-care
 cd plant-care
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `plant-care` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Plant Care Tracker” címet mutatja. A `src/App.css` kész (osztályok: `plants`, `plants__grid`, `plants__plant`, …). A
-feladatban ott van a `src/useLocalStorage.js` (a mentő hook a teendőlistás leckéből) és a `src/plantTypes.js` (gondozási adatok, a
+feladatban ott van a `src/useLocalStorage.js` (kész hook: olyan, mint a `useState`, de az érték megmarad a böngészőben) és a `src/plantTypes.js` (gondozási adatok, a
 haladó szinten használjuk). A minta szövegei angolok, nyugodtan fordítsd le őket.
 :::
 
@@ -72,7 +71,7 @@ A `toDataURL('image/jpeg', 0.8)` 80%-os minőségben adja az eredményt.
 
 ### Az űrlap
 
-Az űrlapon egy név és a fájlmező van. Hozd létre a `src/components/PlantForm.jsx` fájlt:
+Az űrlapon egy név és a fájlmező van. A komponenseket itt nyílfüggvényként írjuk (`const PlantForm = (…) => { … }`, ugyanaz a feladata, mint a `function PlantForm(…) { … }`-nek); a mezőiket **állapotban** tartják (`useState`, a változás újrarajzolja őket), az `onAdd` pedig egy **prop**, függvény, amit a szülő ad át. Hozd létre a `src/components/PlantForm.jsx` fájlt:
 
 ```jsx file=src/components/PlantForm.jsx
 import { useState } from 'react'
@@ -131,7 +130,7 @@ export default Leaf
 ```
 
 Az a komponens, ami csak egy kép, nem kér `return`-t és kapcsos zárójelet: a nyílfüggvény törzse a zárójel, az értéke pedig a JSX. Az
-`App`-ban a növényeket a `useLocalStorage` menti, és kártyákként mutatjuk:
+`App`-ban a növényeket a `useLocalStorage` menti, és kártyákként mutatjuk (a kártyák `key`-e egyedi azonosító, amiből a React megkülönbözteti őket):
 
 ```jsx file=src/App.jsx
 import './App.css'
@@ -259,8 +258,7 @@ const PlantCard = ({ plant, onWater, onRemove }) => {
 export default PlantCard
 ```
 
-Az `App`-ban a lista a kártyát használja, az öntözés pedig a `last`-ot mára állítja (ugyanaz a `map` alak, mint a „kész” jelölés a teendőlistás
-leckében):
+Az `App`-ban a lista a kártyát használja, az öntözés pedig a `last`-ot mára állítja (a `map` új listát ad, amiben csak az az egy növény változik):
 
 ```jsx file=src/App.jsx
 import PlantCard from './components/PlantCard.jsx'
@@ -360,8 +358,8 @@ import { plantTypes } from '../plantTypes.js'
 
 ### Emlékeztető a szomjas növényekről
 
-Ugyanaz az ötlet, mint az előző leckében: a böngésző mutathat értesítést, de csak egy engedélyt kérő kattintás után. Először a szomjas
-növények listája az `App`-ban, aztán a gomb és egy effekt, ami egyszer lefut, amikor bekapcsoljuk az emlékeztetőt:
+A böngésző mutathat egy kis rendszerértesítést, de csak egy engedélyt kérő kattintás után. Először a szomjas
+növények listája az `App`-ban, aztán a gomb és egy effekt, ami egyszer lefut, amikor bekapcsoljuk az emlékeztetőt. (A `useEffect` olyan kód, ami a komponens kirajzolása után fut, és újra, ha a felsorolt értékek változnak.)
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'

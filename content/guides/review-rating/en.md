@@ -12,25 +12,24 @@ The five games and a few starting reviews are in `src/items.js`, made up for thi
 - One review per person, "helpful" votes, and the reviews of a game sorted by them. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 13 and lesson 20 (React Router).
+**Helpful to know beforehand** (recommended, not required): state and props, forms, rendering lists, `localStorage` and React Router.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/24-review-rating/exercise review-rating
+git clone --single-branch -b 24-review-rating/start https://github.com/mazsola739/rika-mentoring.git review-rating
 cd review-rating
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `review-rating` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Review & Rating App". `src/App.css` is ready (classes `reviews`, `reviews__card`, `reviews__stars`, …). `src/items.js` holds `ITEMS` (five games) and `SEED_REVIEWS`
@@ -81,7 +80,7 @@ The read-only version is **one** element with `role="img"` and a text label ("4.
 
 ### Writing a review
 
-A form with the stars and a text, `src/components/ReviewForm.jsx`. It does not know where reviews go: when sent, it calls `onSubmit` with what was entered. A star rating is required (a review of 0 stars makes no sense),
+A form with the stars and a text, `src/components/ReviewForm.jsx`. It does not know where reviews go: when sent, it calls `onSubmit` with what was entered. `onSubmit` is a **prop** (a value or function the parent passes in), and the fields are kept in **state** with `useState`, so every change redraws the form. A star rating is required (a review of 0 stars makes no sense),
 so we show a problem when it is missing:
 
 ```jsx file=src/components/ReviewForm.jsx
@@ -128,7 +127,7 @@ export default ReviewForm
 
 ### The games, with their reviews
 
-`App` keeps the list of reviews (in `localStorage`, started from the sample reviews) and shows every game as a card: name, blurb, its reviews, and the form. A review is added at the **front**, so the newest is on top:
+`App` keeps the list of reviews (in `localStorage`, started from the sample reviews) and shows every game as a card: name, blurb, its reviews, and the form. A review is added at the **front**, so the newest is on top: `useLocalStorage` is a ready hook that works like `useState` but keeps the value in the browser; the `key` on each element of a list is a unique id that lets React tell them apart.
 
 ```jsx file=src/App.jsx mark=1-6,9-10,12,18-35
 import './App.css'
@@ -197,7 +196,7 @@ five numbers: how many 5-star reviews, how many 4-star ones, and so on.
 
 ### A list page with sorting and filtering
 
-The first screen becomes a list of games with their summary, and the reviews move to each game's own page. Lesson 20's router (`HashRouter`) comes in: `/` is the list, `/item/:id` a game. Make `src/pages/Home.jsx`, which turns
+The first screen becomes a list of games with their summary, and the reviews move to each game's own page. Now we need a **router** (`react-router-dom`, already installed): it shows a different page for each address. `HashRouter` wraps the app, each `Route` pairs an address with a component, `/` is the list, `/item/:id` a game. Make `src/pages/Home.jsx`, which turns
 every game into a **row** of the game and its summary, filters the rows, then sorts them. `sort` changes the array it is called on, but `filter` and `map` made new arrays already, so it is safe here (on
 `reviews` directly it would not be: copy first, `[...reviews].sort(…)`).
 
@@ -243,7 +242,7 @@ Tiles with the average and the number of reviews. "Most reviews" puts "Lantern R
 
 ### A page for each game
 
-`/item/:id` shows one game: the summary with a **distribution chart** (a bar for each number of stars, as wide as its share), the review form and the reviews. The same pieces as before, in a page. `src/pages/ItemPage.jsx`:
+`/item/:id` shows one game: the summary with a **distribution chart** (a bar for each number of stars, as wide as its share), the review form and the reviews. The same pieces as before, in a page; `useParams` gives the `:id` from the address. `src/pages/ItemPage.jsx`:
 
 ```jsx file=src/pages/ItemPage.jsx mark=1-3,5-6,13-14
 const { id } = useParams()
@@ -280,7 +279,7 @@ changed too. Commit the intermediate level.
 ### One review per person
 
 Right now one person can write twenty reviews of the same game. A rule: **one review per person and game**; writing again replaces the earlier one. We identify people by the name they typed (a real app would use a login), and remember
-the name so it need not be typed again. All the changes of the reviews are best kept in **one place**, a hook with the logic and the saved state. `src/useReviews.js`:
+the name so it need not be typed again. All the changes of the reviews are best kept in **one place**, a **custom hook** (your own function whose name starts with `use` and uses other hooks) with the logic and the saved state. `src/useReviews.js`:
 
 ```jsx file=src/useReviews.js mark=5-9
 import { SEED_REVIEWS } from './items.js'
@@ -356,5 +355,5 @@ On "Lantern Race", Mira's review (4 helpful) is above Ben's (1). Click "Helpful"
 
 :::try Try it
 **Moderation and a back end.** What changes when the reviews live on a server? `useReviews` is the only place that knows where reviews are kept: its three functions would become `fetch` calls (`GET`, `POST`, `PATCH` on `/api/reviews`; the pretend
-server already offers this kind of collection, as lesson 26 shows), a login would give the real author instead of a typed name, and "hide this review" would be a `PATCH` by a moderator. The pages would not change at all.
+server already offers this kind of collection), a login would give the real author instead of a typed name, and "hide this review" would be a `PATCH` by a moderator. The pages would not change at all.
 :::

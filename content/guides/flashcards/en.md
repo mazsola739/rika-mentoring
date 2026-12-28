@@ -10,25 +10,24 @@ step through a list in circles, and your first real custom hook for saving thing
 - "Got it" and "Again" with a progress bar, and arrow-key browsing. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 5 (components, state, `useEffect`).
+**Before you start you need:** the basics. It helps, but is not required, to know components, state and `useEffect`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/06-flashcards/exercise flashcards
+git clone --single-branch -b 06-flashcards/start https://github.com/mazsola739/rika-mentoring.git flashcards
 cd flashcards
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `flashcards` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Flashcards". The exercise brings the cards themselves, `src/cards.js` (eight questions about
@@ -67,6 +66,11 @@ function Card({ card }) {
 
 export default Card
 ```
+
+`{ card }` takes the card out of the [[props]], the values the parent writes on the tag. `useState(false)` creates
+[[state]], a value React remembers for this component: `flipped` is the value, `setFlipped` changes it and makes React
+redraw. `onClick` gets a function (`() => …`) that React calls on a click, and `condition ? this : that` picks the
+class.
 
 The whole card is a `<button>`: it can be focused with the keyboard and flipped with ++Space++ or ++Enter++ without any
 extra code, and `aria-pressed` tells a screen reader which side is up. Inside it, `card__inner` is the part that will
@@ -303,7 +307,7 @@ Click Shuffle: the order changes, the counter goes back to "1 / 8". Click it aga
 
 A refresh throws the order and your place away. The browser's [[localStorage]] keeps text under a name, even after the tab
 is closed; it only stores text, so we convert values with `JSON.stringify` (value to text) and `JSON.parse` (text back to
-value). The pattern "state that is also saved" will come back in several lessons, so it is a [[custom hook]]: a function
+value). The pattern "state that is also saved" is useful in many apps, so it is a [[custom hook]]: a function
 that starts with `use` and uses other hooks inside. Create `src/useLocalStorage.js`:
 
 ```js file=src/useLocalStorage.js mark=1,4-12,14-16,18-19
@@ -329,7 +333,8 @@ export function useLocalStorage(key, initial) {
 ```
 
 It looks exactly like `useState`, and that is the point. The starting value is read from the storage (or `initial` if nothing is
-saved, or the saved text is broken: `try … catch` catches that). The effect saves the value after every change: its
+saved, or the saved text is broken: `try … catch` catches that). `useEffect` runs a function after React has drawn
+the page; here it saves the value after every change: its
 dependency list `[key, value]` means "run again whenever one of these changes". In `App`, swap two `useState` lines:
 
 ```jsx file=src/App.jsx mark=1,4-5
@@ -358,7 +363,7 @@ ours begin with the name of the app.
 
 A study app should know what you already know. We keep the ids of the known cards in a saved array (third use of the hook),
 and two buttons set it: "Got it" adds the card, "Again" removes it, and both go to the next card. Always a **new** array,
-never `push` into the old one:
+never `push` into the old one, because React redraws only when it gets a new one:
 
 ```jsx file=src/App.jsx mark=2,4-8,11-18,21-24
 // …inside App:

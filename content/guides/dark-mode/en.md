@@ -10,33 +10,25 @@ and your own reusable helper (a [[hook]]).
 - Context: any component reaches the theme without passing it down, and the colors change smoothly. | about 1 hour
 :::
 
-**Before you start you need:** lesson 1 (components and props). Everything else is explained on the way.
+**Before you start you need:** the basics. It helps, but is not required, to know what components and props are; the rest
+is explained on the way.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-You set up the exercise the same way as in lesson 1 (the full walkthrough is in its step 0). In the folder where you
-keep the course:
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/02-dark-mode/exercise dark-mode
+git clone --single-branch -b 02-dark-mode/start https://github.com/mazsola739/rika-mentoring.git dark-mode
 cd dark-mode
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-`git pull` brings the new lessons; the copy named `dark-mode` is your own project. Open it in the editor, and in a
-second terminal (the server keeps running in the first) save the starting point:
-
-```shell
-git init -b main
-git add .
-git commit -m "Starting point"
-```
+Open the `dark-mode` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 Open the address `npm run dev` prints. You see a short article ("Why do we like dark mode?") in plain colors. Its text
@@ -129,7 +121,7 @@ export default App
 
 `useState('light')` gives back a pair, and `const [theme, setTheme]` takes it apart: `theme` is the current value
 (`'light'` at the start), and `setTheme` is the function that changes it. `data-theme={theme}` writes the current value
-into the attribute: curly braces put a JavaScript value into JSX, the same as in lesson 1.
+into the attribute: curly braces put a JavaScript value into JSX.
 
 :::concept State, in one sentence
 The screen is a function of the state: the same state always draws the same page. You never touch the page by hand.
@@ -138,7 +130,8 @@ You change the state, and React redraws what depends on it.
 
 ### The switch
 
-The button is a component of its own: it receives what it needs through [[props]]. The current theme tells it what to
+The button is a component of its own: it receives what it needs through [[props]], the values its parent writes on the
+tag like HTML attributes (`{ theme, onToggle }` takes them out). The current theme tells it what to
 say, and `onToggle` is a function it calls on a click. Create `src/components/ThemeToggle.jsx`:
 
 ```jsx file=src/components/ThemeToggle.jsx mark=5-6

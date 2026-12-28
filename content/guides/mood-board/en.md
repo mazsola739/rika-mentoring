@@ -8,28 +8,27 @@ An inspiration board, like a pinboard on a wall. You pin notes, colors and your 
 - A shelf of ready-made pictures, a palette read from a picture, export as an image. | about 2 hours
 :::
 
-**You need:** lessons 1–39 (state, refs, `useEffect`, the canvas, `localStorage`, reading files, and the fake server).
+**Helpful to know (recommended, not required):** state, refs, `useEffect`, the canvas, `localStorage`, reading files, fetching data. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/40-mood-board/exercise mood-board
+git clone --single-branch -b 40-mood-board/start https://github.com/mazsola739/rika-mentoring.git mood-board
 cd mood-board
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `mood-board` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
-The page shows the title "Mood Board". `src/App.css` is ready (class names `mood`, `mood__board`, `mood__item`, `mood__text`, …). Also in `src/`: `seed.js` (the starting board and two helpers), `photo.js` (the picture shrinker from the plant lesson, now 360 px), `useLocalStorage.js` and `fakeApi.js` (the fake server, for the last level).
+The page shows the title "Mood Board". `src/App.css` is ready (class names `mood`, `mood__board`, `mood__item`, `mood__text`, …). Also in `src/`: `seed.js` (the starting board and two helpers), `photo.js` (`readPhoto`, which shrinks a chosen picture to at most 360 px), `useLocalStorage.js` and `fakeApi.js` (the fake server, for the last level).
 :::
 
 ### The board is data
@@ -38,7 +37,7 @@ Open `src/seed.js`. The board is a sheet of a fixed size, `900 x 560` pixels, an
 
 ### Pinning things
 
-In `App`, the whole thing lives in the saving hook. One helper, `setItems`, changes the items of the current board; everything else is built on it, in the same style as the job tracker:
+In `App`, the whole thing lives in the saving hook: `useLocalStorage` works like `useState` (a value React remembers; setting it draws again), and it also keeps the value in the browser’s `localStorage`. One helper, `setItems`, changes the items of the current board; everything else is built on it:
 
 ```jsx file=src/App.jsx
 import { useRef } from 'react'
@@ -68,7 +67,7 @@ const App = () => {
 }
 ```
 
-`pin` makes a new item at the next place of a cascade (`startSpot`, so a pile of new items does not hide each other), the top of the stack (`nextZ`), plus the fields of its type. `readPhoto` reads the chosen file and shrinks it to a small JPEG text, as in the plant lesson, so a few pictures fit in `localStorage`. `event.target.value = ''` lets you choose the same file twice in a row. The "Upload image" button clicks a hidden `<input type="file">` through its ref. Now the buttons and the board in the JSX:
+`pin` makes a new item at the next place of a cascade (`startSpot`, so a pile of new items does not hide each other), the top of the stack (`nextZ`), plus the fields of its type. `readPhoto` reads the chosen file and shrinks it to a small JPEG text, so a few pictures fit in `localStorage`. `event.target.value = ''` lets you choose the same file twice in a row. The "Upload image" button clicks a hidden `<input type="file">` through its [[ref]] (`useRef`: a box whose `.current` here holds the input element). Now the buttons and the board in the JSX:
 
 ```jsx file=src/App.jsx
 return (
@@ -123,7 +122,7 @@ const Item = ({ item, onChange, onRemove }) => (
 export default Item
 ```
 
-(Add `import Item from './components/Item.jsx'` to `App`.) One component for three kinds of item: an `item.type === '…' && …` line for each. `<input type="color">` is the browser's own color picker.
+(Add `import Item from './components/Item.jsx'` to `App`.) One component for three kinds of item: an `item.type === '…' && …` line for each. `<input type="color">` is the browser's own color picker. `const Item = ({ … }) => …` is a component written as an arrow function, and what is in the braces are its [[props]], passed in by the parent.
 
 :::check Check
 The seed board shows three color squares and two notes on a dotted sheet. "Note" pins a new yellow note: type in it. "Color" pins a swatch: pick another color. "Upload image" pins your picture. The cross (when you hover an item) deletes. Reload: everything is still there. The beginner level is done: commit.
@@ -210,7 +209,7 @@ In `Item`, take the props `selected`, `onFront`, `onSelect`, call `onFront(item.
 
 ### Several boards
 
-Two more pieces: a switch and a new board. The data shape was ready from the start. Keep `src/components/Tabs.jsx` simple, as in the kanban lesson: a button per board and a small form:
+Two more pieces: a switch and a new board. The data shape was ready from the start. Keep `src/components/Tabs.jsx` simple: a button per board and a small form:
 
 ```jsx file=src/components/Tabs.jsx
 import { useState } from 'react'
@@ -308,7 +307,7 @@ const Pictures = ({ onPin }) => {
 export default Pictures
 ```
 
-Three states (loading, ready, error), the `cancelled` guard against an answer that arrives too late: the pattern from the weather lessons. Show it under the board: `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
+Three states (loading, ready, error), and the `cancelled` guard against an answer that arrives too late: the effect runs after the component appears, and its cleanup sets `cancelled`, so a late answer is ignored. Show it under the board: `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
 
 ### A palette from a picture
 

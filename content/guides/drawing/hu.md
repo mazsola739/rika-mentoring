@@ -9,25 +9,24 @@ egér, az érintőképernyő és a toll ugyanazokon az eseményeken át jelent, 
 - Újra, vonalak, téglalapok és ellipszisek élő előnézettel, és tollnyomás. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–34. lecke (komponensek, állapot, `useRef`, `useEffect`, a kígyós lecke canvasa).
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek, állapot, `useRef`, `useEffect`, a canvas. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/35-drawing/exercise drawing-app
-cd drawing-app
+git clone --single-branch -b 35-drawing/start https://github.com/mazsola739/rika-mentoring.git drawing
+cd drawing
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `drawing` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Drawing App” címet mutatja. A `src/App.css` kész (osztályok: `paint`, `paint__canvas`, `paint__swatch`, `paint__tool`, …). Más nem kell: se képek, se könyvtárak.
@@ -35,7 +34,7 @@ Az oldal a „Drawing App” címet mutatja. A `src/App.css` kész (osztályok: 
 
 ### Egy canvas, amire rajzolunk
 
-Mint a kígyós leckében, a `<canvas>`-ra a 2D **környezetén** át parancsokkal festünk, az elemet pedig egy [[ref]]-fel érjük el. A canvasnak van felbontása (`width` és `height` a saját pixeleiben) és mérete az oldalon (a CSS kitölti vele a szélességet): ha a kettő eltér, a
+A `<canvas>` egy üres téglalap, amire a 2D **környezetén** át parancsokkal festünk, az elemet pedig egy [[ref]]-fel érjük el (`useRef`: egy doboz, aminek a `.current`-je a rajzolások között ugyanaz marad). A canvasnak van felbontása (`width` és `height` a saját pixeleiben) és mérete az oldalon (a CSS kitölti vele a szélességet): ha a kettő eltér, a
 pozíciókat át kell váltani, amit mindjárt megteszünk. Egy új canvas **átlátszó**, ezért először fehérre festjük, ami a mentett képet is fehérré teszi áttetsző helyett:
 
 ```jsx file=src/App.jsx
@@ -64,6 +63,8 @@ const App = () => {
 
 export default App
 ```
+
+A `const App = () => { … }` nyílfüggvényként írt komponens (ugyanaz, mint a `function App() { … }`), a `useEffect(…, [])` pedig egyszer fut le, miután a canvas az oldalra került.
 
 ### Pointer események
 
@@ -122,7 +123,7 @@ Rajzolj a fehér lapon egérrel: egy sima vonal követ. Kattints egyet mozgás n
 
 ### Szín választása
 
-A szín állapot, egy sor kerek gomb választja, a rajzolás pedig olvassa. Add hozzá a színek listáját és a mintákat:
+A szín [[állapot|state]] (`useState`: egy érték, amit a React megjegyez; ha beállítod, újrarajzol), egy sor kerek gomb választja, a rajzolás pedig olvassa. Add hozzá a színek listáját és a mintákat:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'

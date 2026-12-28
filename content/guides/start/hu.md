@@ -1,12 +1,10 @@
-# Mielőtt elkezded
+# Alapok
 
-A kurzus minden leckéje ugyanígy indul: van néhány ingyenes program a gépeden, megkapod a lecke gyakorlóterét, és
-elindítod. Ez az oldal ezt egyszer leírja, hogy a leckéknek ne kelljen megismételniük. Nem kell előre tudnod semmit; ha
-egy szó új, itt elmagyarázzuk.
+Itt tanulod meg egyszer azt, amit minden lecke feltételez: a programok telepítését, egy React-projekt felépítését üres
+mappából, a gitet és a GitHubot. Utána **bármelyik leckét elkezdheted**, tetszőleges sorrendben: mindegyik saját kész
+kiinduló projektet ad. Nem kell hozzá előzetes tudás; az új szavakat itt elmagyarázzuk.
 
-Ez az oldal a kurzussal együtt bővül: ha egy leckéhez extra kell (egy szerkesztőbeállítás, egy eszköz), ide is beírjuk.
-
-**Mielőtt elkezded, kell:** egy számítógép (Windows, Mac vagy Linux), internetkapcsolat és körülbelül egy óra.
+**Mielőtt elkezded:** egy számítógép (Windows, Mac vagy Linux), internetkapcsolat és körülbelül két óra.
 
 ## Beállítás {level=1}
 
@@ -19,8 +17,6 @@ Három program, mind ingyenes:
 - Egy **kódszerkesztő**: a leckék a [VS Code](https://code.visualstudio.com)-ot használják.
 - **Git** ([git-scm.com](https://git-scm.com)): ez menti a munkád állapotait. Windowson külön kell telepíteni; Macen az
   első `git` parancs felajánlja a telepítést.
-
-[[GitHub]]-fiók csak akkor kell, ha a saját munkádat fel akarod tenni az internetre; a leckék követéséhez nem.
 
 ### Ellenőrizd, hogy működik
 
@@ -44,107 +40,204 @@ terminál csak azokat a programokat találja meg, amelyeket az indulása előtt 
 indítsd újra a gépet.
 :::
 
-### Szerezd meg a kurzust
+## Egy React-projekt felépítése {level=2}
 
-A teljes kurzus egyetlen [[repository]] a GitHubon, `rika-mentoring`: egy mappa, amelynek előzményeit a [[git]]
-tartja nyilván. Minden lecke egy mappa benne, `lessons/<szám>-<név>`, két projekttel: az `exercise` a kiinduló projekt,
-amelyre építesz, a `solution` pedig a kész app, amellyel összehasonlíthatod a sajátod.
+### Üres mappa és csomagok
 
-Csinálj a kurzusnak egy saját mappát, például `react-course` néven a Dokumentumok mappádban. Nyisd meg a VS Code-ban
-(**File** → **Open Folder**), nyiss egy terminált, és másold le a kurzust:
-
-```shell
-git clone https://github.com/mazsola739/rika-mentoring.git
-```
-
-Egy repository [[klónozása|klónozás]] azt jelenti, hogy az egészet az előzményeivel együtt lemásolod a gépedre. Később a
-`rika-mentoring` mappában kiadott `git pull` hozza az új leckéket.
-
-Ha inkább kattintanál: a [repository oldalán](https://github.com/mazsola739/rika-mentoring) válaszd a **Code** →
-**Download ZIP** lehetőséget. A ZIP nem frissül, ezért az új leckékhez újra le kell tölteni.
-
-### Másold ki egy lecke gyakorlóterét
-
-Magában a repositoryban sosem dolgozol. Annak a leckének a gyakorlóterét, amelyet csinálsz, másold ki egy saját mappába.
-A példa az 1. lecke; másik leckénél cseréld a mappaneveket:
+A leckékben kész kiinduló projektet kapsz. Most egyszer te rakod össze, hogy tudd, mi van benne. Csinálj a
+tanuláshoz egy mappát (például `react-course` a Dokumentumok között), nyisd meg a VS Code-ban (**File** →
+**Open Folder**), és egy terminálban futtasd:
 
 ```shell
-cp -r rika-mentoring/lessons/01-portfolio/exercise me-myself-and-react
+mkdir react-alap
+cd react-alap
+npm init -y
+npm install react react-dom
+npm install -D vite @vitejs/plugin-react
 ```
 
-A `cp -r` egy mappát másol át mindennel együtt. A munkamappádban most két mappa van: a `rika-mentoring` (hagyd békén) és
-a `me-myself-and-react` (a te másolatod, itt dolgozol).
+Az `npm init -y` létrehozza a `package.json` fájlt, a projekt „személyi lapját”. A `react` és a `react-dom` az, amit az
+oldalad futás közben használ. A `-D` kapcsolóval telepített [[Vite]] csak fejlesztés közben kell. A letöltött csomagok
+a `node_modules` mappába kerülnek.
 
-```text
-react-course/
-  rika-mentoring/
-  me-myself-and-react/
+Nyisd meg ezt a mappát a VS Code-ban (**File** → **Open Folder** → `react-alap`). A `package.json`-ban a `type` és a
+`scripts` sort írd át erre, a többit hagyd meg:
+
+```text file=package.json
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
 ```
 
-Egy rövidebb út, amely kihagyja a klónozást, és csak azt az egy gyakorlóteret tölti le:
+### A Vite beállítása és a HTML
+
+Hozd létre a `vite.config.js` fájlt a projekt gyökerében:
+
+```js file=vite.config.js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+```
+
+Ez megtanítja a Vite-nak a [[JSX]]-et: a HTML-re hasonlító jelölést, amelyet JavaScript-fájlba írsz.
+
+Mellé az `index.html`:
+
+```html file=index.html
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Az első React-oldalam</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+```
+
+Az oldal szinte üres: egy `root` nevű doboz és egy szkript. A doboz tartalmát a React rajzolja meg.
+
+### A React bekötése
+
+Csinálj egy `src` mappát, benne a `main.jsx` fájlt:
+
+```jsx file=src/main.jsx
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App.jsx'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+```
+
+A `createRoot` megkeresi a `root` dobozt, a `render` pedig belerajzolja az `App` [[komponenst|komponens]]. A
+`StrictMode` fejlesztés közben segít észrevenni a hibákat.
+
+### Az első komponens
+
+A komponens egy függvény, amely a képernyő egy darabját adja vissza. Hozd létre az `src/App.jsx` fájlt:
+
+```jsx file=src/App.jsx
+function App() {
+  return (
+    <main>
+      <h1>Szia, React!</h1>
+      <p>Ezt a vázat én építettem.</p>
+    </main>
+  )
+}
+
+export default App
+```
+
+Indítsd el a fejlesztői szervert:
 
 ```shell
-npx degit mazsola739/rika-mentoring/lessons/01-portfolio/exercise me-myself-and-react
-```
-
-### Indítsd el
-
-Nyisd meg a másolatod a VS Code-ban (**File** → **Open Folder** → `me-myself-and-react`), nyiss benne egy új terminált,
-és futtasd:
-
-```shell
-npm install
 npm run dev
 ```
 
-Az `npm install` letölti a projekt csomagjait; projektenként csak egyszer kell. Az `npm run dev` elindítja a
-fejlesztői szervert, amelyet a [[Vite]] futtat.
-
 :::check Ellenőrzés
-A terminál kiír egy címet, általában `http://localhost:5173`. Nyisd meg a böngészőben, és látod a projektet. Hagyd
-futni a szervert, amíg dolgozol. A ++Ctrl++ + ++C++ leállítja.
+A terminál kiír egy címet, általában `http://localhost:5173`. Nyisd meg: látod a „Szia, React!” címet. Írd át a
+szöveget, és mentsd: a böngésző magától frissül. A szervert a ++Ctrl++ + ++C++ állítja le.
 :::
 
 :::mistake Gyakori hiba
-Ha az `npm install` azt írja, hogy nem találja a `package.json` fájlt, a terminál rossz mappában van. Nyisd meg azt a
-mappát, amelyben a `package.json` van (a gyakorlótér másolata), és nyiss új terminált.
+Ha az `npm` azt írja, hogy nem találja a `package.json` fájlt, a terminál rossz mappában van. Nyisd meg a projekt
+mappáját, és nyiss új terminált.
 :::
 
-### Mentsd a munkád gittel
+## Git és GitHub {level=3}
 
-A másolatod egyelőre egy sima mappa. Csinálj belőle saját repositoryt, hogy a git menteni tudja a haladásod. Hagyd
-futni a szervert, és nyiss egy második terminált (a terminálpanel **+** gombja). Előbb, a gépeden egyszer, mondd meg a
-gitnek a neved és az e-mail-címed (a példa Pat Example adatait mutatja; ha később GitHubra teszed a projektet, ez a cím
-nyilvános):
+### Mentés gittel
+
+A [[git]] a munkád állapotait őrzi meg. Előbb, a gépeden egyszer, mondd meg neki a neved és az e-mail-címed (a példa
+Pat Example adatait mutatja; a GitHubra feltöltött commitokban ez a cím nyilvános):
 
 ```shell
 git config --global user.name "Pat Example"
 git config --global user.email "pat@example.com"
 ```
 
-Aztán a másolatodban:
+A projekt gyökerében hozz létre egy `.gitignore` fájlt, hogy a letöltött csomagok ne kerüljenek a mentésbe:
+
+```text file=.gitignore
+node_modules
+dist
+```
+
+Aztán:
 
 ```shell
 git init -b main
 git add .
-git commit -m "Starting point"
+git commit -m "React-váz"
 ```
 
-A `git init` repositoryt csinál a mappából. A `git add .` kiválasztja mentésre az összes fájlt, a `git commit` pedig
-[[commitként|commit]] menti őket: az összes fájl pillanatképe egy rövid üzenettel. A git kihagyja a `node_modules`
-mappát (a letöltött csomagokat): az `npm install` bármikor visszahozza.
+A `git init` [[repository-t|repository]] csinál a mappából. A `git add .` kiválasztja a fájlokat, a `git commit`
+pedig elmenti őket: ez egy [[commit]], az összes fájl pillanatképe egy rövid üzenettel.
 
 :::check Ellenőrzés
-A `git log` kilistázza a commitokat: most egy van, a „Starting point". Windowson a „LF will be replaced by CRLF"
-figyelmeztetés ártalmatlan. Ha a lista nem fér ki, a git oldalanként mutatja, és a ++Q++ visszavisz.
+A `git log` egy commitot mutat. Ha a lista nem fér ki, a ++Q++ visz vissza.
 :::
+
+### Feltöltés a GitHubra
+
+A [[GitHub]] egy weboldal, ahol a projektedet tárolhatod és megmutathatod. Regisztrálj a
+[github.com](https://github.com) oldalon, majd a jobb felső **+** → **New repository** menüben adj nevet
+(`react-alap`), a többit hagyd üresen, és kattints a **Create repository** gombra. A megjelenő oldalon látod a címét.
+A `FELHASZNALONEV` helyére a saját nevedet írd:
+
+```shell
+git remote add origin https://github.com/FELHASZNALONEV/react-alap.git
+git push -u origin main
+```
+
+Az első `push` alkalmával megnyílik egy bejelentkező ablak. Később egy új mentés feltöltése: `git add .`,
+`git commit -m "Mit csináltam"`, `git push`.
+
+:::check Ellenőrzés
+Frissítsd a GitHub-oldalt: ott vannak a fájljaid, a `node_modules` nélkül.
+:::
+
+### Így kezdj bele egy leckébe
+
+Minden leckének két külön [[ága|ág]] van a kurzus repójában: a `…/start` az üres kiindulás, a `…/solution` a kész
+megoldás. A leckéid mappájában (ne a `react-alap` belsejében) futtasd, az 1. lecke példájával:
+
+```shell
+git clone --single-branch -b 01-portfolio/start https://github.com/mazsola739/rika-mentoring.git me-myself-and-react
+cd me-myself-and-react
+git branch -m main
+git remote remove origin
+npm install
+npm run dev
+```
+
+A `git clone` csak azt az egy ágat tölti le, a `git branch -m main` átnevezi `main`-re, a `git remote remove origin` pedig leválasztja a másolatot a kurzusról,
+így a te saját projekted. A kiindulópont már el van mentve („Starting point”). A pontos parancsot minden lecke elején
+megtalálod.
+
+Ha a kész megoldást is szeretnéd a gépeden látni, töltsd le egy másik mappába:
+
+```shell
+git clone --single-branch -b 01-portfolio/solution https://github.com/mazsola739/rika-mentoring.git portfolio-solution
+```
 
 ### Jó tudni
 
-- **Automatikus mentés:** a VS Code-ban a **File** → **Auto Save** minden módosítást magától ment, így a böngésző is
-  magától frissül.
-- **A böngésző fejlesztői eszközei:** nyomd meg az ++F12++-t. A **Console** fül mutatja az oldalad hibáit, és ez az
-  első hely, ahol keresni kell, ha valami nem működik.
-- **Hibaüzenet olvasása:** az első sor általában azt mondja meg, mi a baj, a fájlnév és a sorszám pedig azt, hol.
-- **Elakadtál?** Állítsd le a szervert (++Ctrl++ + ++C++), futtasd újra az `npm install` parancsot, aztán az
-  `npm run dev`-et.
+- **Automatikus mentés:** a VS Code-ban a **File** → **Auto Save** minden módosítást magától ment.
+- **A böngésző fejlesztői eszközei:** ++F12++. A **Console** fül mutatja az oldalad hibáit.
+- **Hibaüzenet olvasása:** az első sor általában megmondja, mi a baj, a fájlnév és a sorszám pedig azt, hol.
+- **Elakadtál?** Állítsd le a szervert, futtasd újra az `npm install`, aztán az `npm run dev` parancsot.

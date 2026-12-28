@@ -15,36 +15,35 @@ files.
 - A playlist, subtitles, resuming where you left off, and picture-in-picture. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 13, and the idea of `useRef` from lessons 16 and 17.
+**Helpful to know (recommended, not required):** components, props, state, `useRef` and `useEffect`. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/18-video-player/exercise video-player
+git clone --single-branch -b 18-video-player/start https://github.com/mazsola739/rika-mentoring.git video-player
 cd video-player
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `video-player` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Video Player". `src/App.css` is ready (classes `video`, `video__screen`, `video__controls`, …).
 `src/clips.js` lists three clips; the files themselves are in `public/clips/` (a `public` folder is served as it is, from the root of the
-site, so `/clips/aurora.mp4` is their address), and `public/poster.svg` is the picture shown before the video starts.
+site, so `/clips/aurora.mp4` is their address), and `public/poster.svg` is the picture shown before the video starts. `src/useLocalStorage.js` is a ready hook that keeps a value in the browser (used at the advanced level).
 :::
 
 ### The video element
 
 `<video>` is an element like `<img>`: it has a `src`, and a `poster` (the picture shown until it starts). Without the `controls`
-attribute it shows no buttons at all, only the picture: the buttons will be ours. Create `src/components/Player.jsx`:
+attribute it shows no buttons at all, only the picture: the buttons will be ours. `clip` is a [[prop|props]]: an input the component gets from `App`. Create `src/components/Player.jsx`:
 
 ```jsx file=src/components/Player.jsx
 import { POSTER } from '../clips.js'
@@ -86,10 +85,10 @@ A dark box with the poster appears: a round play sign on a green gradient. Click
 ### Our own play button
 
 The video can play, but you cannot say "play" in JSX: it is an **action**, `video.play()`. For that we need the real element, and
-`useRef` gives it: put `ref={videoRef}` on the element, and React fills `videoRef.current` with it. Then the button calls
+`useRef` gives it: put `ref={videoRef}` on the element, and React fills `videoRef.current` with it (a ref is a box that stays between draws; changing it does not redraw). Then the button calls
 `videoRef.current.play()`.
 
-Should we keep a `playing` state, to show "Play" or "Pause" on the button? Yes, but be careful who is the boss. The video is: it can
+Should we keep a `playing` [[state]] (`useState`: a value the component remembers; changing it draws the screen again), to show "Play" or "Pause" on the button? Yes, but be careful who is the boss. The video is: it can
 also stop by itself at the end, or when something else pauses it. If our state were the boss, they could disagree. So the video
 **tells** us, with events (`onPlay`, `onPause`), and the state only mirrors what it said:
 
@@ -236,7 +235,7 @@ clip runs twice as fast (and the pitch rises).
 
 We make the whole player fullscreen (not just the video), so that our controls stay visible. The browser's call is
 `element.requestFullscreen()`, and `document.exitFullscreen()` leaves. The user can also leave with ++Esc++, which we do not see as a click, so
-the state follows the document's `fullscreenchange` event, in an effect with a cleanup, as with the keyboard in the piano lesson:
+the state follows the document's `fullscreenchange` event, in an effect ([[useEffect]]: code React runs after drawing) that adds the listener and returns a cleanup function that removes it:
 
 ```jsx file=src/components/Player.jsx
 const boxRef = useRef(null)
@@ -392,7 +391,7 @@ const onTimeUpdate = () => {
 }
 ```
 
-(Import `useLocalStorage` from `../useLocalStorage.js`.) The last feature: **picture-in-picture**, a small floating window that stays on top of other
+(Import `useLocalStorage` from `../useLocalStorage.js`: it works like `useState`, but also saves the value in the browser under the given name.) The last feature: **picture-in-picture**, a small floating window that stays on top of other
 windows. One browser method, `requestPictureInPicture()`, and a button that exists only where the browser supports it:
 
 ```jsx file=src/components/Player.jsx

@@ -10,31 +10,32 @@ The data is made up (the studio, the people, the bookings around you), generated
 - A saved list with a conflict check in the "back end", an owner tab with opening hours and cancelling. | about 2 hours
 :::
 
-**You need:** lessons 1–46 (state, lists, forms, `Intl`, async functions).
+**Helpful to know** (recommended, not required): state, lists, forms, `Intl` and async functions.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/47-booking/exercise booking
+git clone --single-branch -b 47-booking/start https://github.com/mazsola739/rika-mentoring.git booking
 cd booking
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `booking` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows "Moonlight Studio". `src/App.css` is ready (class names `bk`, `bk__service`, `bk__day`, `bk__slot`, …). Two data files come with it: `src/services.js` (four services with a length in minutes and a price) and `src/seed.js` (`makeBookings()` makes some bookings for the next two weeks, so the calendar is not empty; we use it in the intermediate level).
 :::
 
 ### Choosing a service
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
 
 A button for each service. The chosen one is `aria-pressed`, which the CSS shows with a green border. `src/components/ServicePicker.jsx`:
 
@@ -57,7 +58,7 @@ const ServicePicker = ({ value, onChange }) => (
 export default ServicePicker
 ```
 
-The component does not keep the choice: the `value` and `onChange` come from the parent, which also needs to know it (the times depend on the service). That is the same "controlled" idea as an input.
+The component does not keep the choice: the `value` and `onChange` come from the parent, which also needs to know it (the times depend on the service). Values handed down like this are called [[props]], and a component driven by them is *controlled*, like an input that shows the value it is given and reports every change.
 
 ### A fixed list of times
 
@@ -147,7 +148,7 @@ const BookingForm = ({ summary, onSubmit }) => {
 export default BookingForm
 ```
 
-Note that `busy` is only turned off when something fails: on success the form is replaced by the confirmation. Everything comes together in `App.jsx`. The times are a fixed list for now; every fourth one is pretend-taken so you can see the disabled style:
+`useState` keeps a value and draws the component again when it changes. Note that `busy` is only turned off when something fails: on success the form is replaced by the confirmation. Everything comes together in `App.jsx`. The times are a fixed list for now; every fourth one is pretend-taken so you can see the disabled style:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -461,7 +462,7 @@ Pick "Relaxing massage": the calendar shows the month with past days, Sundays an
 
 ### A saved list and a back-end check
 
-The page hides taken slots, but the page is **not the authority**: a second browser tab may have booked the same slot a moment ago, and a clever visitor can call the booking function directly. The final check belongs to the back end. We pretend again: `src/bookingApi.js` keeps the list in `localStorage`, waits a little like a network, and **checks for a conflict at the moment of booking**, reading the list fresh:
+The page hides taken slots, but the page is **not the authority**: a second browser tab may have booked the same slot a moment ago, and a clever visitor can call the booking function directly. The final check belongs to the back end. We pretend: `src/bookingApi.js` keeps the list in `localStorage`, waits a little like a network, and **checks for a conflict at the moment of booking**, reading the list fresh:
 
 ```js file=src/bookingApi.js
 import { isOverlap, DEFAULT_HOURS } from './slots.js'
@@ -550,6 +551,8 @@ Book something and reload: your booking is still there, and its time is greyed o
 
 The opening hours become state in `App`, saved on every change, with a second tab that edits them. In `App.jsx`:
 
+`useEffect` runs code after the screen is drawn, and again when a value in its list changes: here it saves the hours whenever `hours` changes.
+
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
 import Admin from './components/Admin.jsx'
@@ -564,7 +567,11 @@ useEffect(() => {
   saveHours(hours)
 }, [hours])
 
-// …and in the JSX, under the title, two buttons like the tabs of the feed lesson (class bk__tabs / bk__tab, aria-pressed), then:
+// …and in the JSX, under the title, the two tab buttons (aria-pressed tells which one is on), then the chosen tab:
+<div className="bk__tabs">
+  <button type="button" className="bk__tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>Book</button>
+  <button type="button" className="bk__tab" aria-pressed={tab === 'manage'} onClick={() => setTab('manage')}>Manage</button>
+</div>
 {tab === 'book' ? <Booking bookings={bookings} setBookings={setBookings} hours={hours} /> : <Admin bookings={bookings} setBookings={setBookings} hours={hours} setHours={setHours} />}
 ```
 
@@ -590,7 +597,7 @@ const Admin = ({ bookings, setBookings, hours, setHours }) => {
 
   return (
     <>
-      <p className="bk__muted">This tab needs no login. In a real booking system only the owner would see it (see the login lesson).</p>
+      <p className="bk__muted">This tab needs no login. In a real booking system only the owner would see it (that takes a login and a real server).</p>
       <section className="bk__section">
         <h2>Opening hours</h2>
         <ul className="bk__hours">

@@ -55,9 +55,9 @@ export default function AppFrame({ slug, children }) {
   const root = empty ? './' : '../../../'
   const value = { ...lesson, text, lang, palette }
   const guideExists = hasGuide(slug)
-  // The exercise (the starting project) is a folder of the one repository: lessons/<NN-slug>/exercise.
+  // The exercise (the starting project) has a branch of its own: <NN-slug>/start (scripts/build-branches.mjs).
   const exercise = lesson.exercise
-    ? { path: `lessons/${lesson.dir}/exercise`, url: `${site.repo}/tree/${site.branch}/lessons/${lesson.dir}/exercise` }
+    ? { path: `${lesson.dir}/start`, url: `${site.repo}/tree/${lesson.dir}/start` }
     : null
   const [view, setView] = useState(() => viewFromUrl(guideExists))
 

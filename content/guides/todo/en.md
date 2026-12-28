@@ -10,30 +10,29 @@ filtering a list without losing anything, and keeping the list in the browser.
 - Editing a task in place, and a button that clears the completed ones. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 8 (components, props, state, `useEffect`).
+**Before you start you need:** the basics. It helps, but is not required, to know components, props and state.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/09-todo/exercise todo-list
+git clone --single-branch -b 09-todo/start https://github.com/mazsola739/rika-mentoring.git todo-list
 cd todo-list
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `todo-list` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "To-Do List". `src/App.css` is ready and styles the class names used below (`todo`,
-`todo__form`, `todo__item`, …). The exercise also contains `src/useLocalStorage.js`: the hook you wrote in the flashcards
-lesson, which we use at the intermediate level.
+`todo__form`, `todo__item`, …). The exercise also contains `src/useLocalStorage.js`, a small ready-made [[hook]] that we
+use at the intermediate level.
 :::
 
 ### Adding a task
@@ -75,6 +74,10 @@ function TaskForm({ onAdd }) {
 
 export default TaskForm
 ```
+
+`{ onAdd }` is a [[prop|props]], a value (here a function) that the parent writes on the tag. `useState('')` creates
+[[state]], a value React remembers for the component: `text` is the value, `setText` changes it and makes React redraw.
+The field is [[controlled]]: it shows `text`, and `onChange` stores every typed letter.
 
 We listen to the form's `onSubmit`, not the button's click: that way ++Enter++ in the field adds the task too. A form submit
 would reload the page, so `event.preventDefault()` cancels that. An empty text is ignored, and after adding, the field is
@@ -243,8 +246,9 @@ Add three tasks, tick one. "Active" shows two, "Done" shows one, "All" three, an
 ### A list that stays
 
 Close the tab, and the tasks are gone. `useLocalStorage` from `src/useLocalStorage.js` is a drop-in replacement for `useState`
-that also saves the value in the browser and reads it back at the start (you wrote its twin in lesson 6; open the file and
-see it is the same idea). In `App`, change one line and add an import:
+that also saves the value in the browser and reads it back at the start. A [[hook]] is a function whose name starts with
+`use`; this one keeps the value with `useState`, saves it in [[localStorage]] (text the browser keeps under a name) after
+every change with `useEffect`, and gives back the same pair as `useState`. In `App`, change one line and add an import:
 
 ```jsx file=src/App.jsx mark=1,4
 import { useLocalStorage } from './useLocalStorage.js'

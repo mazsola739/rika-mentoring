@@ -2,7 +2,7 @@
 
 Egy szókitalálós játék, amiben hat próbád van egy rejtett ötbetűs szó megtalálására, és minden próba után minden betű megmondja, hogy jó helyen
 van, benne van a szóban de máshol, vagy egyáltalán nincs benne. A mienk neve **Öt betű**: saját szólistával és saját névvel. A játék más fajta
-app, mint az eddigiek: a **billentyűzetre reagál az oldal bármelyik pontján** (nem egy mezőre), az állapota egy rács, és az érdekes rész nem a
+app, mint egy űrlap vagy egy lista: a **billentyűzetre reagál az oldal bármelyik pontján** (nem egy mezőre), az állapota egy rács, és az érdekes rész nem a
 képernyő, hanem a **szabályok**, amiket sima függvényekként írunk meg.
 
 :::levels
@@ -11,36 +11,35 @@ képernyő, hanem a **szabályok**, amiket sima függvényekként írunk meg.
 - Napi szó (mindenkinek ugyanaz), statisztika és sorozatok, és az eredmény megosztása emoji-rácsként. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke, és a takarítós `useEffect` (16–18. lecke).
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, props, állapot, takarítós `useEffect`. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/19-wordle/exercise five-letters
-cd five-letters
+git clone --single-branch -b 19-wordle/start https://github.com/mazsola739/rika-mentoring.git wordle
+cd wordle
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `wordle` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal az "Five Letters" címet mutatja. A `src/App.css` kész (osztályok: `five`, `five__tile`, `five__key`, … az animációkkal együtt). A
 `src/words.js` 77 ötbetűs angol szó listáját tartalmazza, erre a leckére írva; a példaszavak angolok, nyugodtan cserélheted sajátokra. A
-`src/useLocalStorage.js` a tároló hook.
+`src/useLocalStorage.js` egy kész [[hook]], amely egy értéket a böngészőben tart meg (a haladó szinten használjuk).
 :::
 
 ### A rács
 
 Hat próba, öt betű: hat sor, soronként öt mező. A játék állapota három dolog: a titkos szó (`answer`), a már megtett tippek (`guesses`, szövegek
-tömbje) és a most gépelt szó (`current`). A rácsot az `Array.from({ length: 6 }, …)`-mal építjük, ami adott hosszú tömböt csinál anélkül,
+tömbje) és a most gépelt szó (`current`). Mindegyik [[állapot|state]] (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt). A rácsot az `Array.from({ length: 6 }, …)`-mal építjük, ami adott hosszú tömböt csinál anélkül,
 hogy leírnánk. Soronként: a kész sor a tippjét mutatja, a következő sor a `current`-et, a többi üres marad. Hozd létre a
 `src/components/Board.jsx` fájlt:
 
@@ -70,7 +69,7 @@ export default Board
 ```
 
 A `word[col]` az adott helyen álló betű, vagy `undefined` egy üres mezőnél (amit a React semmiként rajzol ki). A `role` attribútumok megmondják a
-segítő technológiának, hogy ez egy táblázatszerű rács. Az `App`-ban:
+segítő technológiának, hogy ez egy táblázatszerű rács. A `guesses` és a `current` [[prop|props]]: bemenetek, amelyeket a komponens az `App`-tól kap; a `key` egyedi érték, amelyről a React megkülönbözteti a lista elemeit. Az `App`-ban:
 
 ```jsx file=src/App.jsx mark=1-4,6,9-12,19-20
 import { useState } from 'react'
@@ -137,7 +136,7 @@ useEffect(() => {
 ```
 
 A `/^[a-z]$/i.test(key)` egy [[reguláris kifejezés|regular expression]]: "pontosan egy betű a-tól z-ig, kis- vagy nagybetű". Nélküle az olyan billentyűk, mint a `Shift` vagy az `ArrowLeft` (amiknek az
-`event.key` értéke hosszú név), is beíródnának. A függőségi lista **nélküli** effekt minden rajzolás után lefut: a régi figyelő lekerül, és
+`event.key` értéke hosszú név), is beíródnának. A [[useEffect]] a rajzolás után futtat kódot; a visszaadott függvény (a takarítás) a következő futás előtt fut. A függőségi lista **nélküli** effekt minden rajzolás után lefut: a régi figyelő lekerül, és
 felkerül egy új, ami már látta a legfrissebb `current`-et és `guesses`-t. Ez olcsó, és egyszerűbb, mint követni, mely értékekre van szüksége a kezelőnek.
 (A `useState(randomWord)` maradhat; az `answer`-t még nem használjuk.)
 
@@ -354,7 +353,7 @@ Commitold a középső szintet.
 
 ### A nap szava
 
-Egy közös feladvány szórakoztatóbb: mindenki **ugyanazt** a szót kapja ugyanazon a napon, szerver nélkül. A napszám (az 1970 óta eltelt napok) a lista egy helyét választja ki, és mindenkinek
+A `useLocalStorage(név, kezdőérték)` úgy működik, mint a `useState`, de az értéket a böngésző `localStorage`-ába is elmenti, így frissítés után is megvan. Egy közös feladvány szórakoztatóbb: mindenki **ugyanazt** a szót kapja ugyanazon a napon, szerver nélkül. A napszám (az 1970 óta eltelt napok) a lista egy helyét választja ki, és mindenkinek
 a gépe ugyanazt a számot számolja ki. A nap dátuma azt is lehetővé teszi, hogy a mai tippeket mentsük: zárd be a fület, és a mai játék még megvan; holnap újat kapsz.
 
 ```jsx file=src/App.jsx
@@ -461,6 +460,6 @@ a rács alatt jelenik meg.
 
 :::try Próbáld ki
 Csináld úgy a sorozatot, hogy csak egymás utáni napokat számoljon: mentsd az utolsó befejezett játék dátumát a `stats`-ba, és nullázd a sorozatot, ha a különbség egy napnál
-több (használd a `shiftDate`-et az űrlecke kódjából). Vagy adj egy "nehéz mód" szabályt, hogy a tippnek fel kell használnia minden eddig talált támpontot. Egy magyar szólista is jó
+több (a tegnapi dátum: `const d = new Date(today); d.setUTCDate(d.getUTCDate() - 1); d.toISOString().slice(0, 10)`). Vagy adj egy "nehéz mód" szabályt, hogy a tippnek fel kell használnia minden eddig talált támpontot. Egy magyar szólista is jó
 projekt: a magyarban van `á` és `ő`, így a `/^[a-z]$/`-nek hosszabb engedett betűlistává kell válnia.
 :::

@@ -3,7 +3,7 @@
 A small blog with everything a blog needs: a **list of posts**, a page for each post, and a way to **write, edit and delete** them. The posts are written in **Markdown** (a way of writing `**bold**`, lists and headings as plain text), and the app turns it
 into real headings and lists, with a live preview while you type. On top: tags, a search box, comments and a proper title in the browser tab for every page.
 
-This is the first lesson where the data is something you **create**, not only read. The pretend server of the course (the one that served movies and characters) also keeps *your own collections*: `GET`, `POST`, `PATCH` and `DELETE` on `/api/posts`
+Here the data is something you **create**, not only read. The pretend server of the course keeps *your own collections*: `GET`, `POST`, `PATCH` and `DELETE` on `/api/posts`
 work, and what you save survives a refresh. The calls look exactly like a real back end's, so the app would not change much when a real one comes (the last box of the lesson says what would).
 
 :::levels
@@ -12,34 +12,33 @@ work, and what you save survives a refresh. The calls look exactly like a real b
 - Tags, search, comments and a title for each page. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 13, lesson 14 (`useFetch`) and lesson 20 (React Router).
+**Helpful to know beforehand** (recommended, not required): state and props, forms, `useEffect`, loading data with `useFetch` and React Router.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/26-blog/exercise blog
+git clone --single-branch -b 26-blog/start https://github.com/mazsola739/rika-mentoring.git blog
 cd blog
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `blog` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Workshop Notes". `src/App.css` is ready (classes `blog`, `blog__card`, `blog__tag`, `blog__editor`, …). `src/seed.js` gives the pretend server four posts and two comments to start with (write in
-Markdown, tags as an array); `fakeApi.js` and `useFetch.js` are the ones from lesson 14. `react-router-dom` is in `package.json`.
+Markdown, tags as an array); `fakeApi.js` (the pretend server) and `useFetch.js` (a hook that loads data) are ready-made. `react-router-dom` is in `package.json`.
 :::
 
 ### The pages
 
-A blog has three kinds of page now, and later a fourth. Each has its own address (hash routing, as in lesson 20):
+A blog has three kinds of page now, and later a fourth. Each has its own address. A **router** (`react-router-dom`) shows the right page for each one; with hash routing the address is the part after `#`:
 
 | Address | Page |
 |---|---|
@@ -80,8 +79,7 @@ export default App
 
 ### The list
 
-`src/pages/Home.jsx` loads `/api/posts` with `useFetch` and shows a card for each, newest first (the date is an ISO text like `2026-02-03T18:30:00.000Z`, which sorts correctly as plain text, so `localeCompare` is enough). The loading and error
-states are the ones from lesson 14:
+`src/pages/Home.jsx` loads `/api/posts` with `useFetch` and shows a card for each, newest first (the date is an ISO text like `2026-02-03T18:30:00.000Z`, which sorts correctly as plain text, so `localeCompare` is enough). `useFetch` is a **hook** (a function whose name starts with `use`): it gives back `data`, `loading`, `error` and `reload`, so we can show a loading line and an error line:
 
 ```jsx file=src/pages/Home.jsx
 import { Link } from 'react-router-dom'
@@ -177,11 +175,11 @@ export async function send(method, url, body) {
 }
 ```
 
-This is `fetch` all over again: the second argument is `{ method, body }`, and the body must be **text**, so the object goes through `JSON.stringify`. The answer to a `POST` is the created post (with the `id` and `createdAt` the server made).
+`fakeFetch` works like the browser's `fetch`, which sends a request and gives back the answer: the second argument is `{ method, body }`, and the body must be **text**, so the object goes through `JSON.stringify`. The answer to a `POST` is the created post (with the `id` and `createdAt` the server made).
 
 ### Writing and editing: one form
 
-New post and edit post are the same form, except that one starts empty and the other starts with the saved values. So one component, `src/components/PostForm.jsx`, with a prop `initial` (`null` for a new post). The `useState` calls take their starting values from `initial`:
+New post and edit post are the same form, except that one starts empty and the other starts with the saved values. So one component, `src/components/PostForm.jsx`, with a prop `initial` (`null` for a new post). A **prop** is a value the parent passes to a component. `useState` creates **state**, data the component remembers and redraws from; here the starting values come from `initial`:
 
 ```jsx file=src/components/PostForm.jsx mark=7-9,23
 import { useState } from 'react'
@@ -213,12 +211,40 @@ function PostForm({ initial }) {
       setSaving(false)
     }
   }
-  // …the JSX is below
+
+  return (
+    <form className="blog__form" onSubmit={submit}>
+      <h2>{initial ? 'Edit post' : 'New post'}</h2>
+      <label className="blog__field">
+        Title
+        <input className="blog__input" value={title} onChange={(event) => setTitle(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Tags (separated by commas)
+        <input className="blog__input" value={tags} onChange={(event) => setTags(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Text (Markdown)
+        <textarea className="blog__input" rows={14} value={body} onChange={(event) => setBody(event.target.value)} />
+      </label>
+      {problem && <p className="blog__error">{problem}</p>}
+      <div className="blog__actions">
+        <button type="submit" className="blog__button" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <Link className="blog__button blog__button--ghost" to={initial ? `/post/${initial.id}` : '/'}>
+          Cancel
+        </Link>
+      </div>
+    </form>
+  )
 }
+
+export default PostForm
 ```
 
 The tags are typed as one text with commas ("react, notes") and stored as an [[array]]: `split(',')` cuts, `trim` and `toLowerCase` tidy each piece, and `filter(Boolean)` drops the empty ones. After a successful save, `navigate` goes to the post's page. `saving` disables the button while the
-(slow) server answers, so a double click cannot create two posts. The form's JSX is three labelled fields (title, tags, a tall textarea), the error message and the Save and Cancel buttons; the finished file is in the solution.
+(slow) server answers, so a double click cannot create two posts. The form's JSX is three labelled fields (title, tags, a tall textarea), the error message, and the Save button with a Cancel link.
 
 The page that decides between "new" and "edit" is `src/pages/Editor.jsx`. For editing, the post has to be loaded **before** the form appears, because `useState(initial?.title)` only reads its starting value once. So the form is shown only when the data is ready, and `key` makes React start a fresh form
 if the address changes to another post:
@@ -248,6 +274,12 @@ export default Editor
 In `PostPage`, under the text: an Edit link (to `/edit/${id}`) and a Delete button. Deleting cannot be undone, so it asks first, with the browser's `window.confirm`, then sends the `DELETE` and goes back to the list:
 
 ```jsx file=src/pages/PostPage.jsx
+// at the top of the file:
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { send } from '../api.js'
+
+// …inside the component:
 const navigate = useNavigate()
 const [problem, setProblem] = useState('')
 
@@ -278,12 +310,17 @@ gone. Reload the page: your changes are still there (the pretend server keeps th
 
 Markdown is plain text with small marks: `# Heading`, `**bold**`, `*italic*`, `` `code` ``, `- list item`, `[link](address)`, and code in a fenced block. We write a small reader ourselves (real projects use a library, but writing one is the best way to see what Markdown *is*): it does two steps.
 
-**Step 1: blocks.** Read the text line by line and cut it into blocks: headings, lists, code, paragraphs. `src/markdown.js` (only the heading and the paragraph rules are shown here; the finished file also reads bullet lists, numbered lists and code fences):
+**Step 1: blocks.** Read the text line by line and cut it into blocks: headings, lists, code, paragraphs. `src/markdown.js`. The small `is…` functions recognise what kind of line we are on. A code block starts and ends with a fence (a line beginning with three backticks) and everything between is kept as it is; a list takes the neighbouring lines of the same kind and cuts off their `-` or `1.` marks:
 
 ```js file=src/markdown.js
+const isFence = (line) => line.startsWith('```')
 const isHeading = (line) => /^#{1,3}\s+/.test(line)
+const isBullet = (line) => /^[-*]\s+/.test(line)
+const isNumbered = (line) => /^\d+\.\s+/.test(line)
+const startsBlock = (line) => isFence(line) || isHeading(line) || isBullet(line) || isNumbered(line)
 
-// Turns Markdown text into a list of blocks, e.g. { type: 'h2', text } or { type: 'p', text }.
+// Turns Markdown text into a list of blocks:
+// { type: 'h1'|'h2'|'h3'|'p'|'code', text } or { type: 'ul'|'ol', items: [text, ...] }
 export function parseBlocks(source) {
   const lines = source.replace(/\r/g, '').split('\n')
   const blocks = []
@@ -292,14 +329,26 @@ export function parseBlocks(source) {
     const line = lines[i]
     if (line.trim() === '') {
       i++
+    } else if (isFence(line)) {
+      const code = []
+      i++
+      while (i < lines.length && !isFence(lines[i])) code.push(lines[i++])
+      i++ // the closing fence
+      blocks.push({ type: 'code', text: code.join('\n') })
     } else if (isHeading(line)) {
       const [, hashes, text] = /^(#{1,3})\s+(.*)$/.exec(line)
       blocks.push({ type: `h${hashes.length}`, text })
       i++
+    } else if (isBullet(line) || isNumbered(line)) {
+      const type = isBullet(line) ? 'ul' : 'ol'
+      const same = type === 'ul' ? isBullet : isNumbered
+      const items = []
+      while (i < lines.length && same(lines[i])) items.push(lines[i++].replace(/^([-*]|\d+\.)\s+/, ''))
+      blocks.push({ type, items })
     } else {
       // a paragraph runs until an empty line (or the start of another block)
       const paragraph = []
-      while (i < lines.length && lines[i].trim() !== '' && !isHeading(lines[i])) paragraph.push(lines[i++])
+      while (i < lines.length && lines[i].trim() !== '' && !startsBlock(lines[i])) paragraph.push(lines[i++])
       blocks.push({ type: 'p', text: paragraph.join(' ') })
     }
   }
@@ -361,13 +410,45 @@ export default Markdown
 Now use it. In `PostPage` replace the `split('\n\n')` paragraphs with `<Markdown source={post.body} />`. And in the form, a **live preview** next to the fields, which is just the same component fed with the text that is being typed:
 
 ```jsx file=src/components/PostForm.jsx
-<section className="blog__preview" aria-label="Preview">
-  <h2>{title || 'Preview'}</h2>
-  {body.trim() ? <Markdown source={body} /> : <p className="blog__status">Write something on the left…</p>}
-</section>
+// at the top of the file:
+import Markdown from './Markdown.jsx'
+
+// …inside the component:
+return (
+  <div className="blog__editor">
+    <form className="blog__form" onSubmit={submit}>
+      <h2>{initial ? 'Edit post' : 'New post'}</h2>
+      <label className="blog__field">
+        Title
+        <input className="blog__input" value={title} onChange={(event) => setTitle(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Tags (separated by commas)
+        <input className="blog__input" value={tags} onChange={(event) => setTags(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Text (Markdown)
+        <textarea className="blog__input" rows={14} value={body} onChange={(event) => setBody(event.target.value)} />
+      </label>
+      {problem && <p className="blog__error">{problem}</p>}
+      <div className="blog__actions">
+        <button type="submit" className="blog__button" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <Link className="blog__button blog__button--ghost" to={initial ? `/post/${initial.id}` : '/'}>
+          Cancel
+        </Link>
+      </div>
+    </form>
+    <section className="blog__preview" aria-label="Preview">
+      <h2>{title || 'Preview'}</h2>
+      {body.trim() ? <Markdown source={body} /> : <p className="blog__status">Write something on the left…</p>}
+    </section>
+  </div>
+)
 ```
 
-Put the `<form>` and this section together in a `<div className="blog__editor">` (two columns on a wide screen, one column on a phone: the CSS is ready).
+The `<form>` and this section go together in a `<div className="blog__editor">` (two columns on a wide screen, one column on a phone: the CSS is ready). Import the component at the top of `PostForm.jsx` (and of `PostPage.jsx`, where the path is `../components/Markdown.jsx`), then the whole `return` of the form looks like this:
 
 :::check Check
 The first post's text now shows a real bulleted list, and "Say hello in the comments!" as a paragraph; "Why I keep state small" shows headings, a numbered list, a dark code block, and a working link. In the editor type `# Hi` and then `**bold** and *italic*` on a new line: the
@@ -383,7 +464,7 @@ separates them; two lines straight under each other become one paragraph.
 
 ### Tags and search
 
-Each post has `tags` (an array). On the post and on the list, the tags are links to the list filtered by that tag: `/?tag=react`. Filters belong in the address (see lesson 23): `useSearchParams` reads and writes them, so a filtered list can be bookmarked and the Back button works. A small component,
+Each post has `tags` (an array). On the post and on the list, the tags are links to the list filtered by that tag: `/?tag=react`. Filters belong in the address: the router's `useSearchParams` reads and writes the part after `?`, so a filtered list can be bookmarked and the Back button works. A small component,
 `src/components/TagList.jsx`:
 
 ```jsx file=src/components/TagList.jsx
@@ -406,9 +487,14 @@ function TagList({ tags }) {
 export default TagList
 ```
 
-Put `<TagList tags={post.tags} />` on each card and on the post page. In `Home`, the search text and the tag come from the address; the **search is done by the server** (`/api/posts?q=...` looks in every field of a post), while the tag filter is a plain `filter` over what came back:
+Put `<TagList tags={post.tags} />` on each card (under the date) and on the post page (also under the date), and import it in both files. In `Home`, the search text and the tag come from the address; the **search is done by the server** (`/api/posts?q=...` looks in every field of a post), while the tag filter is a plain `filter` over what came back:
 
 ```jsx file=src/pages/Home.jsx
+// at the top of the file:
+import { Link, useSearchParams } from 'react-router-dom'
+import TagList from '../components/TagList.jsx'
+
+// …inside the component:
 const [params, setParams] = useSearchParams()
 const q = params.get('q') ?? ''
 const tag = params.get('tag') ?? ''
@@ -430,9 +516,11 @@ const posts = (data ?? [])
 <input className="blog__input" type="search" value={q} placeholder="Search the posts…" aria-label="Search"
   onChange={(event) => setParam('q', event.target.value)} />
 {tag && <p className="blog__meta">Tag: {tag} <button type="button" onClick={() => setParam('tag', '')}>Clear the filter</button></p>}
+// …under the search box and the filter:
+{data && posts.length === 0 && <p className="blog__status">Nothing found.</p>}
 ```
 
-`replace: true` makes typing replace the address instead of adding a history entry per letter. Each key press asks the server again; the `ignore` flag in `useFetch` keeps a slow old answer from overwriting a newer one. (Lesson 20's `useDebounce` would cut the number of requests.) Also add "Nothing found." when
+`replace: true` makes typing replace the address instead of adding a history entry per letter. Each key press asks the server again; the `ignore` flag in `useFetch` keeps a slow old answer from overwriting a newer one. (Waiting until the typing pauses before asking, called *debouncing*, would cut the number of requests.) Also add "Nothing found." when
 `data` has arrived but `posts` is empty.
 
 ### Comments
@@ -440,9 +528,13 @@ const posts = (data ?? [])
 A comment is a record in its own collection, `/api/comments`: `{ postId, author, text }` (the server adds `id` and `createdAt`). The pretend server only knows "all comments", so `Comments` loads them all and **keeps the ones of this post**. A real back end would filter on the server (`/api/comments?postId=3`), which is what
 you would change first. `src/components/Comments.jsx`:
 
-```jsx file=src/components/Comments.jsx mark=8,14-17
+```jsx file=src/components/Comments.jsx mark=12,18-21
+import { useState } from 'react'
+import { send } from '../api.js'
+import { useFetch } from '../useFetch.js'
+
 function Comments({ postId }) {
-  const { data, reload } = useFetch('/api/comments')
+  const { data, loading, reload } = useFetch('/api/comments')
   const [author, setAuthor] = useState('')
   const [text, setText] = useState('')
   const [problem, setProblem] = useState('')
@@ -462,15 +554,60 @@ function Comments({ postId }) {
       setProblem(error.message)
     }
   }
-  // …the JSX: a heading with the count, the list, and a small form (name, text, Send)
+
+  return (
+    <section className="blog__form">
+      <h3>{comments.length === 1 ? '1 comment' : `${comments.length} comments`}</h3>
+      {loading && !data && <p className="blog__status">Loading…</p>}
+      {data && comments.length === 0 && <p className="blog__status">No comments yet.</p>}
+      <ul className="blog__comments">
+        {comments.map((comment) => (
+          <li key={comment.id} className="blog__comment">
+            <strong>{comment.author}</strong>{' '}
+            <span className="blog__meta">{new Date(comment.createdAt).toLocaleDateString()}</span>
+            <p>{comment.text}</p>
+          </li>
+        ))}
+      </ul>
+      <form className="blog__form" onSubmit={submit}>
+        <label className="blog__field">
+          Your name
+          <input className="blog__input" value={author} onChange={(event) => setAuthor(event.target.value)} />
+        </label>
+        <label className="blog__field">
+          Comment
+          <textarea className="blog__input" rows={3} value={text} onChange={(event) => setText(event.target.value)} />
+        </label>
+        {problem && <p className="blog__error">{problem}</p>}
+        <div className="blog__actions">
+          <button type="submit" className="blog__button">Send</button>
+        </div>
+      </form>
+    </section>
+  )
 }
+
+export default Comments
 ```
 
-After a successful `POST` the form's text is cleared and `reload()` asks for the list again, so the new comment appears. Show `<Comments postId={id} />` under the article on the post page.
+After a successful `POST` the form's text is cleared and `reload()` asks for the list again, so the new comment appears. The JSX under `submit` is a heading with the count, the list and a small form. Show `<Comments postId={id} />` under the article on the post page; two elements side by side need a wrapper, the empty `<>…</>`:
+
+```jsx file=src/pages/PostPage.jsx
+// at the top of the file:
+import Comments from '../components/Comments.jsx'
+
+// …in the return, instead of the old {post && …}:
+{post && (
+  <>
+    <article className="blog__article">…</article>
+    <Comments postId={id} />
+  </>
+)}
+```
 
 ### A title for every page
 
-The browser tab says the same thing on every page, unless you change it, and the title is what shows in bookmarks, history and search results. A custom [[hook]] sets it while a page is shown and **puts the old one back** when the page goes away, which is what the cleanup function of an effect is for. `src/usePageTitle.js`:
+The browser tab says the same thing on every page, unless you change it, and the title is what shows in bookmarks, history and search results. A custom [[hook]] sets it while a page is shown and **puts the old one back** when the page goes away, which is what the cleanup function of an effect is for. (An effect, `useEffect`, is code that runs after the component is drawn; the function it returns, the cleanup, runs before the next run and when the component goes away.) `src/usePageTitle.js`:
 
 ```js file=src/usePageTitle.js
 import { useEffect } from 'react'
@@ -491,6 +628,10 @@ export function usePageTitle(title) {
 Use it in the post page (`post` is not loaded yet in the first render, hence the `post ?` check), and with a plain `usePageTitle('Workshop Notes')` in the list and the editor:
 
 ```jsx file=src/pages/PostPage.jsx
+// at the top of the file:
+import { usePageTitle } from '../usePageTitle.js'
+
+// …inside the component:
 usePageTitle(post ? `${post.title} · Workshop Notes` : 'Workshop Notes')
 ```
 

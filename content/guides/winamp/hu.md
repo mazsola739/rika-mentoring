@@ -9,29 +9,28 @@ kinézete van, egy **skinje**, és háromból választhatsz. Nincs zenefájl: a 
 - A hangot követő vizualizáció és három cserélhető skin. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–35. lecke (komponensek, állapot, `useEffect` takarítással, `useRef`, a canvas, a Web Audio alapjai a lofi leckéből).
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek, állapot, `useEffect` takarítással, `useRef`, a canvas, a Web Audio alapjai. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/36-winamp/exercise retro-player
-cd retro-player
+git clone --single-branch -b 36-winamp/start https://github.com/mazsola739/rika-mentoring.git winamp
+cd winamp
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `winamp` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Retro Player” címet mutatja. A `src/App.css` kész (osztályok: `amp`, `amp__lcd`, `amp__button`, `amp__list`, …; a három skin az `amp--classic`, `amp--sunset`, `amp--ice` osztály). A `src/tracks.js` öt
-számot tartalmaz, a `src/useLocalStorage.js` pedig a mentő hook a teendőlistás leckéből. A számok címei angolok, nyugodtan fordítsd le őket.
+számot tartalmaz, a `src/useLocalStorage.js` pedig egy kész hook, ami úgy működik, mint a `useState`, de a böngészőben is elmenti az értéket. A számok címei angolok, nyugodtan fordítsd le őket.
 :::
 
 ### Egy szám adat
@@ -42,8 +41,8 @@ Minden név kitalált.
 
 ### A hangmotor
 
-A motor egy sima JavaScript-fájl, React nélkül, ugyanaz a szétválasztás, mint a játék a kígyós leckében: a React a gombokat rajzolja, a motor a hangot készíti. Egy `AudioContext`-et, egy fő hangerőt
-(egy `GainNode`-ot) és azt tartja, ami éppen szól. Hozd létre a `src/engine.js` fájlt:
+A motor egy sima JavaScript-fájl, React nélkül, külön a felülettől: a React a gombokat rajzolja, a motor a hangot készíti. Egy `AudioContext`-et, egy fő hangerőt
+(egy `GainNode`-ot) és azt tartja, ami éppen szól. A **Web Audio API** olyan, mint egy kábeles stúdió: az **oszcillátor** hangot ad, a **gain** egy hangerőgomb, a `connect` pedig összedugja őket egészen a hangszóróig (`destination`). Hozd létre a `src/engine.js` fájlt:
 
 ```js file=src/engine.js
 // A lejátszó hangja: egy szám hangjegyek listája, amit oszcillátorok játszanak a Web Audio órán.
@@ -169,7 +168,7 @@ export default App
 ```
 
 Az `(index + 1) % TRACKS.length` a következő számra lép, és az utolsó után az elsőre fordul; az `(index + TRACKS.length - 1) % TRACKS.length` ugyanez visszafelé (a hossz előzetes hozzáadása megakadályozza, hogy a szám negatívba menjen).
-A szünet gomb itt még az elejéről indítja újra a számot: a pozíció a következő szinten jön.
+A szünet gomb itt még az elejéről indítja újra a számot: a pozíció a következő szinten jön. A `const App = () => { … }` nyílfüggvényként írt komponens; a `useState` egy értéket őriz, amit a React megjegyez (ha beállítod, újrarajzol), a `useEffect` pedig a komponens megjelenése után futtat kódot, a visszaadott függvény a takarítása.
 
 :::check Ellenőrzés
 A kijelző „Pixel Sunrise — The Byte Band”-et és a hosszát mutatja. Nyomd meg a „>”-t: egy fényes, pattogó chiptune szól. A „||” leállítja. A „>>” és a „<<” számot vált, és rögtön indítja. Amikor a dal magától véget ér, a gomb visszaáll
@@ -298,7 +297,7 @@ Vidd ki a `clock` függvényt az `App`-ból (innen exportáljuk: `import Playlis
 
 Egy lejátszási listának van **sorrendje**: a lejátszott lista, amit a keverés megváltoztat. Ezért a sorrend állapot lesz (`useState(TRACKS)`), és az `App`-ban mindenhol, ahol a `TRACKS` volt, az `order` áll. A keverés új sorrendet csinál, az aktuális számmal
 az élen; kikapcsolva visszamegy a `TRACKS`-hez. Az ismétlés három módon forog körbe. És most jön a trükkös rész: **mi történik, amikor egy dal véget ér**. A motor időzítője akkor készült, amikor a dal elindult, ezért a függvény, amit hív,
-**az akkori** állapotra emlékszik (a régi indexre, a régi ismétlési módra). A gyógymód a kígyós leckéből ismert: tedd a függvényt egy refbe, amit minden rajzoláskor frissítünk, az időzítő pedig a refen át hívja, ami mindig a legfrissebb változatot tartja:
+**az akkori** állapotra emlékszik (a régi indexre, a régi ismétlési módra). A gyógymód: tedd a függvényt egy [[ref]]-be (`useRef`: egy doboz, aminek a `.current`-je a rajzolások között ugyanaz marad), amit minden rajzoláskor frissítünk, az időzítő pedig a refen át hívja, ami mindig a legfrissebb változatot tartja:
 
 ```jsx file=src/App.jsx
 import { useRef } from 'react'
@@ -381,7 +380,7 @@ export const spectrum = () => {
 ```
 
 Az `fftSize = 64` 32 sávot ad. Az elemző változatlanul engedi át a hangot: csak figyel. Most egy komponens, ami a sávokat egy canvasra rajzolja, **animációs képkockánként egyszer**, amíg a zene szól. A `requestAnimationFrame` megkéri a böngészőt, hogy a következő képernyőfrissítés
-előtt (kb. másodpercenként 60-szor) hívja a függvényünket, a takarításban a `cancelAnimationFrame` pedig leállítja. Hozd létre a `src/components/Scope.jsx` fájlt:
+előtt (kb. másodpercenként 60-szor) hívja a függvényünket, a takarításban a `cancelAnimationFrame` pedig leállítja. A `<canvas>` egy téglalap, amire parancsokkal festünk (a `fillRect` egy sávot fest), az elemet pedig egy ref adja. Hozd létre a `src/components/Scope.jsx` fájlt:
 
 ```jsx file=src/components/Scope.jsx
 import { useEffect, useRef } from 'react'

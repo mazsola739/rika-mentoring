@@ -11,25 +11,25 @@ módosítsuk anélkül, hogy megszegnénk a React szabályait, és hogyan figyel
 - Mindig olvasható szöveg a színén, és a paletta CSS-ként másolva. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–6. lecke (komponensek, állapot, `useEffect`).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, az állapotot és a
+`useEffect`-et.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/07-color-palette/exercise color-palette
+git clone --single-branch -b 07-color-palette/start https://github.com/mazsola739/rika-mentoring.git color-palette
 cd color-palette
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `color-palette` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Color Palette Generator” cím látszik. Az `src/App.css` kész, és a lent használt osztályneveket stílusozza (`cp`,
@@ -63,7 +63,10 @@ Frissíts párszor. Illessz be egy eredményt bármelyik képszerkesztő színme
 ### Egy paletta az állapotban
 
 A paletta öt színből álló lista, vagyis egy tömb az állapotban. Az `Array.from({ length: 5 }, randomColor)` öt helyű tömböt épít,
-és mindegyiket a `randomColor` eredményével tölti ki. A gomb az egész tömböt lecseréli:
+és mindegyiket a `randomColor` eredményével tölti ki. Az [[állapot|state]] egy érték, amelyet a React megjegyez a
+komponensnek: a `useState(makePalette)` a kezdőértékért egyszer meghívja a `makePalette`-et, és visszaadja az értéket
+(`colors`) és a függvényt, amely megváltoztatja (`setColors`), mire a React újrarajzol. A JSX-ben a `map` színenként egy
+elemet csinál, és mindegyiknek kell egy `key`, hogy a React megkülönböztesse őket. A gomb az egész tömböt lecseréli:
 
 ```jsx file=src/App.jsx mark=1,3,5,8,13-24
 import { useState } from 'react'
@@ -107,8 +110,10 @@ rekeszek, és egy rekeszt a helye azonosít.
 
 ### Egy másolható színcsík
 
-Minden csík komponens lesz saját kis állapottal: hogy a kódját most másolták-e. A kód egy gomb, a kattintás pedig a jelszógenerátorból
-ismert vágólappal másolja. Hozd létre a `src/components/Swatch.jsx` fájlt:
+Minden csík komponens lesz saját kis állapottal: hogy a kódját most másolták-e. A `hex`-et [[propként|props]] kapja, a
+címkéjére írt értékként. A kód egy gomb, a kattintás pedig a `navigator.clipboard.writeText`-tel másolja. Ez egy
+pillanatig tart, ezért egy `async` függvényben `await`tel megvárjuk, a `setTimeout` pedig néhány ezredmásodperc múlva
+visszaállítja a „Kimásolva!” feliratot. Hozd létre a `src/components/Swatch.jsx` fájlt:
 
 ```jsx file=src/components/Swatch.jsx mark=1,3-4,6-10,12-19,21
 import { useState } from 'react'
@@ -219,7 +224,8 @@ Zárolj két színt, és kattints az „Új paletta” gombra: csak a másik há
 ### Szóköz az új palettához
 
 A tervezők megnyomnak egy billentyűt, és néznek. Egy billentyű lenyomása az oldalon bárhol a `window` eseménye, a Reacten kívül, ezért
-az [[useEffect]] állítja fel a figyelőt, és az általa visszaadott függvény veszi le: a minta a tanulókártyákból ismerős. Csak akkor reagálunk, ha semmi más
+az [[useEffect]] (az oldal kirajzolása után futtat egy függvényt) állítja fel a figyelőt, és az általa visszaadott
+függvény veszi le. Csak akkor reagálunk, ha semmi más
 nincs fókuszban (`event.target === document.body`): a fókuszban lévő gombon a ++Szóköz++ különben azt a gombot is megnyomná. Az
 `event.preventDefault()` megakadályozza, hogy az oldal legörögjön, amit a böngésző Szóközre alapból tenne.
 
@@ -309,8 +315,8 @@ const copyCss = async () => {
 </button>
 ```
 
-Valami ilyesmit kapsz: `:root { --color-1: #a3f0c2; … }`, amelyet közvetlenül egy CSS-fájlba illeszthetsz: ugyanaz az egyedi tulajdonság, amelyet a 2.
-leckében használtál.
+Valami ilyesmit kapsz: `:root { --color-1: #a3f0c2; … }`, amelyet közvetlenül egy CSS-fájlba illeszthetsz. A `--` kezdetű
+név egyedi tulajdonság (CSS-változó): az értékét más szabályok a `var(--color-1)` alakkal használják.
 
 :::check Ellenőrzés
 Kattints a „CSS másolása” gombra, és illeszd be egy szövegszerkesztőbe: öt `--color-N` sor egy `:root` szabályban, a képernyőn látható

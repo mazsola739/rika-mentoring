@@ -3,21 +3,24 @@
 50 React lessons, from your very first component to a real-time chat app, in English and Hungarian.
 [Magyarul lent ↓](#magyarul)
 
-**Website:** https://mazsola739.github.io/rika-mentoring/ (under construction: lesson 1 is ready)
+**Website:** https://mazsola739.github.io/rika-mentoring/ (under construction)
 
-## Start lesson 1
+## Start a lesson
+
+Every lesson can be done on its own, in any order. Set up your computer once with [the basics](https://mazsola739.github.io/rika-mentoring/start.html). Each lesson has two branches: `<NN-slug>/start` (the starting project) and `<NN-slug>/solution` (the finished app). With lesson 1:
 
 You need [Node.js](https://nodejs.org) (the LTS version), git and a code editor, for example VS Code.
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/01-portfolio/exercise me-myself-and-react    # your own copy of the exercise
+git clone --single-branch -b 01-portfolio/start https://github.com/mazsola739/rika-mentoring.git me-myself-and-react
 cd me-myself-and-react
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-More in the [lesson folder](lessons/01-portfolio/); the step-by-step guide is on the website.
+More in the [lesson folders](lessons/); the step-by-step guides are on the website.
 
 ## The website itself
 
@@ -32,6 +35,7 @@ npm run build    # the static site in dist/
 | `src/` | The main page with the lesson cards, and the empty lesson page. |
 | `shared/` | The lesson page frame, the design and the guide viewer. `shared/lessons.json` is the list of the 50 lessons. |
 | `lessons/<NN-slug>/` | A finished lesson: `exercise/`, `solution/` and a README. |
+| `scripts/build-branches.mjs` | Makes the two branches of every lesson from these folders, on every push to `main`. Do not edit the branches. |
 | `content/guides/<slug>/` | The guides in Markdown, `hu.md` and `en.md`. |
 | `docs/` | How a lesson is built: [guides and exercises](docs/guide-format.md), [the app](docs/lesson-guide.md). |
 
@@ -48,21 +52,24 @@ If these lessons help you, you can [sponsor me](https://mazsola739.github.io/maz
 
 50 React-lecke az első komponenstől egy valós idejű chatappig, magyarul és angolul.
 
-**Weboldal:** https://mazsola739.github.io/rika-mentoring/ (fejlesztés alatt: az 1. lecke kész)
+**Weboldal:** https://mazsola739.github.io/rika-mentoring/ (fejlesztés alatt)
 
-### Az 1. lecke elindítása
+### Egy lecke elindítása
+
+Minden lecke önmagában, tetszőleges sorrendben elvégezhető. A géped egyszer kell beállítanod az [Alapok](https://mazsola739.github.io/rika-mentoring/start.html) szerint. Minden leckének két ága van: `<NN-slug>/start` (kiinduló projekt) és `<NN-slug>/solution` (kész app). Az 1. leckével:
 
 Kell hozzá a [Node.js](https://nodejs.org) (az LTS-verzió), a git és egy kódszerkesztő, például a VS Code.
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/01-portfolio/exercise me-myself-and-react    # a feladat saját másolata
+git clone --single-branch -b 01-portfolio/start https://github.com/mazsola739/rika-mentoring.git me-myself-and-react
 cd me-myself-and-react
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Részletek a [lecke mappájában](lessons/01-portfolio/); a lépésenkénti útmutató a weboldalon van.
+Részletek a [leckék mappáiban](lessons/); a lépésenkénti útmutatók a weboldalon vannak.
 
 ### Támogatás
 

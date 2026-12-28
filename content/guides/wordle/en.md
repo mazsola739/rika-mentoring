@@ -2,7 +2,7 @@
 
 A word-guessing game, the kind where you get six tries to find a hidden five-letter word, and after every try each letter tells you
 whether it is in the right place, in the word but elsewhere, or not in the word at all. We call ours **Five Letters**: a game
-with its own word list and its own name. A game is a different kind of app than the ones before: it reacts to the **keyboard
+with its own word list and its own name. A game is a different kind of app from a form or a list: it reacts to the **keyboard
 anywhere on the page** (not to a field), its state is a grid, and the interesting part is not the screen but the **rules**, which
 we write as plain functions.
 
@@ -12,36 +12,35 @@ we write as plain functions.
 - A daily word (the same for everyone), statistics and streaks, and results shared as an emoji grid. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 13, and `useEffect` with a cleanup (lessons 16 to 18).
+**Helpful to know (recommended, not required):** components, props, state and `useEffect` with a cleanup. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/19-wordle/exercise five-letters
-cd five-letters
+git clone --single-branch -b 19-wordle/start https://github.com/mazsola739/rika-mentoring.git wordle
+cd wordle
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `wordle` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Five Letters". `src/App.css` is ready (classes `five`, `five__tile`, `five__key`, … including the
 animations). `src/words.js` holds a list of 77 five-letter English words, written for this lesson; the sample words are in English, and
-you can replace them with your own. `src/useLocalStorage.js` is the storage hook.
+you can replace them with your own. `src/useLocalStorage.js` is a ready [[hook]] that keeps a value in the browser (used at the advanced level).
 :::
 
 ### The grid
 
 Six tries, five letters: six rows of five tiles. The game state is three things: the secret word (`answer`), the guesses already made
-(`guesses`, an array of texts), and the word being typed (`current`). We build the grid with `Array.from({ length: 6 }, …)`, which makes an
+(`guesses`, an array of texts), and the word being typed (`current`). Each is [[state]] (`useState`: a value the component remembers; changing it draws the screen again). We build the grid with `Array.from({ length: 6 }, …)`, which makes an
 array of a given length without writing it out. Row by row: a finished row shows its guess, the next row shows `current`, the rest
 stay empty. Create `src/components/Board.jsx`:
 
@@ -71,7 +70,7 @@ export default Board
 ```
 
 `word[col]` is the letter at that place, or `undefined` for an empty tile (which React renders as nothing). The `role` attributes tell
-assistive technology that this is a table-like grid. In `App`:
+assistive technology that this is a table-like grid. `guesses` and `current` are [[props]], inputs the component gets from `App`; each `key` is a unique value by which React tells list items apart. In `App`:
 
 ```jsx file=src/App.jsx mark=1-4,6,9-12,19-20
 import { useState } from 'react'
@@ -138,7 +137,7 @@ useEffect(() => {
 ```
 
 `/^[a-z]$/i.test(key)` is a [[regular expression]]: "exactly one letter from a to z, upper or lower case". Without it, keys like `Shift` or `ArrowLeft`
-(whose `event.key` is a long name) would be typed. An effect **without** a dependency list runs after every draw: the old
+(whose `event.key` is a long name) would be typed. [[useEffect]] runs code after React has drawn the screen; the function it returns (the cleanup) runs before the next run. An effect **without** a dependency list runs after every draw: the old
 listener is removed and a new one, which has seen the latest `current` and `guesses`, is attached. That is cheap, and simpler than
 tracking which values the handler needs. (The `useState(randomWord)` can stay; the `answer` is not used yet.)
 
@@ -356,7 +355,7 @@ the message disappears. Commit the intermediate level.
 
 ### The word of the day
 
-A shared puzzle is more fun: everyone gets the **same** word on the same day, with no server. The day number (days since 1970) picks a place in
+`useLocalStorage(name, start)` works like `useState`, but also saves the value in the browser's `localStorage`, so it survives a refresh. A shared puzzle is more fun: everyone gets the **same** word on the same day, with no server. The day number (days since 1970) picks a place in
 the list, and everyone's computer calculates the same number. The day's date also lets us save today's guesses: close the tab, and
 today's game is still there; tomorrow it is a new one.
 
@@ -464,7 +463,6 @@ to the clipboard." appears under the board.
 :::
 
 :::try Try it
-Make the streak count only consecutive days: save the date of the last finished game in `stats`, and reset the streak when the gap is more than one day (use
-`shiftDate` from the space lesson). Or add a "hard mode" rule that a guess must use every hint found so far. A Hungarian word list is a
+Make the streak count only consecutive days: save the date of the last finished game in `stats`, and reset the streak when the gap is more than one day (to get yesterday's date: `const d = new Date(today); d.setUTCDate(d.getUTCDate() - 1); d.toISOString().slice(0, 10)`). Or add a "hard mode" rule that a guess must use every hint found so far. A Hungarian word list is a
 good project too: Hungarian has letters like `á` and `ő`, so `/^[a-z]$/` has to become a longer list of allowed letters.
 :::

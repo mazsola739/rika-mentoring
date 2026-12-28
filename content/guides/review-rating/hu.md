@@ -12,25 +12,24 @@ Az öt játék és néhány kezdő vélemény a `src/items.js` fájlban van, err
 - Személyenként egy vélemény, "hasznos" szavazatok, és egy játék véleményei ezek szerint rendezve. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke és a 20. lecke (React Router).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): állapot és props, űrlapok, listák megjelenítése, `localStorage` és React Router.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/24-review-rating/exercise review-rating
+git clone --single-branch -b 24-review-rating/start https://github.com/mazsola739/rika-mentoring.git review-rating
 cd review-rating
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `review-rating` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Review & Rating App" címet mutatja. A `src/App.css` kész (osztályok: `reviews`, `reviews__card`, `reviews__stars`, …). A `src/items.js` az `ITEMS`-t (öt játék) és a `SEED_REVIEWS`-t
@@ -81,7 +80,7 @@ A csak megjelenítő változat **egy** elem `role="img"`-gel és szöveges címk
 
 ### Egy vélemény megírása
 
-Egy űrlap a csillagokkal és egy szöveggel, `src/components/ReviewForm.jsx`. Nem tudja, hová kerülnek a vélemények: küldéskor az `onSubmit`-ot hívja azzal, amit beírtak. A csillagos értékelés kötelező (egy 0 csillagos
+Egy űrlap a csillagokkal és egy szöveggel, `src/components/ReviewForm.jsx`. Nem tudja, hová kerülnek a vélemények: küldéskor az `onSubmit`-ot hívja azzal, amit beírtak. Az `onSubmit` egy **prop** (érték vagy függvény, amit a szülő ad át), a mezők pedig **állapotban** vannak (`useState`), így minden változás újrarajzolja az űrlapot. A csillagos értékelés kötelező (egy 0 csillagos
 véleménynek nincs értelme), ezért problémát mutatunk, ha hiányzik:
 
 ```jsx file=src/components/ReviewForm.jsx
@@ -128,7 +127,7 @@ A `return setProblem(…)` az üzenet beállítása után azonnal kilép a függ
 
 ### A játékok a véleményeikkel
 
-Az `App` tartja a vélemények listáját (a `localStorage`-ban, a mintavéleményekből indulva), és minden játékot kártyaként mutat: név, leírás, a vélemények és az űrlap. Egy vélemény az **elejére** kerül, így a legújabb van felül:
+Az `App` tartja a vélemények listáját (a `localStorage`-ban, a mintavéleményekből indulva), és minden játékot kártyaként mutat: név, leírás, a vélemények és az űrlap. Egy vélemény az **elejére** kerül, így a legújabb van felül: A `useLocalStorage` kész hook, úgy működik, mint a `useState`, de az értéket a böngészőben is megőrzi; a lista elemein a `key` egyedi azonosító, amiből a React megkülönbözteti őket.
 
 ```jsx file=src/App.jsx mark=1-6,9-10,12,18-35
 import './App.css'
@@ -197,7 +196,7 @@ A `reduce` összeadja az összes csillagot (a `sum` 0-ról indul), a darabszámm
 
 ### Egy listaoldal rendezéssel és szűréssel
 
-Az első képernyő a játékok listája lesz az összegzésükkel, a vélemények pedig minden játék saját oldalára költöznek. Jön a 20. lecke routere (`HashRouter`): a `/` a lista, a `/item/:id` egy játék. Készítsd el a `src/pages/Home.jsx` fájlt, ami minden
+Az első képernyő a játékok listája lesz az összegzésükkel, a vélemények pedig minden játék saját oldalára költöznek. Most egy **router** kell (`react-router-dom`, már telepítve): minden címhez más oldalt mutat. A `HashRouter` körülveszi az appot, minden `Route` egy címet köt egy komponenshez, a `/` a lista, a `/item/:id` egy játék. Készítsd el a `src/pages/Home.jsx` fájlt, ami minden
 játékból egy **sort** csinál a játékkal és az összegzésével, szűri a sorokat, aztán rendezi őket. A `sort` megváltoztatja a tömböt, amin hívják, de a `filter` és a `map` már új tömböket csinált, így itt biztonságos
 (közvetlenül a `reviews`-n nem lenne az: előbb másolj, `[...reviews].sort(…)`).
 
@@ -243,7 +242,7 @@ Csempék az átlaggal és a vélemények számával. A "Legtöbb vélemény" a "
 
 ### Egy oldal minden játékhoz
 
-A `/item/:id` egy játékot mutat: az összegzést **eloszlás-diagrammal** (minden csillagszámhoz egy sáv, olyan széles, amilyen az aránya), az értékelő űrlapot és a véleményeket. Ugyanazok az elemek, mint korábban, egy oldalon. `src/pages/ItemPage.jsx`:
+A `/item/:id` egy játékot mutat: az összegzést **eloszlás-diagrammal** (minden csillagszámhoz egy sáv, olyan széles, amilyen az aránya), az értékelő űrlapot és a véleményeket. Ugyanazok az elemek, mint korábban, egy oldalon; a `useParams` adja a címből az `:id`-t. `src/pages/ItemPage.jsx`:
 
 ```jsx file=src/pages/ItemPage.jsx mark=1-3,5-6,13-14
 const { id } = useParams()
@@ -280,7 +279,7 @@ változtak. Commitold a középső szintet.
 ### Személyenként egy vélemény
 
 Most egy ember húsz véleményt is írhat ugyanarról a játékról. Egy szabály: **személyenként és játékonként egy vélemény**; az újraírás felülírja a korábbit. Az embereket a beírt nevük azonosítja (egy valódi app belépést használna), és megjegyezzük a nevet, hogy ne kelljen újra
-beírni. A vélemények minden módosítását jó **egy helyen** tartani, egy hookban a logikával és a mentett állapottal. `src/useReviews.js`:
+beírni. A vélemények minden módosítását jó **egy helyen** tartani, egy **saját hookban** (saját, `use`-zal kezdődő nevű függvény, ami más hookokat használ) a logikával és a mentett állapottal. `src/useReviews.js`:
 
 ```jsx file=src/useReviews.js mark=5-9
 import { SEED_REVIEWS } from './items.js'
@@ -356,5 +355,5 @@ A "Lantern Race"-nél Mira véleménye (4 hasznos) Benéé (1) fölött van. Kat
 
 :::try Próbáld ki
 **Moderálás és back end.** Mi változik, ha a vélemények egy szerveren élnek? A `useReviews` az egyetlen hely, ami tudja, hol vannak a vélemények: a három függvénye `fetch` hívásokká válna (`GET`, `POST`, `PATCH` a `/api/reviews`-on; a kamu szerver
-már kínál ilyen gyűjteményt, ahogy a 26. lecke mutatja), egy belépés a valódi szerzőt adná a beírt név helyett, a "vélemény elrejtése" pedig egy moderátor `PATCH`-e lenne. Az oldalak egyáltalán nem változnának.
+már kínál ilyen gyűjteményt), egy belépés a valódi szerzőt adná a beírt név helyett, a "vélemény elrejtése" pedig egy moderátor `PATCH`-e lenne. Az oldalak egyáltalán nem változnának.
 :::

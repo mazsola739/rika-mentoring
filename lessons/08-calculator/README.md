@@ -17,16 +17,24 @@ Basic arithmetic calculator
 ## Start
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/08-calculator/exercise calculator    # your own copy of the exercise
+git clone --single-branch -b 08-calculator/start https://github.com/mazsola739/rika-mentoring.git calculator
 cd calculator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-The solution is a page of the website: it uses the site's shared lesson frame from `shared/`. To run it on your own
-machine, run `npm install` and `npm run dev` in the root of the repository, then open
-http://localhost:7020/lessons/08-calculator/solution/.
+The starting project has a branch of its own (`08-calculator/start`), so you can do this lesson on its own. Set up your computer once with [the basics](https://mazsola739.github.io/rika-mentoring/start.html).
+
+The finished solution is on the `08-calculator/solution` branch and runs on its own:
+
+```bash
+git clone --single-branch -b 08-calculator/solution https://github.com/mazsola739/rika-mentoring.git calculator-solution
+cd calculator-solution
+npm install
+npm run dev
+```
 
 ---
 
@@ -49,13 +57,21 @@ Számológép alapműveletekkel
 ### Indítás
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/08-calculator/exercise calculator    # a feladat saját másolata
+git clone --single-branch -b 08-calculator/start https://github.com/mazsola739/rika-mentoring.git calculator
 cd calculator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-A megoldás a weboldal egyik oldala: az oldal közös leckekeretét használja a `shared/` mappából. Ha a saját gépeden
-futtatnád, a repó gyökerében futtasd az `npm install` és az `npm run dev` parancsot, majd nyisd meg a
-http://localhost:7020/lessons/08-calculator/solution/ címet.
+A kiinduló projektnek saját ága van (`08-calculator/start`), így ez a lecke önmagában is elvégezhető. A géped egyszer kell beállítanod az [Alapok](https://mazsola739.github.io/rika-mentoring/start.html) szerint.
+
+A kész megoldás a `08-calculator/solution` ágon van, és önállóan is elindul:
+
+```bash
+git clone --single-branch -b 08-calculator/solution https://github.com/mazsola739/rika-mentoring.git calculator-solution
+cd calculator-solution
+npm install
+npm run dev
+```

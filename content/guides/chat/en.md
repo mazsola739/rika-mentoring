@@ -10,31 +10,32 @@ A **real-time chat** like the team chats you know: a list of **channels** on the
 - Channels with unread counts, bots with "typing", who is online, private chats. | about 3.5 hours
 :::
 
-**You need:** lessons 1–49 (state, effects with cleanup, `useReducer`, `localStorage`).
+**Helpful to know** (recommended, not required): state, effects with cleanup, `useReducer` and `localStorage`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/50-chat/exercise chat
+git clone --single-branch -b 50-chat/start https://github.com/mazsola739/rika-mentoring.git chat
 cd chat
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `chat` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows "Chat". `src/App.css` is ready (class names `ct`, `ct__app`, `ct__side`, `ct__msg`, …). `src/fakeApi.js` is ready too: the "server" with `createChannel` (the line between tabs), `BOTS` and `botReply` (the bots), `CHANNELS`, and `dmId` (the id of a private room). Read its comments; we use it from the intermediate level on.
 :::
 
 ### An avatar from a name
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
 
 Every person gets a round picture: the first letter on a color taken from the name, so the same name always has the same color. `src/components/Avatar.jsx`:
 
@@ -51,7 +52,7 @@ const Avatar = ({ name, small = false }) => (
 export default Avatar
 ```
 
-`hueOf` turns the letters into one number between 0 and 359 (a *hash*: multiply by 31, add the next letter, wrap around) and the number is the hue of an `hsl` color. The picture is decoration: the name is next to it as text, hence `aria-hidden`.
+`hueOf` turns the letters into one number between 0 and 359 (a *hash*: multiply by 31, add the next letter, wrap around) and the number is the hue of an `hsl` color. The picture is decoration: the name is next to it as text, hence `aria-hidden`. `name` and `small` are [[props]], the inputs the component gets from its parent.
 
 ### The messages
 
@@ -93,9 +94,11 @@ const Messages = ({ messages }) => {
 export default Messages
 ```
 
-The effect depends on `messages.length`, not on `messages`: the scroll should happen when a message *arrives*, not on every render. `aria-live="polite"` makes a screen reader read new messages. The `time` element carries the machine-readable `dateTime`, while the text is the local time.
+`useRef` gives a box that holds the list element without drawing anything again, and `useEffect` runs code after the screen is drawn. The effect depends on `messages.length`, not on `messages`: the scroll should happen when a message *arrives*, not on every render. `aria-live="polite"` makes a screen reader read new messages. The `time` element carries the machine-readable `dateTime`, while the text is the local time.
 
 ### The text box
+
+`useState`, used below, keeps a value and draws the component again when it changes.
 
 `src/components/Composer.jsx`: an input and a button. The form's `submit` handles both the button and the Enter key:
 
@@ -185,7 +188,7 @@ A dark left column with "You" and "# general", and the chat on the right. Type "
 
 ### Who are you? A name, per tab
 
-Real-time means more than one person, so first we need to know who is who. A small join screen asks for a nickname. We keep it in `sessionStorage`: it works like `localStorage` but belongs to **one tab**, so two tabs can be two different people (which is what we need for testing). `src/components/Login.jsx`:
+Real-time means more than one person, so first we need to know who is who. A small join screen asks for a nickname. We keep it in `sessionStorage`: it works like `localStorage` (the browser’s small text store that survives a reload) but belongs to **one tab**, so two tabs can be two different people (which is what we need for testing). `src/components/Login.jsx`:
 
 ```jsx file=src/components/Login.jsx
 import { useState } from 'react'
@@ -270,7 +273,7 @@ In `Room` the "You" becomes `me`, and the sidebar gets a "Leave" button (`<butto
 
 Read `createChannel` in `fakeApi.js`. It wraps the browser's `BroadcastChannel`: `send(event)` delivers an object to **every other tab** of the site, `subscribe(handler)` calls your function for every event that arrives (and returns the function that unsubscribes), `close()` closes the line. It is the whole "network" of this lesson. One thing to remember: **a tab never receives its own events**. So when we send a message we have to add it to our own list ourselves, which is why the code below calls `handle` for its own events too.
 
-All of this is a subscription to an outside system, so it belongs in an effect with a cleanup. Put it in a [[custom hook]], `src/useChat.js`, so that `Room` stays about the screen:
+All of this is a subscription to an outside system, so it belongs in an effect with a cleanup. Put it in a [[custom hook]] (a function of your own whose name starts with `use` and that uses other hooks), `src/useChat.js`, so that `Room` stays about the screen:
 
 ```js file=src/useChat.js
 import { useEffect, useRef, useState } from 'react'
@@ -350,7 +353,7 @@ Join as "Zoe". Open the same address in a **second tab** and join as "Adam". Wri
 
 ### Many rooms: a reducer
 
-Channels, unread counts, private chats: the state grows, and some events (an arriving message) change several things at once (the list *and* the unread numbers). That is a job for a reducer, as in the earlier lessons. The state is `{ me, current, unread, messages }`. `src/chatReducer.js`:
+Channels, unread counts, private chats: the state grows, and some events (an arriving message) change several things at once (the list *and* the unread numbers). That is a job for a **reducer**: a function that takes the current state and an *action* (what happened) and returns the new state. `useReducer` runs it, and `dispatch` sends it an action. The state is `{ me, current, unread, messages }`. `src/chatReducer.js`:
 
 ```js file=src/chatReducer.js
 import { dmPeople, isDm } from './fakeApi.js'

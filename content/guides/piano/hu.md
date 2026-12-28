@@ -11,25 +11,24 @@ felépítéséről egy **tömbből** (a zongora tizenhárom billentyű, nem fogs
 - A játékod felvétele és visszajátszása. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke (komponensek, props, állapot, `useEffect`). Egy hangszóró vagy fülhallgató.
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, props, állapot, `useEffect`. Mindegyiket elmagyarázzuk, amikor először előkerül. Kell hozzá egy hangszóró vagy fülhallgató.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/17-piano/exercise piano
+git clone --single-branch -b 17-piano/start https://github.com/mazsola739/rika-mentoring.git piano
 cd piano
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `piano` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Musical Instrument" címet mutatja. A `src/App.css` kész (osztályok: `piano`, `piano__keys`, `piano__key`, …). A
@@ -65,7 +64,7 @@ export default Key
 ```
 
 `onClick` helyett mutató-eseményeket (pointer) használunk, mert a zongorának a **lenyomás pillanatában** kell szólnia, nem akkor, amikor
-az egérgomb felengedett (és a mutató-események érintőképernyőn is működnek). Az `onPointerLeave` elengedi a billentyűt, ha lenyomva
+az egérgomb felengedett (és a mutató-események érintőképernyőn is működnek). A `note`, `down`, `onPress` és `onRelease` [[prop|props]]: bemenetek, amelyeket az `App` ad a komponensnek. Az `onPointerLeave` elengedi a billentyűt, ha lenyomva
 csúszol el róla. A felirat azt a számítógépes billentyűt mutatja, ami a hangot játssza (a középső szinttől használjuk). Most az `App`:
 
 ```jsx file=src/App.jsx mark=1-3,5,8-9,16-30
@@ -103,7 +102,7 @@ function App() {
 export default App
 ```
 
-A `down` azoknak a billentyűknek a listája, amik épp le vannak nyomva. A `NOTES[i + 1]?.black` a **következő** hangról kérdez, és a `?.` a
+A `down` azoknak a billentyűknek a listája, amik épp le vannak nyomva; [[állapot|state]]-ben tartjuk (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt). A rekeszek `key`-e egyedi érték, amelyről a React megkülönbözteti a lista elemeit. A `NOTES[i + 1]?.black` a **következő** hangról kérdez, és a `?.` a
 lista végén is biztonságossá teszi, ahol nincs következő.
 
 :::check Ellenőrzés
@@ -172,8 +171,8 @@ konzolfigyelmeztetés jön. Hozd létre (vagy `resume()`-old) egy felhasználói
 ### A számítógép billentyűzete
 
 Egy igazi zenész tíz ujjal játszik, és a billentyűzet gombjainak kiosztása ehhez igazodik: a kezdősor (`A S D F G H J K`) a fehér
-billentyűké, a fölötte lévő sor a feketéké. A `keydown` és `keyup` eseményeket az egész ablakon figyeljük, egy effektben, ami hozzáadja
-a figyelőket, a takarítójában pedig eltávolítja őket:
+billentyűké, a fölötte lévő sor a feketéké. A `keydown` és `keyup` eseményeket az egész ablakon figyeljük, egy effektben ([[useEffect]]: a rajzolás után futó kód), ami hozzáadja
+a figyelőket, a takarítójában (az effekt által visszaadott függvényben) pedig eltávolítja őket:
 
 ```jsx file=src/App.jsx
 // …az App-ban, a release után:
@@ -263,7 +262,7 @@ Commitold a középső szintet.
 ### Felvétel és visszajátszás
 
 A felvevő megjegyzi, **mit** és **mikor** játszottál: `{ freq, type, at }` elemek listája, ahol az `at` a felvétel kezdete óta eltelt
-ezredmásodperc. A lista felvétel közben nem látszik, ezért egy refben él (mint a gépelős leckében a kezdési idő); az állapot csak azt mondja
+ezredmásodperc. A lista felvétel közben nem látszik, ezért egy refben él (`useRef`: egy doboz, amelynek a `.current` értéke megmarad a rajzolások között, és a változtatása nem rajzol újra); az állapot csak azt mondja
 meg, hogy épp felveszünk-e, hogy a gombok változhassanak. Az `id` a billentyű azonosítója, hogy a visszajátszásnál kivilágíthassuk:
 
 ```jsx file=src/App.jsx
@@ -332,7 +331,7 @@ mit lejátszani.
 :::
 
 :::try Próbáld ki
-Mentsd a felvételt a `localStorage`-ba (`useLocalStorage`), hogy frissítés után is megmaradjon. Vagy adj egy "tanuló" módot: egy rövid
+Mentsd a felvételt a `localStorage`-ba (`localStorage.setItem` és `JSON.stringify`, visszaolvasás `JSON.parse`-szal), hogy frissítés után is megmaradjon. Vagy adj egy "tanuló" módot: egy rövid
 dallam billentyűnevek listájaként, a következő billentyű kiemelve, és egy helyes leütés a következőre lép. A Web Audio API ennél sokkal több
 hangszintézist is tud: próbáld ki a `createBiquadFilter()`-t az oszcillátor és a gain közé a melegebb hangért, MIDI-billentyűzethez pedig nézd meg a
 `navigator.requestMIDIAccess()`-t (Chrome és Edge).

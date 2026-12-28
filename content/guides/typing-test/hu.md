@@ -13,35 +13,34 @@ A szövegek a `src/passages.js` fájlban vannak, erre a leckére írtuk őket, �
 - Az eredményeid története a rekorddal, a böngészőben mentve és kis oszlopdiagramként kirajzolva. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke (komponensek, props, állapot, `useEffect`, `useLocalStorage`).
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, props, állapot, `useEffect`, `localStorage`. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/16-typing-test/exercise typing-test
+git clone --single-branch -b 16-typing-test/start https://github.com/mazsola739/rika-mentoring.git typing-test
 cd typing-test
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `typing-test` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Typing Speed Test" címet mutatja. A `src/App.css` kész (osztályok: `typing`, `typing__text`, …), a `src/passages.js`
-öt szöveget tartalmaz (szövegek tömbje: írhatsz hozzá sajátot), a `src/useLocalStorage.js` pedig a tároló hook. A szövegek
+öt szöveget tartalmaz (szövegek tömbje: írhatsz hozzá sajátot), a `src/useLocalStorage.js` pedig egy kész [[hook]], amely egy értéket a böngészőben tart meg (a haladó szinten használjuk). A szövegek
 angolul vannak, és mindkét útmutató ugyanazt használja; nyugodtan írj magyar szöveget is a tömbbe.
 :::
 
 ### Egy szöveg és egy doboz
 
-Az app indulásakor válassz egy véletlen szöveget, és hagyd, hogy a felhasználó egy szövegdobozba gépeljen. A szöveg állapot (gépelés
+Az app indulásakor válassz egy véletlen szöveget, és hagyd, hogy a felhasználó egy szövegdobozba gépeljen. A szöveg [[állapot|state]] (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt; gépelés
 közben ugyanannak kell maradnia, de az "Újra" után újat kapunk), és a legépelt szöveg is az. A `useState(() => pick(PASSAGES))` egy
 **függvényt** ad át: a React egyszer hívja meg, az első rajzoláskor, így nem választunk új véletlen szöveget minden rajzolásnál.
 
@@ -252,7 +251,7 @@ Most a számok a végéig nullán maradnak, mert az `elapsed` csak a szöveg vé
 ### Futó óra
 
 Amíg az állapot `'running'`, tízszer egy másodpercben megnézzük az időt a `setInterval`-lal, ami egy függvényt újra meg újra meghív.
-Az időzítőt el kell indítani és **le is kell állítani**: a `useEffect` takarító függvénye pontosan erre való. Nélküle minden újraindítás egy
+Az időzítőt el kell indítani és **le is kell állítani**: a `useEffect` takarító függvénye pontosan erre való. (A [[useEffect]] a rajzolás után futtat kódot, és újra, ha a listájában lévő érték változik; a visszaadott függvény a takarítás, amely a következő futás előtt és a komponens eltűnésekor fut.) Nélküle minden újraindítás egy
 újabb, örökké futó időzítőt hagyna maga után.
 
 ```jsx file=src/App.jsx mark=1-6
@@ -335,7 +334,7 @@ Válaszd a "30 mp"-et: az idő az első betűtől 30-ról számol vissza, és 0-
 ### Az eredmények története
 
 A fejlődés akkor motiváló, ha látod. Amikor egy kör véget ér, tedd az eredményét egy listába, amit a böngészőben mentünk (az utolsó
-20-at tartjuk meg). Egy effekt, ami akkor fut, amikor az állapot `'done'`-ra **vált**, a megfelelő pillanat:
+20-at tartjuk meg). A `useLocalStorage(név, kezdőérték)` úgy működik, mint a `useState`, de az értéket a böngésző `localStorage`-ába is elmenti, így frissítés után is megvan. Egy effekt, ami akkor fut, amikor az állapot `'done'`-ra **vált**, a megfelelő pillanat:
 
 ```jsx file=src/App.jsx mark=1,4,6-10
 import { useLocalStorage } from './useLocalStorage.js'

@@ -10,31 +10,32 @@ Az adatok kitaláltak (a stúdió, az emberek, a körülötted lévő foglaláso
 - Mentett lista ütközésvizsgálattal a „háttérrendszerben”, tulajdonosi fül nyitvatartással és lemondással. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–46. lecke (állapot, listák, űrlapok, `Intl`, aszinkron függvények).
+**Jó, ha ismered** (ajánlott, de nem feltétel): állapot, listák, űrlapok, `Intl` és aszinkron függvények.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/47-booking/exercise booking
+git clone --single-branch -b 47-booking/start https://github.com/mazsola739/rika-mentoring.git booking
 cd booking
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `booking` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Moonlight Studio” felirat látszik. A `src/App.css` kész (osztálynevek: `bk`, `bk__service`, `bk__day`, `bk__slot`, …). Két adatfájl érkezik vele: a `src/services.js` (négy szolgáltatás percekben megadott hosszal és árral) és a `src/seed.js` (a `makeBookings()` a következő két hétre készít néhány foglalást, hogy a naptár ne legyen üres; a közép szinten használjuk). A minták angolul vannak, nyugodtan lefordíthatod.
 :::
 
 ### Szolgáltatás választása
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
 
 Minden szolgáltatáshoz egy gomb. A kiválasztott `aria-pressed`, amit a CSS zöld kerettel mutat. `src/components/ServicePicker.jsx`:
 
@@ -57,7 +58,7 @@ const ServicePicker = ({ value, onChange }) => (
 export default ServicePicker
 ```
 
-A komponens nem őrzi a választást: a `value` és az `onChange` a szülőtől jön, akinek szintén tudnia kell róla (az időpontok a szolgáltatástól függnek). Ez ugyanaz a „vezérelt” ötlet, mint egy beviteli mezőnél.
+A komponens nem őrzi a választást: a `value` és az `onChange` a szülőtől jön, akinek szintén tudnia kell róla (az időpontok a szolgáltatástól függnek). Az így leadott értékek neve [[props]], az általuk irányított komponens pedig *vezérelt*, mint egy beviteli mező, ami a kapott értéket mutatja, és minden változást jelez.
 
 ### Fix időpontlista
 
@@ -147,7 +148,7 @@ const BookingForm = ({ summary, onSubmit }) => {
 export default BookingForm
 ```
 
-Figyeld meg, hogy a `busy` csak hibánál kapcsol ki: siker esetén az űrlapot a visszaigazolás váltja fel. Minden az `App.jsx`-ben áll össze. Az időpontok egyelőre fix lista; minden negyedik előre le van foglalva, hogy lásd a letiltott stílust:
+A `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst. Figyeld meg, hogy a `busy` csak hibánál kapcsol ki: siker esetén az űrlapot a visszaigazolás váltja fel. Minden az `App.jsx`-ben áll össze. Az időpontok egyelőre fix lista; minden negyedik előre le van foglalva, hogy lásd a letiltott stílust:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -461,7 +462,7 @@ Válaszd a „Relaxing massage” szolgáltatást: a naptár a hónapot mutatja,
 
 ### Mentett lista és háttérrendszeri ellenőrzés
 
-Az oldal elrejti a foglalt időpontokat, de az oldal **nem a hatóság**: egy második böngészőfül egy pillanattal ezelőtt lefoglalhatta ugyanazt az időpontot, egy ügyes látogató pedig közvetlenül hívhatja a foglaló függvényt. A végső ellenőrzés a háttérrendszeré. Megint színjátékot játszunk: a `src/bookingApi.js` a listát a `localStorage`-ben tartja, vár egy kicsit, mint a hálózat, és **a foglalás pillanatában ellenőrzi az ütközést**, frissen beolvasva a listát:
+Az oldal elrejti a foglalt időpontokat, de az oldal **nem a hatóság**: egy második böngészőfül egy pillanattal ezelőtt lefoglalhatta ugyanazt az időpontot, egy ügyes látogató pedig közvetlenül hívhatja a foglaló függvényt. A végső ellenőrzés a háttérrendszeré. Ezt színjátékkal utánozzuk: a `src/bookingApi.js` a listát a `localStorage`-ben tartja, vár egy kicsit, mint a hálózat, és **a foglalás pillanatában ellenőrzi az ütközést**, frissen beolvasva a listát:
 
 ```js file=src/bookingApi.js
 import { isOverlap, DEFAULT_HOURS } from './slots.js'
@@ -550,6 +551,8 @@ Foglalj valamit, és töltsd újra az oldalt: a foglalásod megvan, és az időp
 
 A nyitvatartás az `App` állapota lesz, minden változásnál mentve, egy második füllel, ami szerkeszti. Az `App.jsx`-ben:
 
+A `useEffect` a képernyő kirajzolása után futtat kódot, és újra, ha a listájában lévő érték változik: itt elmenti a nyitvatartást, valahányszor a `hours` változik.
+
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
 import Admin from './components/Admin.jsx'
@@ -564,7 +567,11 @@ useEffect(() => {
   saveHours(hours)
 }, [hours])
 
-// …és a JSX-ben, a cím alatt két gomb, mint a folyamos lecke füle (bk__tabs / bk__tab osztály, aria-pressed), aztán:
+// …és a JSX-ben, a cím alatt a két fülgomb (az aria-pressed mondja meg, melyik aktív), aztán a kiválasztott fül:
+<div className="bk__tabs">
+  <button type="button" className="bk__tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>Foglalás</button>
+  <button type="button" className="bk__tab" aria-pressed={tab === 'manage'} onClick={() => setTab('manage')}>Kezelő</button>
+</div>
 {tab === 'book' ? <Booking bookings={bookings} setBookings={setBookings} hours={hours} /> : <Admin bookings={bookings} setBookings={setBookings} hours={hours} setHours={setHours} />}
 ```
 
@@ -590,7 +597,7 @@ const Admin = ({ bookings, setBookings, hours, setHours }) => {
 
   return (
     <>
-      <p className="bk__muted">Ehhez a laphoz nem kell belépés. Egy valódi foglalórendszerben csak a tulajdonos látná (lásd a belépés leckéjét).</p>
+      <p className="bk__muted">Ehhez a laphoz nem kell belépés. Egy valódi foglalórendszerben csak a tulajdonos látná (ehhez belépés és igazi szerver kell).</p>
       <section className="bk__section">
         <h2>Nyitvatartás</h2>
         <ul className="bk__hours">

@@ -9,10 +9,10 @@ import PaperWaves from '@shared/ui/PaperWaves.jsx'
 import UnderConstruction from '@shared/ui/UnderConstruction.jsx'
 import '@shared/ui/theme.css'
 
-// "Before you start": the setup every lesson needs. Its text is the guide content/guides/start/.
+// "The basics": the one thing every lesson takes for granted. Its text is the guide content/guides/start/.
 const TEXT = {
-  en: { home: 'All lessons', title: 'Before you start', lead: 'Everything you install and set up once, for every lesson.' },
-  hu: { home: 'Összes lecke', title: 'Mielőtt elkezded', lead: 'Minden, amit egyszer kell telepítened és beállítanod, az összes leckéhez.' },
+  en: { home: 'All lessons', title: 'The basics', lead: 'Set up your computer, build a React project and learn git and GitHub. Once, for every lesson.' },
+  hu: { home: 'Összes lecke', title: 'Alapok', lead: 'Géped beállítása, egy React-projekt felépítése, git és GitHub. Egyszer, az összes leckéhez.' },
 }
 
 function Start() {

@@ -17,16 +17,24 @@ Meme maker
 ## Start
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/25-meme-generator/exercise meme-generator    # your own copy of the exercise
+git clone --single-branch -b 25-meme-generator/start https://github.com/mazsola739/rika-mentoring.git meme-generator
 cd meme-generator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-The solution is a page of the website: it uses the site's shared lesson frame from `shared/`. To run it on your own
-machine, run `npm install` and `npm run dev` in the root of the repository, then open
-http://localhost:7020/lessons/25-meme-generator/solution/.
+The starting project has a branch of its own (`25-meme-generator/start`), so you can do this lesson on its own. Set up your computer once with [the basics](https://mazsola739.github.io/rika-mentoring/start.html).
+
+The finished solution is on the `25-meme-generator/solution` branch and runs on its own:
+
+```bash
+git clone --single-branch -b 25-meme-generator/solution https://github.com/mazsola739/rika-mentoring.git meme-generator-solution
+cd meme-generator-solution
+npm install
+npm run dev
+```
 
 ---
 
@@ -49,13 +57,21 @@ Mémkészítő
 ### Indítás
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/25-meme-generator/exercise meme-generator    # a feladat saját másolata
+git clone --single-branch -b 25-meme-generator/start https://github.com/mazsola739/rika-mentoring.git meme-generator
 cd meme-generator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-A megoldás a weboldal egyik oldala: az oldal közös leckekeretét használja a `shared/` mappából. Ha a saját gépeden
-futtatnád, a repó gyökerében futtasd az `npm install` és az `npm run dev` parancsot, majd nyisd meg a
-http://localhost:7020/lessons/25-meme-generator/solution/ címet.
+A kiinduló projektnek saját ága van (`25-meme-generator/start`), így ez a lecke önmagában is elvégezhető. A géped egyszer kell beállítanod az [Alapok](https://mazsola739.github.io/rika-mentoring/start.html) szerint.
+
+A kész megoldás a `25-meme-generator/solution` ágon van, és önállóan is elindul:
+
+```bash
+git clone --single-branch -b 25-meme-generator/solution https://github.com/mazsola739/rika-mentoring.git meme-generator-solution
+cd meme-generator-solution
+npm install
+npm run dev
+```

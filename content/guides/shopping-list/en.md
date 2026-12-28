@@ -1,9 +1,8 @@
 # What we build
 
 A shopping list that you actually want to take to the shop: add items with a quantity, tick them off in the basket, delete
-them, and see them grouped by aisle so you do not walk back and forth. The moves are the ones you know from the to-do list,
-so this lesson goes faster and spends its time on what is new: a number field, merging duplicates, and grouping and sorting
-a list.
+them, and see them grouped by aisle so you do not walk back and forth. On top of the basic moves of a list (add, tick off,
+delete) you learn a number field, merging duplicates, and grouping and sorting a list.
 
 :::levels
 - Add items with a quantity, tick them off, delete them. | about 1.5 hours
@@ -11,30 +10,29 @@ a list.
 - Quantity buttons, a progress bar and "clear bought items". | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 9 (especially the to-do list).
+**Before you start you need:** the basics. It helps, but is not required, to know components, props, state and forms.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/10-shopping-list/exercise shopping-list
+git clone --single-branch -b 10-shopping-list/start https://github.com/mazsola739/rika-mentoring.git shopping-list
 cd shopping-list
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `shopping-list` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Shopping List". The exercise brings `src/App.css` (the ready classes `shop`, `shop__form`,
 `shop__item`, …), `src/aisles.js` (the list of aisles, in English: translate or change it as you like) and
-`src/useLocalStorage.js` (your hook from the flashcards lesson).
+`src/useLocalStorage.js` (a small ready-made [[hook]] for saving in the browser).
 :::
 
 ### The form: a name and a quantity
@@ -88,13 +86,17 @@ export default ItemForm
 
 `Number(quantity) || 1` means: if the conversion gives `0` or `NaN` (an empty field gives `0`, nonsense gives `NaN`), use 1
 instead; `Math.max(1, …)` makes sure that a negative number cannot get in either, whatever the `min` attribute says (a
-user can still type `-5`). Everything else is the to-do form again: ++Enter++ submits, an empty name is ignored, the fields are
-emptied after adding.
+user can still type `-5`).
+
+`useState` creates [[state]], a value React remembers for the component: it gives back the value and the function that
+changes it, and a change makes React redraw. Both fields are [[controlled]]: they show the state, and `onChange` stores
+what is typed. `onAdd` is a [[prop|props]], a function the parent writes on the tag. ++Enter++ submits the form,
+`event.preventDefault()` stops the page from reloading, an empty name is ignored, and the fields are emptied after adding.
 
 ### Adding, ticking and deleting
 
-Create `src/components/ShopItem.jsx`: a checkbox with the name, the quantity, and a delete button. It is the to-do row with
-one more piece of information.
+Create `src/components/ShopItem.jsx`: a checkbox with the name, the quantity, and a delete button. It changes nothing
+itself: it gets the item and two functions as props, and reports clicks through them.
 
 ```jsx file=src/components/ShopItem.jsx mark=1-14,16
 function ShopItem({ item, onToggle, onDelete }) {
@@ -118,7 +120,9 @@ export default ShopItem
 Now `App`. One update function does for ticking now, and for quantities later: `changeItem(id, change)` takes the id and an
 object with the properties to change, and spreads them over a copy of the item (`{ ...item, ...change }`: the later
 spread wins). Adding has one extra rule: the same item twice should not make two lines, but add up the quantity, so
-we look for an existing item with the same name (ignoring capital letters, with `toLowerCase`):
+we look for an existing item with the same name (ignoring capital letters, with `toLowerCase`). The list is an array in
+state, and we always give React a new one: `[...items, item]` adds, `map` replaces, `filter` removes. In the list, each
+item needs a `key`, a unique name (here the `id`) that lets React tell the items apart:
 
 ```jsx file=src/App.jsx mark=1,3-4,7,10-17,19-20,25-39
 import { useState } from 'react'
@@ -265,7 +269,8 @@ Bananas. Tick Apples: it sinks below Bananas.
 
 ### A list that stays
 
-At the shop, the list is useless if the page forgot it. Use the exercise's hook:
+At the shop, the list is useless if the page forgot it. Use the exercise's hook: it works like `useState`, but also saves
+the value in the browser's [[localStorage]] and reads it back after a refresh.
 
 ```jsx file=src/App.jsx mark=1,4
 import { useLocalStorage } from './useLocalStorage.js'
@@ -320,7 +325,7 @@ Click + and −: the quantity changes, and it stops at 1.
 ### Progress and clearing
 
 At the bottom, a bar shows how much is in the basket, and a button throws the bought items off the list when you are home. Both
-are derived from `items`:
+are derived from `items` (`<>…</>` is a fragment: it groups elements without adding one to the page):
 
 ```jsx file=src/App.jsx mark=1,4,7-21
 const clearBought = () => setItems(items.filter((item) => !item.done))

@@ -15,36 +15,35 @@ szolgáltatásra váltasz, csak a cím változik.
 - Az utolsó ismert árfolyam mentése arra az esetre, ha a szerver hibázik, és kedvenc pénznempárok. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke (komponensek, props, állapot, `useEffect`, a `useLocalStorage` hook).
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, props, állapot, `useEffect`, adatmentés `localStorage`-ba. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/14-currency-converter/exercise currency-converter
+git clone --single-branch -b 14-currency-converter/start https://github.com/mazsola739/rika-mentoring.git currency-converter
 cd currency-converter
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `currency-converter` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Currency Converter" címet mutatja. A `src/App.css` kész, és az alább használt osztályneveket (`currency`,
 `currency__card`, …) formázza. A `src/currencies.js` egy pénznemtáblát tartalmaz; a `src/fakeApi.js` a kamu szerver, a
-`src/useLocalStorage.js` pedig a korábbi leckék hookja. Az utolsó kettőt a magasabb szinteken használjuk.
+`src/useLocalStorage.js` pedig egy kész [[hook]], amely úgy működik, mint a `useState`, de az értéket a böngészőbe is elmenti. Az utolsó kettőt a magasabb szinteken használjuk.
 :::
 
 ### Az összeg és a pénznemek
 
 Három adat változik, ahogy a felhasználó gépel: az összeg, a pénznem, **amiből** váltunk, és az, **amibe**. Mindegyik egy-egy
-[[állapot|state]]. Az összeget szövegként tartjuk: gépelés közben a mező lehet `""` vagy `"1."`, és egy szám ezt nem tudja
+[[állapot|state]]: `useState`-tel készült érték, amelyet a komponens megjegyez, és ha megváltozik, a képernyő újrarajzolódik. Az összeget szövegként tartjuk: gépelés közben a mező lehet `""` vagy `"1."`, és egy szám ezt nem tudja
 kifejezni. A két pénznemmező ugyanaz a legördülő, ezért csinálunk hozzá egy kis komponenst. Hozd létre a
 `src/components/CurrencySelect.jsx` fájlt:
 
@@ -70,7 +69,7 @@ export default CurrencySelect
 ```
 
 A komponens semmit sem tud az átváltásról: megkapja az aktuális `value`-t és egy `onChange` függvényt, amit az új kóddal hív
-meg. Ez egy **vezérelt** legördülő, mint a korábbi leckékben. Használd az `App`-ban:
+meg. Ez a kettő [[prop|props]]: bemenet, amelyet a komponens attól kap, aki használja. Ez egy **vezérelt** legördülő: a kapott értéket mutatja, és minden változást jelez. Az `<option>`-ök `key`-e egyedi érték, amelyről a React megkülönbözteti a lista elemeit. Használd az `App`-ban:
 
 ```jsx file=src/App.jsx mark=1,3,6-8,13-25
 import { useState } from 'react'
@@ -178,7 +177,7 @@ romolhat, ezért kell egy "hiba" állapot. Minden szerverrel beszélő képerny�
 A valódi szolgáltatások gyakran **API-kulcsot** kérnek: egy hosszú titkos szöveget, ami megmondja, ki kérdez. A kulcsot soha ne
 írd a kódba: a kód GitHubra kerül, és a böngészőben futó oldal mindenkinek megmutatja a kulcsát. A szokásos hely egy `.env`
 nevű fájl, ami kimarad a gitből, és `import.meta.env.VITE_RATES_KEY` néven olvasható. Még így is csak a repóból van elrejtve a
-kulcs, a látogatók elől nem. Ennek a leckének a szervere nem kér kulcsot, így nincs mit rejteni; a későbbi leckék visszatérnek erre.
+kulcs, a látogatók elől nem. Ennek a leckének a szervere nem kér kulcsot, így nincs mit rejteni.
 :::
 
 ### Egy `useFetch` hook
@@ -225,7 +224,7 @@ export function useFetch(url) {
 }
 ```
 
-Olvasd el lassan, ebben van az egész lecke. A [[useEffect]] akkor fut, amikor az `url` változik (és amikor az `attempt`, így működik a
+Olvasd el lassan, ebben van az egész lecke. A saját hook egy `use`-zal kezdődő nevű függvény, amely más hookokat használ. A [[useEffect]] a rajzolás után futtat kódot; itt akkor fut, amikor az `url` változik (és amikor az `attempt`, így működik a
 `reload`: egy szám megváltoztatásával kérdez újra). A válasz `ok` értéke `false` hibás státusznál (400, 404, 503), és a `fetch`
 ilyenkor **nem** dob hibát, ezért magunk ellenőrizzük a `res.ok`-ot, és dobjuk a szerver üzenetét. A `.catch` egy helyen gyűjti
 az összes hibát.
@@ -431,7 +430,7 @@ ott vannak. A mentés gomb "Mentve"-t mutat egy már listában lévő párnál, 
 :::
 
 :::try Próbáld ki
-Egy gomb a kedvenc törlésére (`filter`, mint a to-do listában). Vagy mutasd meg az eredményt egyszerre öt pénznemben egyetlen
+Egy gomb a kedvenc törlésére (a `filter` egy nélküle lévő új listát ad). Vagy mutasd meg az eredményt egyszerre öt pénznemben egyetlen
 kérésből: a válasz már az alap összes árfolyamát tartalmazza, elég egy `useRates` hívás. Egy valódi 30 napos grafikonhoz olyan szerver
 kell, ami múltbeli árfolyamot is ad; igazi szolgáltatással még egy `useFetch` hívást adnál hozzá, és a pontokat kis oszlopokként
 rajzolnád ki.

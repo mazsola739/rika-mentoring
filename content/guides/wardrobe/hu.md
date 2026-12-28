@@ -10,29 +10,28 @@ kombináció előállítása szabályokból.
 - „Mit vegyek fel ma?” ötlet az időjárásból, és viselésszámláló minden darabhoz. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–33. lecke (komponensek, állapot, űrlapok, `useEffect`, adatlekérés, `localStorage`, a 29. lecke fájlmezője).
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek, állapot, űrlapok, `useEffect`, adatlekérés, `localStorage`, fájlmező. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/34-wardrobe/exercise wardrobe
+git clone --single-branch -b 34-wardrobe/start https://github.com/mazsola739/rika-mentoring.git wardrobe
 cd wardrobe
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `wardrobe` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Digital Wardrobe” címet mutatja. A `src/App.css` kész (osztályok: `wardrobe`, `wardrobe__grid`, `wardrobe__piece`, …). A feladatban kész kis fájlok is vannak: a `src/options.js` (a kategóriák, a színek az árnyalatukkal, az évszakok és az alkalmak
-listái), a `src/photo.js` (a `readPhoto`, a kép kicsinyítése a 29. leckéből), a `src/sample.js` (néhány fotó nélküli darab), a `src/fakeApi.js` (a kurzus kitalált szervere, a haladó szinten használjuk) és a
+listái), a `src/photo.js` (a `readPhoto`, ami lekicsinyíti a kiválasztott képet, hogy elférjen a böngésző tárhelyén), a `src/sample.js` (néhány fotó nélküli darab), a `src/fakeApi.js` (a kurzus kitalált szervere, a haladó szinten használjuk) és a
 `src/useLocalStorage.js`. A minta szövegei angolok, nyugodtan fordítsd le őket.
 :::
 
@@ -59,7 +58,7 @@ export const Picture = ({ item }) =>
 ```
 
 Egy fájlnak **több nevesített exportja** is lehet (`export const Picture`), az importáló pedig kapcsos zárójelben veszi át: `import { Picture } from './Piece.jsx'`. A `COLORS[item.color]` a szín neve szerint keresi ki az
-árnyalatot (a `'blue'` `'#013e8e'` lesz).
+árnyalatot (a `'blue'` `'#013e8e'` lesz). Az `({ item }) => …` nyílfüggvényként írt komponens, az `item` pedig egy [[prop|props]], vagyis a szülőtől kapott érték.
 
 ### Az űrlap
 
@@ -110,8 +109,8 @@ const ItemForm = ({ onAdd }) => {
 export default ItemForm
 ```
 
-A `set('name')` egy függvény, ami függvényt ad: hívd meg egy mezőnévvel, és kapsz egy kezelőt, ami csak azt a mezőt állítja. A szögletes zárójeles `[field]` **számolt kulcs**, mint a hangulatnapló leckében. Hozzáadás után az űrlap
-megtartja a kiválasztott kategóriát és színt (jól jön, ha egymás után három felsőt veszel fel), és csak a nevet meg a fotót törli. Most az `App`, ami a darabokat a böngészőben menti:
+A `set('name')` egy függvény, ami függvényt ad: hívd meg egy mezőnévvel, és kapsz egy kezelőt, ami csak azt a mezőt állítja. A szögletes zárójeles `[field]` **számolt kulcs**, vagyis a `field` értéke lesz a tulajdonság neve. Az állapot a `useState`-ből jön (egy érték, amit a React megjegyez; ha beállítod, újrarajzol), és minden mező onnan veszi az értékét (vezérelt mező). Az `await readPhoto(…)` megvárja, amíg a kép beolvasódik. Hozzáadás után az űrlap
+megtartja a kiválasztott kategóriát és színt (jól jön, ha egymás után három felsőt veszel fel), és csak a nevet meg a fotót törli. A `src/useLocalStorage.js`-ben kész `useLocalStorage` úgy működik, mint a `useState`, de a böngésző `localStorage`-ában is megőrzi az értéket. Most az `App`, ami a darabokat a böngészőben menti:
 
 ```jsx file=src/App.jsx
 import './App.css'
@@ -330,8 +329,8 @@ kettőt mutat. A középső szint kész: commitold.
 ### Az időjárás lekérése
 
 A kurzus kitalált szervere (`src/fakeApi.js`) hat város időjárását ismeri: a `fakeFetch('/api/weather?city=Oslo')` pontosan úgy működik, mint a `fetch`, és
-`{ city, current: { temp, sky, humidity, wind }, forecast: [...] }` választ ad. Az ötlet-komponens egy effektben tölti be, valahányszor a város változik, a lekérős leckék `ignore` jelzőjével, hogy egy régi város lassú
-válasza sosem írja felül egy újabbét. Hozd létre a `src/components/TodayIdea.jsx` fájlt, először a betöltéssel:
+`{ city, current: { temp, sky, humidity, wind }, forecast: [...] }` választ ad. Az ötlet-komponens egy effektben tölti be, valahányszor a város változik, egy `ignore` jelzővel, amit az effekt takarítása állít be, hogy egy régi város lassú
+válasza sosem írja felül egy újabbét. (Az effekt, a `useEffect`, a komponens kirajzolása után fut, és újra, ha a `city` változik. A `fetch` olyan adatot kér a szervertől, ami később érkezik meg: a `.then` akkor fut, amikor megjött.) Hozd létre a `src/components/TodayIdea.jsx` fájlt, először a betöltéssel:
 
 ```jsx file=src/components/TodayIdea.jsx
 import { useEffect, useState } from 'react'

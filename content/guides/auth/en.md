@@ -10,31 +10,32 @@ A sign-up and login system: forms that check what you type, accounts, a session 
 - A salted, slow password hash, signed tokens that expire, roles and an admin page. | about 2.5 hours
 :::
 
-**You need:** lessons 1–44 (forms, routing, Context and `useReducer` from the webshop, `async`/`await`).
+**Helpful to know** (recommended, not required): forms, routing, Context and `async`/`await`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/45-auth/exercise auth-system
+git clone --single-branch -b 45-auth/start https://github.com/mazsola739/rika-mentoring.git auth-system
 cd auth-system
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `auth-system` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Account demo". `src/App.css` is ready (class names `au`, `au__card`, `au__field`, `au__error`, …) and `react-router-dom` is installed. There are no other files: the whole system is yours to build.
 :::
 
 ### Validation: pure functions
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
 
 Before anything is sent anywhere, the form checks the input. The checks are plain functions that get the form values and return an object of **error codes**, one per bad field; an empty object means "all good". The codes are short names, the sentences come later, so one set of checks can speak any language. Make `src/validate.js`:
 
@@ -89,6 +90,8 @@ const Field = ({ label, error, ...input }) => (
 
 export default Field
 ```
+
+A component gets its inputs as [[props]] from its parent. `useState` keeps a value and draws the component again when it changes; the inputs of the next form are *controlled*: they show that state and write every change back to it.
 
 `...input` collects every other prop (`type`, `value`, `onChange`, …) and passes it on to the `<input>`, so `Field` works for any input. `aria-invalid` makes the border red (the CSS) and tells screen readers the field has a problem. Now `src/pages/Register.jsx`, with the form state in one [[object]]:
 
@@ -179,6 +182,8 @@ const Login = () => {
 
 export default Login
 ```
+
+A **router** shows a different component for each address: `Route` says which component belongs to which one, and `Link` and `NavLink` change the address without reloading the page (`HashRouter` writes it after a `#`).
 
 And `src/App.jsx` puts the two pages behind addresses, with a navigation bar:
 
@@ -304,7 +309,7 @@ badToken: 'The session is not valid. Log in again.',
 
 ### A session in a context
 
-The whole app needs to know who is logged in, so (as with the cart in the webshop) it goes into a [[Context]]. Make `src/auth.jsx`:
+The whole app needs to know who is logged in, so it goes into a [[Context]]: it lets a component high up offer a value to everything below it, without passing it through every level. Make `src/auth.jsx`:
 
 ```jsx file=src/auth.jsx
 import { createContext, useContext, useEffect, useState } from 'react'
@@ -351,7 +356,7 @@ export const AuthProvider = ({ children }) => {
 export const useAuth = () => useContext(AuthContext)
 ```
 
-The page keeps only the **token** in `localStorage` (the key `auth-token`): that is what survives a reload. The user is not saved; at start the effect asks the server "who is this?". `ready` exists because that takes a moment: until it is `true` we do not know whether the visitor is logged in, and showing the login page for a blink would be wrong. The `ignore` flag is the same trick as in the fetching lessons: if the component goes away before the answer, the answer is dropped.
+The page keeps only the **token** in `localStorage` (the key `auth-token`): that is what survives a reload. The user is not saved; at start the effect asks the server "who is this?". `ready` exists because that takes a moment: until it is `true` we do not know whether the visitor is logged in, and showing the login page for a blink would be wrong. The effect (`useEffect` runs code after the screen is drawn; with `[]` only once) has an `ignore` flag: if the component goes away before the answer, the answer is dropped.
 
 :::mistake Common mistake
 Keeping `user` only in a component's state. A reload empties it and the visitor is "logged out". What must survive is the token, and the user is rebuilt from it.

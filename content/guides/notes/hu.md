@@ -10,35 +10,34 @@ a jegyzeteket a böngészőben tartjuk, és rendesen kezeljük a dátumokat.
 - Jegyzet szerkesztése, élő szószámláló, és a legutóbbi módosítás elöl. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–10. lecke (komponensek, állapot, listák, űrlapok).
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, állapot, listák, űrlapok. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/11-notes/exercise notes-app
+git clone --single-branch -b 11-notes/start https://github.com/mazsola739/rika-mentoring.git notes-app
 cd notes-app
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `notes-app` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Notes” cím látszik. A feladat hozza az `src/App.css` fájlt (a kész `notes`, `notes__form`, `notes__card`, … osztályokkal) és az
-`src/useLocalStorage.js` fájlt (a tanulókártyák leckéből ismert hookod).
+`src/useLocalStorage.js` fájlt (egy kész [[hook]], amely egy értéket a böngészőben tart meg; a közép szinten használjuk).
 :::
 
 ### Az űrlap
 
-Egy jegyzet: `{ id, title, body }`. Megírásához egy cím mező és egy nagyobb szövegdoboz kell; mindkettő vezérelt mező, és az űrlap tartja őket. Az
-elküldéskor az űrlap felad egy kész jegyzetet. A cím nélküli jegyzet kap egyet („Névtelen”), a teljesen üres jegyzetet pedig nem mentjük. Hozd
+Egy jegyzet: `{ id, title, body }`. Megírásához egy cím mező és egy nagyobb szövegdoboz kell; mindkettő vezérelt mező, és az űrlap tartja őket. Az űrlap a szöveget [[állapot|state]]-ben (`useState`) őrzi: ez egy érték, amely a rajzolások között megmarad, és ha a beállító függvényével megváltoztatod, a képernyő újrarajzolódik. A vezérelt mező az állapot tartalmát mutatja, és minden változást `onChange`-dzsel visszaír. Az `onSave` egy [[prop|props]]: bemenet, amelyet a komponens attól kap, aki használja. Az
+elküldéskor (`onSubmit`; az `event.preventDefault()` megakadályozza, hogy a böngésző újratöltse az oldalt) az űrlap felad egy kész jegyzetet. A cím nélküli jegyzet kap egyet („Névtelen”), a teljesen üres jegyzetet pedig nem mentjük. Hozd
 létre a `src/components/NoteForm.jsx` fájlt:
 
 ```jsx file=src/components/NoteForm.jsx mark=1,3-5,7-13,15-38,40
@@ -113,7 +112,7 @@ export default NoteCard
 ```
 
 Az `<article>` a megfelelő elem egy önálló darabhoz, mint egy jegyzet, a `<footer>` pedig lezárhatja. A kártya szövege megtartja a sortöréseidet, mert a CSS-ben
-`white-space: pre-wrap` van. Most az `App` tartja a listát. Az új jegyzetek a tömb **elejére** kerülnek, így a legújabb van felül:
+`white-space: pre-wrap` van. Most az `App` tartja a listát. Az új jegyzetek a tömb **elejére** kerülnek, így a legújabb van felül: A `map` minden jegyzetből kártyát készít, és mindegyik kap egy `key`-t: egyedi értéket, amelyről a React megkülönbözteti a lista elemeit.
 
 ```jsx file=src/App.jsx mark=1,3-4,7,9,11-14,19-32
 import { useState } from 'react'
@@ -298,7 +297,7 @@ A JSX-ben a számláló a szövegdoboz alá kerül, a fő gomb a módtól függ�
 )}
 ```
 
-A mezők csak **egyszer** indulnak a jegyzetből, amikor a komponens létrejön. Hogy egy másik jegyzetre újrainduljanak, a tanulókártyákból ismert `key`-trükköt használjuk: `key={editing?.id ?? 'new'}` az űrlapon. Más jegyzet más `key`-t
+A mezők csak **egyszer** indulnak a jegyzetből, amikor a komponens létrejön. Hogy egy másik jegyzetre újrainduljanak, egy `key`-trükköt használunk: `key={editing?.id ?? 'new'}` az űrlapon. Más jegyzet más `key`-t
 jelent, más `key` pedig vadonatúj űrlapot friss állapottal. Az `App`-ban:
 
 ```jsx file=src/App.jsx mark=1-2,4-12,15,18

@@ -8,25 +8,24 @@ A swipe picker, the kind that decides what to watch tonight or what to cook. A d
 - Filters, and a shared room that finds your matches. | about 1.5 hours
 :::
 
-**You need:** lessons 1–40 (state, effects, loading from the fake server, `localStorage`, and the pointer events from the mood board).
+**Helpful to know** (recommended, not required): state and effects, loading data, `localStorage` and pointer events.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/41-swipe/exercise swipe
+git clone --single-branch -b 41-swipe/start https://github.com/mazsola739/rika-mentoring.git swipe
 cd swipe
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `swipe` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Swipe Picker". `src/App.css` is ready (class names `swipe`, `swipe__deck`, `swipe__card`, `swipe__round`, …). `src/cards.js` loads a deck, `src/fakeApi.js` is the fake server, and `src/useLocalStorage.js` is the saving hook.
@@ -38,7 +37,9 @@ Open `src/cards.js`. The server knows movies (`title`, `year`, `rating`, `overvi
 
 ### Loading and the first card
 
-You know the loading pattern: a state with a `status`, an effect that asks, a `cancelled` guard, and a try-again button. The app keeps the deck, and a list of what you have **seen** (`{ id, liked }`, oldest first). The cards left are the ones not seen yet, and the favorites are derived from the same list, so there is one source of truth:
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
+
+Loading follows a common pattern. `useState` keeps a value and makes React draw the component again when it changes; here it holds a `status`. `useEffect` runs code after drawing, and again when a value in its list (`[attempt]`) changes: it asks for the cards, a `cancelled` guard ignores an answer that arrives too late, and a try-again button starts over. The app keeps the deck, and a list of what you have **seen** (`{ id, liked }`, oldest first). The cards left are the ones not seen yet, and the favorites are derived from the same list, so there is one source of truth:
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
@@ -132,7 +133,9 @@ Keeping a separate `liked` list **and** an index into the deck, and updating bot
 
 ### Swiping with the pointer
 
-We use the same three pointer events as in the mood board; the new things are what the numbers **mean**. While the pointer is down, the card follows it: `translate` by how far it moved, and `rotate` by a bit more the further it is, which gives the tilt. Past a threshold (110 pixels) a release means "decided". Make `src/components/SwipeCard.jsx` for the top card:
+A component gets its inputs as [[props]] (here `card`, `leaving` and `onLeave`). `useRef` gives a box that keeps a value (here where the drag started) without drawing anything again.
+
+We use three pointer events, which work the same for mouse, pen and finger: **down** (the press), **move** and **up** (the release). What matters is what the numbers **mean**. While the pointer is down, the card follows it: `translate` by how far it moved, and `rotate` by a bit more the further it is, which gives the tilt. Past a threshold (110 pixels) a release means "decided". Make `src/components/SwipeCard.jsx` for the top card:
 
 ```jsx file=src/components/SwipeCard.jsx
 import { useRef, useState } from 'react'
@@ -260,7 +263,7 @@ In `App`, replace the card markup with `<Deck cards={remaining} onSwipe={swipe} 
 
 ### Movies or dishes, and saving
 
-Two small changes in `App`. First, the kind is a state (and it is saved), and the effect reloads when it changes; `loadDeck(kind)` and `[kind, attempt]`:
+Two small changes in `App`. `useLocalStorage` (ready in the exercise) is a [[custom hook]]: it works like `useState`, but also keeps the value in `localStorage`, the browser’s small text store that survives a reload. First, the kind is a state (and it is saved), and the effect reloads when it changes; `loadDeck(kind)` and `[kind, attempt]`:
 
 ```jsx file=src/App.jsx
 import { KINDS, loadDeck } from './cards.js'
@@ -323,7 +326,7 @@ The favorites list still uses all cards, so filtering never hides what you liked
 
 ### A room for two
 
-Now the interesting part: two people, one decision. A real app would use a server and a socket. We have something clever and free in the browser: **every tab of the same site shares the same `localStorage`**, and the browser sends a `storage` event to the **other** tabs whenever it changes. So two tabs that agree on a room name can share a record of likes, live, with no server at all. Create `src/useRoom.js`:
+Now the interesting part: two people, one decision. A real app would use a server and a socket. We have something clever and free in the browser: **every tab of the same site shares the same `localStorage`**, and the browser sends a `storage` event to the **other** tabs whenever it changes. So two tabs that agree on a room name can share a record of likes, live, with no server at all. We put this in a [[custom hook]], a function of your own whose name starts with `use` and that uses other hooks. Create `src/useRoom.js`:
 
 ```js file=src/useRoom.js
 import { useEffect, useState } from 'react'

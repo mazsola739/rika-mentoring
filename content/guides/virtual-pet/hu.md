@@ -11,25 +11,24 @@ megnyitva az app kiszámolja, mennyi idő telt el. Egy kis minijáték kedvet ad
 - Az idő akkor is telik, ha bezárod az oldalt, fejlődési szakaszok és egy minijáték. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–30. lecke (komponensek, állapot, `useEffect`, `useReducer`, `localStorage`).
+**Jó, ha ismered (ajánlott, de nem kötelező):** komponensek és propok, állapot, `useEffect`, `useReducer`, `localStorage`. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/31-virtual-pet/exercise virtual-pet
+git clone --single-branch -b 31-virtual-pet/start https://github.com/mazsola739/rika-mentoring.git virtual-pet
 cd virtual-pet
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `virtual-pet` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Virtual Pet” címet mutatja. A `src/App.css` kész (osztályok: `pet`, `pet__stage`, `pet__creature`, `pet__bar`, …), benne a boldog és a szomorú
@@ -61,7 +60,7 @@ export const petReducer = (pet, action) => {
 ```
 
 A `clamp` 0 és 100 között tart egy számot: a `Math.max(0, …)` felemeli, ami 0 alatt van, a `Math.min(100, …)` pedig levágja, ami 100 fölött. A
-játék jó móka, de kicsit fárasztó, ezért 5 ételbe is kerül. A reducer sosem módosítja a régi állatot: minden ág új objektumot ad.
+játék jó móka, de kicsit fárasztó, ezért 5 ételbe is kerül. A reducer sosem módosítja a régi állatot: minden ág új objektumot ad. A **reducer** éppen egy ilyen függvény: megkapja a régi [[állapotot|state]] és egy akciót, és visszaadja az újat. A `(pet, action) => { … }` egy **nyílfüggvény**, a `function (pet, action) { … }` rövidebb írásmódja.
 
 ### Mérők
 
@@ -85,7 +84,7 @@ export default Meter
 ```
 
 A `role="progressbar"` és az `aria-` attribútumok megmondják a képernyőolvasónak, mi a sáv, és mennyire van tele. 30 alatt a sáv rózsaszín lesz: az
-érték egyszerű feltételéből jövő figyelmeztetés.
+érték egyszerű feltételéből jövő figyelmeztetés. A `const Meter = ({ label, value }) => (…)` nyílfüggvényként írt komponens; a `{ label, value }` a [[propokat|props]] veszi ki, vagyis a szülőtől kapott értékeket.
 
 ### Egy arc
 
@@ -159,7 +158,7 @@ export default App
 ```
 
 A `useReducer(petReducer, undefined, newPet)`: a harmadik argumentum egy függvény, ami az első állapotot készíti, így a `newPet` egyszer fut (a második
-argumentumra nincs szükség, ezért `undefined`).
+argumentumra nincs szükség, ezért `undefined`). A `useReducer` [[állapotként|state]] őrzi az állatot, vagyis a React megjegyzi a rajzolások között: a `dispatch(action)` elküldi az akciót a reducernek, a React pedig az eredménnyel újrarajzolja az oldalt.
 
 :::check Ellenőrzés
 Egy zöld, mosolygós állat és két mérő 80-on. Kattints párszor a „Játék”-ra: a Kedv 100-ra megy, az Étel csökken. Magától még semmi sem csökken. A
@@ -235,7 +234,7 @@ useEffect(() => {
 }, [pet])
 ```
 
-A `Date.now()` az aktuális idő ezredmásodpercek számaként, könnyű menteni és kivonni.
+A `Date.now()` az aktuális idő ezredmásodpercek számaként, könnyű menteni és kivonni. A `localStorage` a böngésző kis szövegtára, ami a frissítést is túléli; a `JSON.stringify` szöveggé alakítja az objektumot, a `JSON.parse` pedig vissza.
 
 :::check Ellenőrzés
 Etesd teljesre az állatot, frissítsd az oldalt: úgy van, ahogy hagytad (a mérők onnan csökkennek tovább). Az „Új tojás” gomb neked egysoros:

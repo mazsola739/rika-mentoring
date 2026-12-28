@@ -10,33 +10,25 @@ az oldalt a React ([[állapot|state]]), és saját, újrahasznosítható segédf
 - Context: bármelyik komponens eléri a témát továbbadás nélkül, és a színek finoman átúsznak. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1. lecke (komponensek és propok). A többit útközben elmagyarázzuk.
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha tudod, mi a komponens és a prop; a többit útközben
+elmagyarázzuk.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint az 1. leckében (a teljes útmutató annak a 0. lépésében van). Abban a mappában,
-ahol a kurzust tartod:
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/02-dark-mode/exercise dark-mode
+git clone --single-branch -b 02-dark-mode/start https://github.com/mazsola739/rika-mentoring.git dark-mode
 cd dark-mode
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-A `git pull` lehozza az új leckéket, a `dark-mode` nevű másolat pedig a saját projekted. Nyisd meg a szerkesztőben, és egy
-második terminálban (az első terminálban fut a szerver) mentsd el a kiindulópontot:
-
-```shell
-git init -b main
-git add .
-git commit -m "Starting point"
-```
+Nyisd meg a `dark-mode` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Nyisd meg a címet, amelyet az `npm run dev` kiír. Egy rövid cikket látsz („Why do we like dark mode?”) alap színekkel. A
@@ -129,7 +121,7 @@ export default App
 
 A `useState('light')` egy párt ad vissza, a `const [theme, setTheme]` pedig szétszedi: a `theme` a jelenlegi érték (az elején
 `'light'`), a `setTheme` pedig a függvény, amellyel megváltoztatod. A `data-theme={theme}` az aktuális értéket írja az
-attribútumba: a kapcsos zárójel JavaScript-értéket tesz a JSX-be, ugyanúgy, mint az 1. leckében.
+attribútumba: a kapcsos zárójel JavaScript-értéket tesz a JSX-be.
 
 :::concept Az állapot egy mondatban
 A képernyő az állapot függvénye: ugyanabból az állapotból mindig ugyanaz az oldal rajzolódik. Sosem nyúlsz kézzel az
@@ -138,7 +130,8 @@ oldalhoz. Az állapotot változtatod, és a React újrarajzolja, ami tőle függ
 
 ### A kapcsoló
 
-A gomb külön komponens: a kellő dolgokat [[propok|props]]on kapja. A jelenlegi téma mondja meg, mit írjon, az `onToggle`
+A gomb külön komponens: a kellő dolgokat [[propok|props]]on kapja, vagyis azokon az értékeken át, amelyeket a szülő a
+címkéjére ír, mint a HTML-attribútumokat (a `{ theme, onToggle }` veszi ki őket). A jelenlegi téma mondja meg, mit írjon, az `onToggle`
 pedig egy függvény, amelyet kattintáskor meghív. Hozd létre a `src/components/ThemeToggle.jsx` fájlt:
 
 ```jsx file=src/components/ThemeToggle.jsx mark=5-6

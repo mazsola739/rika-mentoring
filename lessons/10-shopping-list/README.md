@@ -17,16 +17,24 @@ Grocery list
 ## Start
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/10-shopping-list/exercise shopping-list    # your own copy of the exercise
+git clone --single-branch -b 10-shopping-list/start https://github.com/mazsola739/rika-mentoring.git shopping-list
 cd shopping-list
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-The solution is a page of the website: it uses the site's shared lesson frame from `shared/`. To run it on your own
-machine, run `npm install` and `npm run dev` in the root of the repository, then open
-http://localhost:7020/lessons/10-shopping-list/solution/.
+The starting project has a branch of its own (`10-shopping-list/start`), so you can do this lesson on its own. Set up your computer once with [the basics](https://mazsola739.github.io/rika-mentoring/start.html).
+
+The finished solution is on the `10-shopping-list/solution` branch and runs on its own:
+
+```bash
+git clone --single-branch -b 10-shopping-list/solution https://github.com/mazsola739/rika-mentoring.git shopping-list-solution
+cd shopping-list-solution
+npm install
+npm run dev
+```
 
 ---
 
@@ -49,13 +57,21 @@ Bevásárlólista
 ### Indítás
 
 ```bash
-git clone https://github.com/mazsola739/rika-mentoring.git
-cp -r rika-mentoring/lessons/10-shopping-list/exercise shopping-list    # a feladat saját másolata
+git clone --single-branch -b 10-shopping-list/start https://github.com/mazsola739/rika-mentoring.git shopping-list
 cd shopping-list
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-A megoldás a weboldal egyik oldala: az oldal közös leckekeretét használja a `shared/` mappából. Ha a saját gépeden
-futtatnád, a repó gyökerében futtasd az `npm install` és az `npm run dev` parancsot, majd nyisd meg a
-http://localhost:7020/lessons/10-shopping-list/solution/ címet.
+A kiinduló projektnek saját ága van (`10-shopping-list/start`), így ez a lecke önmagában is elvégezhető. A géped egyszer kell beállítanod az [Alapok](https://mazsola739.github.io/rika-mentoring/start.html) szerint.
+
+A kész megoldás a `10-shopping-list/solution` ágon van, és önállóan is elindul:
+
+```bash
+git clone --single-branch -b 10-shopping-list/solution https://github.com/mazsola739/rika-mentoring.git shopping-list-solution
+cd shopping-list-solution
+npm install
+npm run dev
+```

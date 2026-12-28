@@ -1,7 +1,7 @@
 # Mit építünk?
 
 Egy QR-kód generátor: beírsz egy szöveget vagy webcímet, és mellette megjelenik a kód. Választhatsz méretet, színeket és
-hibajavítást, átkapcsolhatsz Wi-Fi-kódra, és az eredményt SVG- vagy PNG-képként le is töltheted. Ez az első lecke, ahol nem
+hibajavítást, átkapcsolhatsz Wi-Fi-kódra, és az eredményt SVG- vagy PNG-képként le is töltheted. Itt nem
 mindent magunk írunk: kész könyvtárat használunk az npm csomagtárából, és megtanuljuk, hogyan töltsünk le fájlt a böngészőből.
 
 :::levels
@@ -10,25 +10,25 @@ mindent magunk írunk: kész könyvtárat használunk az npm csomagtárából, �
 - Háromféle tartalom: link (automatikusan kiegészítve), szöveg és Wi-Fi. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–4. lecke (komponensek, állapot, vezérelt mezők).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, az állapotot és a
+vezérelt mezőket.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/05-qr-code/exercise qr-code
+git clone --single-branch -b 05-qr-code/start https://github.com/mazsola739/rika-mentoring.git qr-code
 cd qr-code
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `qr-code` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „QR Code Generator” cím látszik. Az `src/App.css` kész, és a lent használt osztályneveket stílusozza (`qr`,
@@ -58,7 +58,7 @@ function App() {
 export default App
 ```
 
-A `QRCodeSVG` a csomag egy komponense. A `value` az, amit a kódnak tartalmaznia kell, a `size` pedig a szélessége képpontban. A
+A `QRCodeSVG` a csomag egy komponense, és amit a címkéjére írunk, azok a [[propjai|props]], a kapott értékek. A `value` az, amit a kódnak tartalmaznia kell, a `size` pedig a szélessége képpontban. A
 `{220}` kapcsos zárójele számmá teszi, nem szöveggé. Hogyan kell használni egy csomagot, azt a dokumentációja mondja meg: nem kell
 tudnod, hogyan működik belül, csak azt, hogy mit vesz át és mit ad.
 
@@ -68,9 +68,11 @@ Megjelenik egy QR-kód. Olvasd be a telefonoddal: megnyitja az example.com-ot.
 
 ### A saját szöveged
 
-Most a kódnak abból kell jönnie, amit beírsz. Ez megint a vezérelt mező: a szöveg az állapotban él. Üres szövegből nem
-értelmes QR-kódot csinálni (a csomag panaszkodna), ezért üres mezőnél inkább egy tanácsot mutatunk: [[feltételes
-megjelenítés|conditional rendering]], mint az előző leckében.
+Most a kódnak abból kell jönnie, amit beírsz. A mező [[vezérelt|controlled]]: a szöveg az [[állapot|state]]ban él, egy
+értékben, amelyet a React megjegyez a komponensnek. A `useState` visszaadja az értéket (`text`) és a függvényt, amely
+megváltoztatja (`setText`); a mező az értéket mutatja, az `onChange` pedig (a React minden változásnál meghívja) eltárolja,
+amit beírtál. Üres szövegből nem értelmes QR-kódot csinálni (a csomag panaszkodna), ezért üres mezőnél inkább egy tanácsot
+mutatunk: [[feltételes megjelenítés|conditional rendering]], `value ? … : …` alakban.
 
 ```jsx file=src/App.jsx mark=1,6-7,12-28
 import { useState } from 'react'
@@ -311,7 +313,9 @@ export function buildPayload(kind, fields) {
 
 Az `example.com`-ként beírt link elé `https://` kerül, különben a telefon sima szövegnek venné. A Wi-Fi neve és jelszava
 tartalmazhat elválasztójeleket, ezért mindegyiket előbb visszaperjellel védjük. Az állapot egy szövegből egy `fields` objektummá és
-egy `kind`-dá változik; három gomb választja a fajtát:
+egy `kind`-dá változik; három gomb választja a fajtát. A `setField` lemásolja az objektumot (`...fields`), és a `name`
+nevű tulajdonságot cseréli le; a `map` fajtánként egy gombot csinál, mindegyiket egyedi `key`-jel, hogy a React
+megkülönböztesse őket:
 
 ```jsx file=src/App.jsx mark=1,4-5,7-8,11-23,26-42
 import { buildPayload } from './payload.js'

@@ -10,29 +10,28 @@ pillanatig létezik, és egy időzítő, amely eldönti, mi történik ezután. 
 - Sima 3D fordulás, pattanás egy talált párra és rázkódás egy tévedésre. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–12. lecke (állapot, listák, `useEffect`, időzítők).
+**Jó, ha ismered (ajánlott, nem kötelező):** állapot, listák, `useEffect`, időzítők. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/13-memory-game/exercise memory-game
+git clone --single-branch -b 13-memory-game/start https://github.com/mazsola739/rika-mentoring.git memory-game
 cd memory-game
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `memory-game` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldalon a „Memory Game” cím látszik. A feladat hozza az `src/App.css` fájlt (kész `memory`, `memory__board`, `memory__card`, … osztályokkal), és két saját
-segédedet a korábbi leckékből: az `src/shuffle.js` fájlt (6. lecke) és az `src/useLocalStorage.js` fájlt. A kártyák stílusa már tartalmazza a két oldalt és a 3D fordulást:
+Az oldalon a „Memory Game” cím látszik. A feladat hozza az `src/App.css` fájlt (kész `memory`, `memory__board`, `memory__card`, … osztályokkal), és két kész
+segédet: az `src/shuffle.js` fájlt (a `shuffle(lista)` a lista összekevert másolatát adja vissza) és az `src/useLocalStorage.js` fájlt (a közép szinten használjuk). A kártyák stílusa már tartalmazza a két oldalt és a 3D fordulást:
 amit te írsz, az a logika.
 :::
 
@@ -63,7 +62,7 @@ karakterek, amelyeket a rendszered képként rajzol ki, így nem kell hozzájuk 
 
 ### Egy kártya és a tábla
 
-Egy kártya a hátoldalát mutatja, amíg fel nem fordítják. Nem dönt semmiről: megkapja a `faceUp`-ot, és jelzi a kattintást. Hozd létre a
+Egy kártya a hátoldalát mutatja, amíg fel nem fordítják. Nem dönt semmiről: megkapja a `faceUp`-ot, és jelzi a kattintást. Ezek [[prop|props]]-ként érkeznek: bemenetek, amelyeket a komponens attól kap, aki használja. Hozd létre a
 `src/components/Card.jsx` fájlt:
 
 ```jsx file=src/components/Card.jsx mark=1-2,4-16,18
@@ -89,7 +88,7 @@ export default Card
 
 Az osztályszöveg egy listából épül: a `faceUp && 'is-up'` `false`, ha a kártya le van fordítva, a `filter(Boolean)` kidobja a `false` értékeket, a `join(' ')` pedig a többiből egy szöveget csinál. Egy gombnak
 nevet kell adni a képernyőolvasóknak; az oldalak dekorációk (`aria-hidden`), így az `aria-label` beszél helyettük. A megtalált pár `disabled`: nincs vele több dolog. Most a tábla az `App`-ban.
-Azt, hogy melyik kártya van felfordítva, az **id**-jükkel jegyezzük meg a `flipped` listában, amelyben sosem lesz kettőnél több:
+Azt, hogy melyik kártya van felfordítva, az **id**-jükkel jegyezzük meg a [[állapot|state]]-ben (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt) tartott `flipped` listában, amelyben sosem lesz kettőnél több:
 
 ```jsx file=src/App.jsx mark=1,3-4,7-8,10-13,18-27
 import { useState } from 'react'
@@ -127,7 +126,7 @@ export default App
 ```
 
 A `useState(() => makeDeck(8))` függvényt ad, így a paklit egyszer készítjük (és keverjük meg), nem minden rajzoláskor. A `flip` figyelmen kívül hagyja a kattintást, ha már két kártya fent van (a
-játékosnak várnia kell), vagy ha éppen ez a kártya van fent.
+játékosnak várnia kell), vagy ha éppen ez a kártya van fent. Minden `Card` `key`-e egyedi érték, amelyről a React megkülönbözteti a lista elemeit.
 
 :::check Ellenőrzés
 Tizenhat zöldeskék kártya „?” jellel. Kattints egyre: megfordul, és egy szimbólumot mutat. Kattints egy másikra: az is megfordul. A harmadik kattintás nem csinál semmit: a kettő fent marad, és
@@ -137,7 +136,7 @@ még nem történik velük semmi. Ez a következő lépés.
 ### Párok és tévedések
 
 Ha két kártya fent van, kétféle dolog történhet: a szimbólumok egyformák, és a pár `matched` jelölést kap (végleg fent marad), vagy különböznek, és egy pillanat múlva mindkettő visszafordul. Az „egy pillanat múlva” egy időzítő: `setTimeout`. A döntés pillanata az, amikor a `flipped` megkapja a második kártyáját, ezért
-egy [[useEffect]] figyeli a `[flipped]` listával. Két érték származik az állapotból: a két felfordított kártya, és hogy különböznek-e.
+egy [[useEffect]] figyeli: olyan kód, amelyet a React a rajzolás után futtat, és újra, valahányszor a listájában lévő érték (`[flipped]`) megváltozott. Két érték származik az állapotból: a két felfordított kártya, és hogy különböznek-e.
 
 ```jsx file=src/App.jsx mark=1,4-5,8-17
 import { useEffect, useState } from 'react'
@@ -207,7 +206,7 @@ Találd meg mind a nyolc párt: a „Nyertél!” doboz megjelenik a tábla alat
 ### Lépések, szintek és legjobb eredmény
 
 Egy játéknak mérték kell: a **lépések** száma (két kártya felfordítása egy lépés). Ez állapot, és akkor nő, amikor egy pár második kártyáját fordítják, ami a `flip`-ben van. Háromféle méretű játék szintválasztást ad:
-a párok száma is állapot, és a változtatása új játékot indít. Az egyes méretekhez a legjobb eredmény az az egy dolog, amelynek túl kell élnie egy frissítést, ezért a `useLocalStorage` hookodat használja, és egy objektum, mint
+a párok száma is állapot, és a változtatása új játékot indít. Az egyes méretekhez a legjobb eredmény az az egy dolog, amelynek túl kell élnie egy frissítést, ezért a kész `useLocalStorage` hookot használja (úgy működik, mint a `useState`, de az értéket a megadott néven a böngészőbe is elmenti), és egy objektum, mint
 `{ 4: 7, 8: 19 }`: minden párszámhoz a eddigi legkevesebb lépés.
 
 ```jsx file=src/App.jsx mark=1,3,6-8,11,14-19
@@ -355,5 +354,5 @@ Fordíts fel egy kártyát: simán fordul. Találj egy párt: mindkét kártya p
 :::
 
 :::try Próbáld ki
-Adj egy időzítőt, amely az első lépésnél indul, és nyeréskor leáll (egy intervallum takarítással, mint az előző lecke diavetítése), és mutasd a lépések mellett. Vagy tedd a szimbólumokat témaválasztássá: listák listája, és egy select, amely kiválaszt egyet.
+Adj egy időzítőt, amely az első lépésnél indul, és nyeréskor leáll (`setInterval` egy `useEffect`-ben, és `clearInterval` az effekt által visszaadott függvényben), és mutasd a lépések mellett. Vagy tedd a szimbólumokat témaválasztássá: listák listája, és egy select, amely kiválaszt egyet.
 :::

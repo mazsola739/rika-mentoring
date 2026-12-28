@@ -11,25 +11,24 @@ dátum szerinti kulcsú objektumban, és az **összegzés** átlagokká és graf
 - 30 napos grafikon, alvás és sport, egyszerű összefüggések és heti összefoglaló. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–29. lecke (komponensek, állapot, listák, űrlapok, dátumok, `localStorage`).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): komponensek, állapot, listák, űrlapok, dátumok, `localStorage`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/30-mood-tracker/exercise mood-tracker
+git clone --single-branch -b 30-mood-tracker/start https://github.com/mazsola739/rika-mentoring.git mood-tracker
 cd mood-tracker
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `mood-tracker` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Mood Tracker” címet mutatja. A `src/App.css` kész (osztályok: `mood`, `mood__faces`, `mood__calendar`, …). A feladatban ott van a
@@ -57,7 +56,7 @@ A `dayKey` később a naptárhoz kell (a JavaScript a hónapokat 0-tól számolj
 ### A hangulat kiválasztása
 
 Egy komponens szerkeszt egy napot. **Nincs saját állapota**: megkapja a nap bejegyzését és egy függvényt, és minden változás egy
-teljes új bejegyzésként megy fel. Hozd létre a `src/components/DayEditor.jsx` fájlt:
+teljes új bejegyzésként megy fel. A `date`, az `entry` és az `onChange` a **propjai**, amiket a szülő ad át. Nyílfüggvényként írjuk: a `const DayEditor = (…) => { … }` ugyanazt teszi, mint a `function DayEditor(…) { … }`. Hozd létre a `src/components/DayEditor.jsx` fájlt:
 
 ```jsx file=src/components/DayEditor.jsx
 import { moods } from '../moods.js'
@@ -102,7 +101,7 @@ export default DayEditor
 A `set` rétegekből építi az új bejegyzést: először az alapértékek (`mood: null, note: ''`), aztán minden, amije a napnak már volt
 (`...entry`; ha nincs, az `undefined` szétterítése nem ad hozzá semmit), végül a változás. A későbbi réteg nyer, így egyetlen függvény kezeli
 az „első kattintást” és a „későbbi szerkesztést” is. Az `entry?.mood` **opcionális láncolás**: `undefined`-ot ad hiba helyett, ha az `entry`
-hiányzik. A jegyzetmező csak akkor jelenik meg, ha van kiválasztott hangulat. Az `App`-ban:
+hiányzik. A jegyzetmező csak akkor jelenik meg, ha van kiválasztott hangulat. Az `App`-ban a bejegyzések **állapotban** vannak (`useState`: adat, amire a komponens emlékszik, és a változás újrarajzolja):
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -240,7 +239,7 @@ mutatja. Válassz hangulatot: a nap a hangulat színére vált. A nyilak hónapo
 
 ### Mentés
 
-Ugyanaz az egysoros változtatás, mint a teendőlistában: cseréld a bejegyzések `useState({})`-jét a hookra.
+Egysoros változtatás: cseréld a bejegyzések `useState({})`-jét a kész `useLocalStorage` hookra, ami úgy működik, mint a `useState`, de az értéket a böngészőben is megőrzi.
 
 ```jsx file=src/App.jsx
 import { useLocalStorage } from './useLocalStorage.js'
@@ -320,8 +319,7 @@ export const lastDays = (entries, count) =>
   })
 ```
 
-Az `average` üres listára `null`-t ad, mert „a semmi átlaga” nem 0. A grafikon egy Recharts `LineChart` (ugyanazok az elemek, mint a malacpersely
-lecke oszlopdiagramjában). A `connectNulls` átrajzolja a vonalat a lyukakon, a `domain={[1, 5]}` pedig a függőleges tengelyt a hangulatskálára
+Az `average` üres listára `null`-t ad, mert „a semmi átlaga” nem 0. A grafikon a Recharts könyvtár `LineChart`-ja: a grafikont JSX-ben írod le, ő pedig kirajzolja. A `connectNulls` átrajzolja a vonalat a lyukakon, a `domain={[1, 5]}` pedig a függőleges tengelyt a hangulatskálára
 rögzíti. Hozd létre a `src/components/Insights.jsx` fájlt, a grafikonnal kezdve:
 
 ```jsx file=src/components/Insights.jsx
@@ -403,6 +401,6 @@ lecke kész: commitold.
 :::
 
 :::try Próbáld ki
-Adj hozzá napi emlékeztetőt: egy értesítést a választott időpontra, az előfizetéses lecke módján (engedélyt kérj egy kattintás után, és egy
-effektből indítsd). Vagy színezd az alvást: egy második vonal a grafikonon az alvás óráira, saját tengellyel.
+Adj hozzá napi emlékeztetőt: egy értesítést a választott időpontra, (egy kattintás után kérj engedélyt a `Notification.requestPermission()`-nel, és egy effektből indíts
+`new Notification(…)`-t). Vagy színezd az alvást: egy második vonal a grafikonon az alvás óráira, saját tengellyel.
 :::

@@ -11,36 +11,35 @@ Egy grafikon és egy „melyiket mondjam le?” tipp zárja.
 - „Hamarosan megújul” sáv, böngészőértesítések, költési grafikon, lemondási tippek. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–27. lecke (komponensek, állapot, listák, űrlapok, `reduce`, `localStorage`).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): komponensek, állapot, listák, űrlapok, `reduce`, `localStorage`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/28-subscriptions/exercise subscription-tracker
-cd subscription-tracker
+git clone --single-branch -b 28-subscriptions/start https://github.com/mazsola739/rika-mentoring.git subscriptions
+cd subscriptions
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `subscriptions` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Subscription Tracker” címet mutatja. A `src/App.css` kész (osztályok: `subs`, `subs__form`, `subs__item`, …). A
 feladatban három kis fájl is van: a `src/money.js` (a `money(9.99)` `€9.99`-et ad), a `src/sample.js` (kitalált nevű
-előfizetések) és a `src/useLocalStorage.js` (a teendőlistás lecke hookja). A `recharts` benne van a `package.json`-ban.
+előfizetések) és a `src/useLocalStorage.js` (kész hook: olyan, mint a `useState`, de az érték megmarad a böngészőben). A `recharts` benne van a `package.json`-ban.
 :::
 
 ### Az előfizetés egy objektum
 
 Egy előfizetés `{ id, name, price }`, ahol a `price` a havi díj. A lista egy [[tömb|array]] az `App` [[állapotában|state]],
-a hozzáadó űrlap pedig külön komponens. Hozd létre a `src/components/SubForm.jsx` fájlt:
+a hozzáadó űrlap pedig külön komponens. (Az állapot olyan adat, amire a komponens emlékszik, a `useState` hozza létre; ha változik, a React újrarajzol. A komponenseket itt nyílfüggvényként írjuk, `const SubForm = (…) => { … }`, ami ugyanazt teszi, mint a `function SubForm(…) { … }`; az `onAdd` egy **prop**, függvény, amit a szülő ad át.) Hozd létre a `src/components/SubForm.jsx` fájlt:
 
 ```jsx file=src/components/SubForm.jsx
 import { useState } from 'react'
@@ -86,8 +85,7 @@ Az űrlap a két mezőjét magánál tartja; a kész előfizetés az `onAdd`-on 
 
 ### A lista és az összeg
 
-Az `App`-ban: az előfizetések listája, egy függvény, ami hozzáad (egy `crypto.randomUUID()`-ból kapott `id`-vel, mint a teendőlistás
-leckében), egy, ami töröl (`filter`), és az összeg, egy `reduce` a listán:
+Az `App`-ban: az előfizetések listája, egy függvény, ami hozzáad (egy `crypto.randomUUID()`-ból kapott egyedi `id`-vel, ami `key`-ként is szolgál, hogy a React megkülönböztesse a sorokat), egy, ami töröl (`filter`), és az összeg, egy `reduce` a listán:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -357,7 +355,7 @@ A `map` szöveggé alakítja a sorokat, a `join(', ')` pedig vesszővel összera
 
 A böngésző tud kis üzenetet mutatni az operációs rendszer felületén, de csak a felhasználó **engedélyével**, és csak kattintásra
 kérdezhet. A `Notification.requestPermission()` kérdez, a `new Notification(cím, { body })` pedig mutat egyet. Néhány böngészőben
-nincs `Notification`, ezért előbb ellenőrzünk:
+nincs `Notification`, ezért előbb ellenőrzünk. (A `useEffect` olyan kód, ami a komponens kirajzolása után fut, és újra, ha a felsorolt értékek változnak.)
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
@@ -385,7 +383,7 @@ useEffect(() => {
 ```
 
 Az értesítést egy effekt mutatja, rögtön az engedély megadása után. Egy bezárt oldal senkit sem értesíthet: ahhoz egy üzeneteket
-küldő szerver kellene, ami egy későbbi lecke témája. A lecke ezen részén a böngésző kérdést tehet fel, ezért jó, hogy csak egy
+küldő szerver kellene, ami túlmutat ezen a leckén. A lecke ezen részén a böngésző kérdést tehet fel, ezért jó, hogy csak egy
 kattintás után kérdez.
 
 :::check Ellenőrzés
@@ -395,8 +393,8 @@ Adj hozzá egy ma megújuló előfizetést (első fizetés: ma). A sáv megjelen
 
 ### Költési grafikon
 
-Egy fánk (kör) diagram a havi költésről kategóriánként. Az adat egy `reduce` egy objektumba, mint az előző leckében, majd kulcsonként
-egy szelet. Hozd létre a `src/components/SpendingChart.jsx` fájlt:
+Egy fánk (kör) diagram a havi költésről kategóriánként. Az adatot egy `reduce` készíti: egy objektumot, kategóriánként egy összeggel, majd kulcsonként
+egy szelet. A grafikon elemei a Recharts könyvtárból jönnek: a grafikont JSX-ben írod le, ő pedig kirajzolja. Hozd létre a `src/components/SpendingChart.jsx` fájlt:
 
 ```jsx file=src/components/SpendingChart.jsx
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
@@ -463,5 +461,5 @@ A példák betöltése után a grafikon szeleteket mutat a kategóriákra, a tip
 
 :::try Próbáld ki
 Hagyd, hogy a felhasználó **szüneteltessen** egy előfizetést: a listában marad, de nem számít bele az összegekbe. Vagy adj hozzá egy
-pénznemváltót fix árfolyammal (használd a 14. lecke árfolyam-ötletét, de itt egy konstans is elég).
+pénznemváltót fix árfolyammal (szorozz meg minden díjat az árfolyammal; egy konstans is elég).
 :::

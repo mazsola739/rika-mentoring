@@ -1,7 +1,7 @@
 # What we build
 
 A word game: you type in a name, an animal, a verb and a few more words, and the page writes a funny story with them.
-It is a good place to practice the form fields you know from the password generator, and to learn how text is put
+It is a good place to practice form fields, and to learn how text is put
 together from pieces: string templates, replacing parts of a text, and showing something only when a condition is met.
 
 :::levels
@@ -10,25 +10,25 @@ together from pieces: string templates, replacing parts of a text, and showing s
 - The words you typed are highlighted in the story, and you can copy it. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 3 (components, props, state, controlled fields).
+**Before you start you need:** the basics. It helps, but is not required, to know components, props, state and
+controlled fields.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/04-mad-libs/exercise mad-libs
+git clone --single-branch -b 04-mad-libs/start https://github.com/mazsola739/rika-mentoring.git mad-libs
 cd mad-libs
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `mad-libs` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Mad Libs". `src/App.css` is ready and styles the class names used in the code below (`ml`,
@@ -66,8 +66,9 @@ function Field({ label, value, onChange }) {
 export default Field
 ```
 
-`Field` is a [[controlled]] input like the slider before: the value comes in through props, and every typed letter goes
-out through `onChange`. We pass up the plain text (`event.target.value`), so the parent does not have to know about
+`Field` receives [[props]], the values its parent writes on the tag (`label`, `value`, `onChange`). It is a
+[[controlled]] input: the field only shows the value it is given, and every typed letter goes out through `onChange`,
+a function that React calls on each change. We pass up the plain text (`event.target.value`), so the parent does not have to know about
 events. Now `App` keeps all the words in one state object:
 
 ```jsx file=src/App.jsx mark=1,3-4,6,9,11,16-25
@@ -104,7 +105,11 @@ export default App
 ```
 
 `FIELDS.map(…)` turns each item into `[key, '']` and `Object.fromEntries` builds `{ name: '', animal: '', … }` from those
-pairs: the empty starting state. `setWord` replaces one word with a copy of the object, as in the previous lesson.
+pairs: the empty starting state. [[State]] is a value React remembers for a component: `useState(EMPTY)` gives back the
+current value (`words`) and the function that changes it (`setWords`), which makes React redraw. `setWord` builds a copy
+of the object (the three dots `...words` copy the old values) with one word replaced, because React notices only a new
+object. In the JSX, `map` makes one `Field` per item, and each needs a `key`, a unique name that lets React tell them
+apart.
 Pressing ++Enter++ in a form would submit it and reload the page, so `event.preventDefault()` cancels that.
 
 :::check Check
@@ -129,7 +134,7 @@ export function makeStory(words) {
 
 Show it under the form. A story with empty holes would read "set off for . On the way a giant" so it should appear only when
 every field is filled. Showing different things in different situations is [[conditional rendering]]: in JSX we use a
-conditional expression, like in lesson 2:
+conditional expression, `condition ? this : that`:
 
 ```jsx file=src/App.jsx mark=2,5,8-12
 import { FIELDS } from './fields.js'
@@ -303,7 +308,9 @@ The story appears again, now with every word you typed on a yellow background.
 
 ### Copy the story
 
-The highlighted version is made of elements, so for the clipboard we use the plain text from `fillStory`:
+The highlighted version is made of elements, so for the clipboard we use the plain text from `fillStory`.
+`navigator.clipboard.writeText` takes a moment, so in an `async` function we wait for it with `await`; `try … catch`
+handles a failure, and `setTimeout` switches "Copied!" back after some milliseconds:
 
 ```jsx file=src/App.jsx mark=2,4-12,15-17
 // …inside App:

@@ -10,25 +10,25 @@ the logic out of the components into plain functions, and to build the keypad fr
 - Keyboard support and a short history of your calculations. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 7 (components, props, state, `useEffect`).
+**Before you start you need:** the basics. It helps, but is not required, to know components, props, state and
+`useEffect`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/08-calculator/exercise calculator
+git clone --single-branch -b 08-calculator/start https://github.com/mazsola739/rika-mentoring.git calculator
 cd calculator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `calculator` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows a dark calculator body with the title "Calculator". `src/App.css` is ready and styles the class names used
@@ -82,7 +82,8 @@ export function pressEquals(state) {
 }
 ```
 
-`OPERATIONS` is an object whose values are functions: `OPERATIONS['+']` is the function that adds, so `compute` can pick
+`(a, b) => a + b` is an [[arrow function]], a short way to write a function, and `{ ...state, … }` makes a copy of the
+object with some properties replaced. `OPERATIONS` is an object whose values are functions: `OPERATIONS['+']` is the function that adds, so `compute` can pick
 the right one by the operator's name instead of a long chain of `if`s. The display is **text** (`'12'`), because a calculator
 shows what you typed, even `'0.'` or `'007'`; we convert it with `Number(…)` only when we calculate. Walk through
 `2 + 3 =` yourself:
@@ -100,7 +101,7 @@ and React would see the same object and not redraw. Every function here builds a
 ### The pieces of the screen
 
 The keypad has 19 keys that look the same, so one component serves them all: it gets a `label`, an optional extra
-`className`, and the function to call. Create `src/components/Button.jsx`:
+`className`, and the function to call, as [[props]], the values written on its tag. Create `src/components/Button.jsx`:
 
 ```jsx file=src/components/Button.jsx mark=1-7,9
 function Button({ label, className = '', onClick }) {
@@ -138,7 +139,8 @@ value when it changes, without interrupting. The `is-error` class is for the "Er
 
 ### The keypad
 
-`App` holds the state object, and every key makes the same move: calls one of our functions with the current state and
+`App` holds the object in [[state]], a value React remembers for a component: `useState(INITIAL)` gives back the current
+value (`calc`) and the function that changes it (`setCalc`), which makes React redraw. Every key makes the same move: calls one of our functions with the current state and
 stores what it returns.
 
 ```jsx file=src/App.jsx mark=1,3-5,8,10-11,16-34
@@ -284,8 +286,8 @@ a `.`, so the extra key does nothing. Rules like this are why the logic is in on
 ### The keyboard
 
 A calculator you cannot type on is annoying. The keyboard presses go through the same functions as the buttons. A key press on
-the whole page is an event of the `window`, outside React, so [[useEffect]] adds the listener and the function it returns removes
-it. We map `*` and `/` to our `×` and `÷`, and use `event.preventDefault()` for `/` (Firefox opens a search with it) and ++Enter++
+the whole page is an event of the `window`, outside React, so [[useEffect]], which runs a function after React has drawn
+the page, adds the listener, and the function it returns removes it. We map `*` and `/` to our `×` and `÷`, and use `event.preventDefault()` for `/` (Firefox opens a search with it) and ++Enter++
 (on a focused button it would also click).
 
 ```jsx file=src/App.jsx mark=1,4,8-24

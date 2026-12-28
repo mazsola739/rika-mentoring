@@ -10,31 +10,32 @@ A chat assistant like the ones you know: you type a question, the answer **arriv
 - Several conversations with a reducer, code highlighting and copying, regenerate, answers from notes. | about 3 hours
 :::
 
-**You need:** lessons 1–47 (state, effects, `useReducer`, `async`/`await`).
+**Helpful to know** (recommended, not required): state and effects, `useReducer` and `async`/`await`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/48-ai-chat/exercise ai-chat
+git clone --single-branch -b 48-ai-chat/start https://github.com/mazsola739/rika-mentoring.git ai-chat
 cd ai-chat
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `ai-chat` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows "Chat assistant". `src/App.css` is ready (class names `ai`, `ai__message`, `ai__code`, `ai__dots`, …). Two data files come with it: `src/answers.js` (`makeAnswer(question)` returns a pre-written answer as **Markdown** text, picked by keywords; the answers are in English) and `src/notes.js` (three small notes, used in the advanced level).
 :::
 
 ### A little waiting helper
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
 
 A real assistant needs time to answer, so the page must show that it is waiting. We simulate the time with a function that does nothing for a while. Make `src/stream.js`:
 
@@ -46,13 +47,15 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 ### Messages and the text box
 
-A message has an `id`, a `role` (`'user'` or `'assistant'`) and a `text`. `src/components/Message.jsx` is only a bubble: the CSS gives each role its own side and color.
+A message has an `id`, a `role` (`'user'` or `'assistant'`) and a `text`. `src/components/Message.jsx` is only a bubble: the CSS gives each role its own side and color. It gets the message as [[props]], the inputs a component receives from its parent.
 
 ```jsx file=src/components/Message.jsx
 const Message = ({ message }) => <div className={`ai__message ai__message--${message.role}`}>{message.text}</div>
 
 export default Message
 ```
+
+`useState`, used below, keeps a value and draws the component again when it changes. The text box is *controlled*: it shows that value and writes every change back to it.
 
 `src/components/Composer.jsx` is the text box with a send button. Enter sends, ++Shift++ + ++Enter++ makes a new line (as in every chat app):
 
@@ -148,7 +151,7 @@ const App = () => {
 export default App
 ```
 
-The `setMessages((old) => …)` function form matters here: the second call happens after an `await`, when the variable `messages` in this closure is already old; `old` is always the latest list. The [[ref]] on the message box lets the effect scroll it to the bottom after every change.
+The `setMessages((old) => …)` function form matters here: the second call happens after an `await`, when the variable `messages` in this closure is already old; `old` is always the latest list. `useEffect` runs code after the screen is drawn, here whenever `messages` or `waiting` changes. The [[ref]] on the message box lets the effect scroll it to the bottom after every change.
 
 :::check Check
 Type "what is a component" and press ++Enter++: your bubble appears on the right, three dots pulse for a second, then the answer appears on the left. The answer shows symbols like `**`, `-` and backticks: it is Markdown that we draw as plain text for now. Ask for a "joke", then something odd ("pizza"): the fallback answer. Shift+Enter makes a new line. The beginner level is done: commit.
@@ -360,7 +363,7 @@ Turning the answer into an HTML string and inserting it with `dangerouslySetInne
 
 ### Saving the chat
 
-Everything is one array, so saving is the usual pair: a lazy first value and an effect. In `App`:
+Everything is one array, so saving takes two things: a first value given as a function, which reads `localStorage` (the browser’s small text store) only once, and an effect that writes after every change. In `App`:
 
 ```jsx file=src/App.jsx
 const KEY = 'ai-chat-messages'
@@ -387,7 +390,7 @@ Have a short conversation and reload: it is all still there. The intermediate le
 
 ### Many conversations: a reducer
 
-With several chats each action touches nested state (the chat list, one chat, one message), exactly the case for `useReducer`. The state is `{ current, chats: [{ id, title, messages }] }`. Make `src/chatReducer.js`:
+With several chats each action touches nested state (the chat list, one chat, one message), exactly the case for `useReducer`. A **reducer** is a function that takes the current state and an *action* (what happened) and returns the new state; `useReducer` runs it and gives you `dispatch` to send actions. The state is `{ current, chats: [{ id, title, messages }] }`. Make `src/chatReducer.js`:
 
 ```js file=src/chatReducer.js
 // State: { current: id, chats: [{ id, title, messages: [{ id, role, text }] }] }. Every case returns a new state.
@@ -423,7 +426,7 @@ export const chatReducer = (state, action) => {
 }
 ```
 
-Two small helpers do the copying once (`updateChat`, `updateMessage`), the same trick as in the kanban lesson. The title of a chat is the first 30 letters of its first question. A reducer must be **pure**, so it never calls `crypto.randomUUID()` itself: the ids arrive inside the actions (`id`, `freshId`, `userId`, `assistantId`).
+Two small helpers do the copying once (`updateChat`, `updateMessage`). The title of a chat is the first 30 letters of its first question. A reducer must be **pure**, so it never calls `crypto.randomUUID()` itself: the ids arrive inside the actions (`id`, `freshId`, `userId`, `assistantId`).
 
 Move the screen into `src/components/Chat.jsx` (the message list, the scrolling effect and the composer) and add `src/components/Sidebar.jsx` (the list of chats: a New button, a button per chat with a small delete cross, and the notes list for later):
 

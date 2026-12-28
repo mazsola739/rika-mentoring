@@ -12,25 +12,24 @@ Az űrlap egy képzeletbeli klubba jelentkezik. A végén a kurzus kamu szerver�
 - Ugyanez az űrlap React Hook Form-mal és Zoddal, egy mező, ami csak bizonyos csomagoknál jelenik meg, egy mentett piszkozat és a szervernek küldés. | kb. 2,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke (vezérelt mezők, állapot, `useEffect`) és a 14. lecke a `fetch`-hez.
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): vezérelt mezők, állapot, `useEffect` és `fetch`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/22-multi-step-form/exercise multi-step-form
+git clone --single-branch -b 22-multi-step-form/start https://github.com/mazsola739/rika-mentoring.git multi-step-form
 cd multi-step-form
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `multi-step-form` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Multi-Step Form" címet mutatja. A `src/App.css` kész (osztályok: `steps`, `steps__card`, `steps__progress`, …). A
@@ -42,7 +41,7 @@ A `src/fakeApi.js` (a kamu szerver) és a `src/useLocalStorage.js` is ott van.
 
 Az űrlapnak hat válasza van: `name`, `email`, `plan`, `guests`, `notes` és `agree`. A felhasználó lépések között mozog, és az 1. lépésben adott válasznak meg kell maradnia, amikor az 1. lépés nincs a
 képernyőn. A válaszok tehát nem élhetnek egy lépés **belsejében**: ha egy lépés már nem látszik, az állapota elmegy. A **szülőben**, az `App`-ban élnek, egy objektumban, az aktuális lépés számával együtt; a lépések
-csak az értékeket és egy függvényt kapnak az egyik megváltoztatására.
+csak az értékeket és egy függvényt kapnak az egyik megváltoztatására. (Az **állapot** olyan adat, amire a komponens emlékszik, a `useState` hozza létre; ha változik, a React újrarajzol. Amit a szülő a gyereknek átad, az a gyerek **propjai**.)
 
 ```jsx file=src/App.jsx mark=1-2,4-5,7-8,10-11,13-14
 import { useState } from 'react'
@@ -382,7 +381,7 @@ Az `App`-ban: `<PlanStep register={register} errors={errors} plan={watch('plan')
 ### Egy mentett piszkozat, és a küldés
 
 Ha egy hosszú űrlap közepén bezárod a fület, nem szabad elveszni a válaszoknak. A `watch` **függvényt** is elfogad, amit minden változáskor meghív; az értékeket a `useLocalStorage`-zal mentjük, és az űrlapot a mentett piszkozatból
-indítjuk:
+indítjuk. (A `useLocalStorage`, ami készen ott van a `src/useLocalStorage.js`-ben, úgy működik, mint a `useState`, de az értéket a böngészőben is megőrzi. A `useEffect` a komponens kirajzolása után futtat kódot; a visszaadott függvény, a **takarítás**, akkor fut, amikor a komponens eltűnik.)
 
 ```jsx file=src/App.jsx
 const [draft, setDraft] = useLocalStorage('signup-draft', DEFAULTS)
@@ -396,7 +395,7 @@ useEffect(() => {
 ```
 
 A feliratkozás egy `unsubscribe` metódust ad vissza, és a takarító azt hívja. Végül a küldés. A `handleSubmit(callback)` a callbacket **csak akkor** futtatja, ha az egész séma átmegy, így minden még egyszer ellenőrzésre kerül. Egy
-`POST` kérést küldünk a kamu szervernek, hibánál problémát mutatunk, siker esetén pedig töröljük a piszkozatot:
+`POST` kérést küldünk a kamu szervernek, hibánál problémát mutatunk, siker esetén pedig töröljük a piszkozatot. (A `fakeFetch` úgy működik, mint a böngésző `fetch`-e: elküld egy kérést, és az `await` után megkapod a választ.)
 
 ```jsx file=src/App.jsx mark=1-2,4-14
 import { fakeFetch } from './fakeApi.js'

@@ -10,29 +10,28 @@ tunes are lists of notes, and the browser **plays them itself** with the Web Aud
 - A visualizer that follows the sound, and three swappable skins. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 35 (components, state, `useEffect` with cleanup, `useRef`, the canvas, the Web Audio basics from the lofi lesson).
+**Helpful to know (recommended, not required):** components, state, `useEffect` with cleanup, `useRef`, the canvas, the basics of Web Audio. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/36-winamp/exercise retro-player
-cd retro-player
+git clone --single-branch -b 36-winamp/start https://github.com/mazsola739/rika-mentoring.git winamp
+cd winamp
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `winamp` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Retro Player". `src/App.css` is ready (class names `amp`, `amp__lcd`, `amp__button`, `amp__list`, …; the three skins are the classes `amp--classic`, `amp--sunset`, `amp--ice`). `src/tracks.js` holds five
-tunes, and `src/useLocalStorage.js` is the saving hook from the to-do lesson.
+tunes, and `src/useLocalStorage.js` is a ready hook that works like `useState`, but also saves the value in the browser.
 :::
 
 ### A tune is data
@@ -43,8 +42,8 @@ All names are fictional.
 
 ### The sound engine
 
-The engine is a plain JavaScript file with no React in it, the same split as the game in the snake lesson: React draws the buttons, the engine makes the sound. It keeps one `AudioContext`, one master volume
-(a `GainNode`), and what is playing now. Create `src/engine.js`:
+The engine is a plain JavaScript file with no React in it, kept apart from the interface: React draws the buttons, the engine makes the sound. It keeps one `AudioContext`, one master volume
+(a `GainNode`), and what is playing now. The **Web Audio API** works like a studio with cables: an **oscillator** makes a tone, a **gain** is a volume knob, and `connect` plugs them into each other up to the speakers (`destination`). Create `src/engine.js`:
 
 ```js file=src/engine.js
 // The sound of the player: a tune is a list of notes, played by oscillators on the Web Audio clock.
@@ -170,7 +169,7 @@ export default App
 ```
 
 `(index + 1) % TRACKS.length` goes to the next track and wraps to the first after the last; `(index + TRACKS.length - 1) % TRACKS.length` is the same backwards (adding the length first keeps the number from going negative).
-The pause button here still restarts the track from the beginning: the position comes at the next level.
+The pause button here still restarts the track from the beginning: the position comes at the next level. `const App = () => { … }` is the component written as an arrow function; `useState` keeps a value React remembers (setting it draws again), and `useEffect` runs code after the component appears, with the returned function as its cleanup.
 
 :::check Check
 The display shows "Pixel Sunrise — The Byte Band" and the length. Press ">": a bright, bouncy chiptune plays. "||" stops it. ">>" and "<<" change the track and start it at once. When the tune ends by itself the button goes back
@@ -299,7 +298,7 @@ Move the `clock` function out of `App` (it is exported from here now: `import Pl
 
 A playlist has an **order**: the list that is played, which shuffling changes. So the order becomes state (`useState(TRACKS)`), and everywhere that used `TRACKS` in `App` uses `order`. Shuffling makes a new order with the
 current track first; turning it off goes back to `TRACKS`. Repeat cycles through three modes. And now comes the tricky part: **what happens when a tune ends**. The engine's timer was created when the tune started, so
-the function it calls remembers the state of **that** moment (the old index, the old repeat mode). The remedy is the one from the snake lesson: put the function in a ref that is refreshed on every draw, and let the timer call
+the function it calls remembers the state of **that** moment (the old index, the old repeat mode). The remedy: put the function in a [[ref]] (`useRef`: a box whose `.current` stays the same across draws) that is refreshed on every draw, and let the timer call
 through the ref, which always holds the latest version:
 
 ```jsx file=src/App.jsx
@@ -383,7 +382,7 @@ export const spectrum = () => {
 ```
 
 `fftSize = 64` gives 32 bands. The analyser passes the sound through unchanged: it only watches. Now a component that draws the bars on a canvas, **once per animation frame** while the music plays. `requestAnimationFrame` asks the browser to call
-our function before the next screen refresh (about 60 times a second), and `cancelAnimationFrame` in the cleanup stops it. Create `src/components/Scope.jsx`:
+our function before the next screen refresh (about 60 times a second), and `cancelAnimationFrame` in the cleanup stops it. A `<canvas>` is a rectangle you paint with commands (`fillRect` paints one bar), and a ref gives us the element. Create `src/components/Scope.jsx`:
 
 ```jsx file=src/components/Scope.jsx
 import { useEffect, useRef } from 'react'

@@ -3,7 +3,7 @@
 Egy kis blog mindennel, ami egy bloghoz kell: egy **bejegyzéslista**, minden bejegyzésnek saját oldala, és lehetőség a bejegyzések **megírására, szerkesztésére és törlésére**. A bejegyzések **Markdownban** íródnak (egy mód, hogy a `**félkövér**`, a listák és a címsorok sima szövegként
 legyenek leírva), az app pedig valódi címsorokká és listákká alakítja, gépelés közben élő előnézettel. Ráadásként: címkék, keresőmező, hozzászólások és minden oldalhoz megfelelő cím a böngészőfülön.
 
-Ez az első lecke, ahol az adat olyasmi, amit te **létrehozol**, nem csak olvasol. A kurzus kamu szervere (ami filmeket és karaktereket szolgált ki) *saját gyűjteményeket* is tart: a `/api/posts`-on a `GET`, `POST`, `PATCH` és `DELETE` működik, és amit elmentesz, az túléli a frissítést. A hívások pont úgy néznek ki, mint egy igazi back endé, így az app
+Itt az adat olyasmi, amit te **létrehozol**, nem csak olvasol. A kurzus kamu szervere *saját gyűjteményeket* tart: a `/api/posts`-on a `GET`, `POST`, `PATCH` és `DELETE` működik, és amit elmentesz, az túléli a frissítést. A hívások pont úgy néznek ki, mint egy igazi back endé, így az app
 nem sokat változna, ha egy igazi jönne (a lecke utolsó doboza elmondja, mi változna).
 
 :::levels
@@ -12,34 +12,33 @@ nem sokat változna, ha egy igazi jönne (a lecke utolsó doboza elmondja, mi v�
 - Címkék, keresés, hozzászólások és cím minden oldalhoz. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke, a 14. lecke (`useFetch`) és a 20. lecke (React Router).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): állapot és props, űrlapok, `useEffect`, adatbetöltés `useFetch`-csel és React Router.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/26-blog/exercise blog
+git clone --single-branch -b 26-blog/start https://github.com/mazsola739/rika-mentoring.git blog
 cd blog
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `blog` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldal a "Workshop Notes" címet mutatja. A `src/App.css` kész (osztályok: `blog`, `blog__card`, `blog__tag`, `blog__editor`, …). A `src/seed.js` négy bejegyzést és két hozzászólást ad a kamu szervernek az induláshoz (Markdownban írva, a címkék tömbként); a `fakeApi.js` és a `useFetch.js`
-a 14. leckéből valók. A `react-router-dom` a `package.json`-ban van.
+Az oldal a "Workshop Notes" címet mutatja. A `src/App.css` kész (osztályok: `blog`, `blog__card`, `blog__tag`, `blog__editor`, …). A `src/seed.js` négy bejegyzést és két hozzászólást ad a kamu szervernek az induláshoz (Markdownban írva, a címkék tömbként); a `fakeApi.js` (a kamu szerver) és a `useFetch.js`
+(adatbetöltő hook) készen ott van. A `react-router-dom` a `package.json`-ban van.
 :::
 
 ### Az oldalak
 
-Egy blognak most háromféle oldala van, később negyedik is. Mindegyiknek saját címe (hash routing, mint a 20. leckében):
+Egy blognak most háromféle oldala van, később negyedik is. Mindegyiknek saját címe van. Egy **router** (`react-router-dom`) minden címhez a megfelelő oldalt mutatja; hash routingnál a cím a `#` utáni rész:
 
 | Cím | Oldal |
 |---|---|
@@ -80,8 +79,7 @@ export default App
 
 ### A lista
 
-A `src/pages/Home.jsx` a `useFetch`-csel betölti a `/api/posts`-ot, és mindegyikhez mutat egy kártyát, a legújabbal kezdve (a dátum egy ISO szöveg, például `2026-02-03T18:30:00.000Z`, ami sima szövegként is helyesen rendeződik, ezért a `localeCompare` elég). A betöltés és a hiba
-állapotai a 14. leckéből valók:
+A `src/pages/Home.jsx` a `useFetch`-csel betölti a `/api/posts`-ot, és mindegyikhez mutat egy kártyát, a legújabbal kezdve (a dátum egy ISO szöveg, például `2026-02-03T18:30:00.000Z`, ami sima szövegként is helyesen rendeződik, ezért a `localeCompare` elég). A `useFetch` egy **hook** (`use`-zal kezdődő nevű függvény): `data`, `loading`, `error` és `reload` értékeket ad, így megmutathatunk egy betöltés- és egy hibasort:
 
 ```jsx file=src/pages/Home.jsx
 import { Link } from 'react-router-dom'
@@ -177,11 +175,11 @@ export async function send(method, url, body) {
 }
 ```
 
-Ez megint a `fetch`: a második argumentum `{ method, body }`, a törzsnek pedig **szövegnek** kell lennie, ezért az objektum átmegy a `JSON.stringify`-on. A `POST` válasza a létrehozott bejegyzés (az `id`-val és a `createdAt`-tel, amit a szerver csinált).
+A `fakeFetch` úgy működik, mint a böngésző `fetch`-e, ami kérést küld és visszaadja a választ: a második argumentum `{ method, body }`, a törzsnek pedig **szövegnek** kell lennie, ezért az objektum átmegy a `JSON.stringify`-on. A `POST` válasza a létrehozott bejegyzés (az `id`-val és a `createdAt`-tel, amit a szerver csinált).
 
 ### Írás és szerkesztés: egy űrlap
 
-Az új bejegyzés és a szerkesztés ugyanaz az űrlap, csak az egyik üresen indul, a másik a mentett értékekkel. Tehát egy komponens, `src/components/PostForm.jsx`, egy `initial` propszal (`null` egy új bejegyzésnél). A `useState` hívások a kezdőértéküket az `initial`-ból veszik:
+Az új bejegyzés és a szerkesztés ugyanaz az űrlap, csak az egyik üresen indul, a másik a mentett értékekkel. Tehát egy komponens, `src/components/PostForm.jsx`, egy `initial` propszal (`null` egy új bejegyzésnél). A **prop** olyan érték, amit a szülő ad át a komponensnek. A `useState` **állapotot** hoz létre: adatot, amire a komponens emlékszik, és amiből újrarajzol; itt a kezdőértékek az `initial`-ból jönnek:
 
 ```jsx file=src/components/PostForm.jsx mark=7-9,23
 import { useState } from 'react'
@@ -213,12 +211,40 @@ function PostForm({ initial }) {
       setSaving(false)
     }
   }
-  // …lent a JSX
+
+  return (
+    <form className="blog__form" onSubmit={submit}>
+      <h2>{initial ? 'Bejegyzés szerkesztése' : 'Új bejegyzés'}</h2>
+      <label className="blog__field">
+        Cím
+        <input className="blog__input" value={title} onChange={(event) => setTitle(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Címkék (vesszővel elválasztva)
+        <input className="blog__input" value={tags} onChange={(event) => setTags(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Szöveg (Markdown)
+        <textarea className="blog__input" rows={14} value={body} onChange={(event) => setBody(event.target.value)} />
+      </label>
+      {problem && <p className="blog__error">{problem}</p>}
+      <div className="blog__actions">
+        <button type="submit" className="blog__button" disabled={saving}>
+          {saving ? 'Mentés…' : 'Mentés'}
+        </button>
+        <Link className="blog__button blog__button--ghost" to={initial ? `/post/${initial.id}` : '/'}>
+          Mégse
+        </Link>
+      </div>
+    </form>
+  )
 }
+
+export default PostForm
 ```
 
 A címkéket egy szövegként gépeljük vesszőkkel ("react, notes"), és [[array]]-ként tároljuk: a `split(',')` vág, a `trim` és a `toLowerCase` rendbe teszi az egyes darabokat, a `filter(Boolean)` pedig eldobja az üreseket. Sikeres mentés után a `navigate` a bejegyzés oldalára visz. A `saving` letiltja a gombot, amíg a
-(lassú) szerver válaszol, így egy dupla kattintás nem csinál két bejegyzést. Az űrlap JSX-e három feliratozott mező (cím, címkék, egy magas szövegmező), a hibaüzenet, valamint a Mentés és a Mégse gomb; a kész fájl a megoldásban van.
+(lassú) szerver válaszol, így egy dupla kattintás nem csinál két bejegyzést. Az űrlap JSX-e három feliratozott mező (cím, címkék, egy magas szövegmező), a hibaüzenet, valamint a Mentés gomb és egy Mégse link.
 
 Az az oldal, ami dönt az "új" és a "szerkesztés" között, a `src/pages/Editor.jsx`. Szerkesztéskor a bejegyzést **az űrlap megjelenése előtt** be kell tölteni, mert a `useState(initial?.title)` a kezdőértékét csak egyszer olvassa. Így az űrlap csak akkor jelenik meg, ha az adat kész, a `key` pedig friss űrlapot indít,
 ha a cím másik bejegyzésre változik:
@@ -248,6 +274,12 @@ export default Editor
 A `PostPage`-ben, a szöveg alatt: egy Szerkesztés link (az `/edit/${id}`-ra) és egy Törlés gomb. A törlés nem vonható vissza, ezért előbb rákérdez a böngésző `window.confirm`-jével, aztán elküldi a `DELETE`-et, és visszamegy a listához:
 
 ```jsx file=src/pages/PostPage.jsx
+// a fájl tetejére:
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { send } from '../api.js'
+
+// …a komponensen belül:
 const navigate = useNavigate()
 const [problem, setProblem] = useState('')
 
@@ -278,12 +310,17 @@ eltűnt. Frissítsd az oldalt: a változtatásaid megvannak (a kamu szerver a b�
 
 A Markdown sima szöveg apró jelekkel: `# Címsor`, `**félkövér**`, `*dőlt*`, `` `kód` ``, `- listaelem`, `[link](cím)`, és a kód egy kerítéses blokkban. Egy kis olvasót mi magunk írunk (igazi projektekben könyvtárat használnak, de megírni a legjobb mód, hogy lásd, mi *a* Markdown): két lépésben dolgozik.
 
-**1. lépés: blokkok.** Olvasd a szöveget soronként, és vágd blokkokra: címsorok, listák, kód, bekezdések. `src/markdown.js` (itt csak a címsor és a bekezdés szabálya látszik; a kész fájl a felsorolásokat, a számozott listákat és a kódkerítéseket is olvassa):
+**1. lépés: blokkok.** Olvasd a szöveget soronként, és vágd blokkokra: címsorok, listák, kód, bekezdések. `src/markdown.js`. A kis `is…` függvények felismerik, milyen soron állunk. A kódblokk egy kerítéssel (három backtickkel kezdődő sorral) indul és zárul, ami közte van, változatlanul marad; a lista a szomszédos, azonos fajtájú sorokat veszi fel, és levágja róluk a `-` vagy `1.` jelet:
 
 ```js file=src/markdown.js
+const isFence = (line) => line.startsWith('```')
 const isHeading = (line) => /^#{1,3}\s+/.test(line)
+const isBullet = (line) => /^[-*]\s+/.test(line)
+const isNumbered = (line) => /^\d+\.\s+/.test(line)
+const startsBlock = (line) => isFence(line) || isHeading(line) || isBullet(line) || isNumbered(line)
 
-// Markdown szöveget blokkok listájává alakít, pl. { type: 'h2', text } vagy { type: 'p', text }.
+// Markdown szöveget blokkok listájává alakít:
+// { type: 'h1'|'h2'|'h3'|'p'|'code', text } vagy { type: 'ul'|'ol', items: [text, ...] }
 export function parseBlocks(source) {
   const lines = source.replace(/\r/g, '').split('\n')
   const blocks = []
@@ -292,14 +329,26 @@ export function parseBlocks(source) {
     const line = lines[i]
     if (line.trim() === '') {
       i++
+    } else if (isFence(line)) {
+      const code = []
+      i++
+      while (i < lines.length && !isFence(lines[i])) code.push(lines[i++])
+      i++ // a záró kerítés
+      blocks.push({ type: 'code', text: code.join('\n') })
     } else if (isHeading(line)) {
       const [, hashes, text] = /^(#{1,3})\s+(.*)$/.exec(line)
       blocks.push({ type: `h${hashes.length}`, text })
       i++
+    } else if (isBullet(line) || isNumbered(line)) {
+      const type = isBullet(line) ? 'ul' : 'ol'
+      const same = type === 'ul' ? isBullet : isNumbered
+      const items = []
+      while (i < lines.length && same(lines[i])) items.push(lines[i++].replace(/^([-*]|\d+\.)\s+/, ''))
+      blocks.push({ type, items })
     } else {
       // egy bekezdés az első üres sorig tart (vagy egy másik blokk kezdetéig)
       const paragraph = []
-      while (i < lines.length && lines[i].trim() !== '' && !isHeading(lines[i])) paragraph.push(lines[i++])
+      while (i < lines.length && lines[i].trim() !== '' && !startsBlock(lines[i])) paragraph.push(lines[i++])
       blocks.push({ type: 'p', text: paragraph.join(' ') })
     }
   }
@@ -361,13 +410,45 @@ export default Markdown
 Most használd. A `PostPage`-ben a `split('\n\n')` bekezdéseket cseréld `<Markdown source={post.body} />`-ra. Az űrlapban pedig egy **élő előnézet** a mezők mellett, ami ugyanaz a komponens, amit az éppen gépelt szöveggel etetünk:
 
 ```jsx file=src/components/PostForm.jsx
-<section className="blog__preview" aria-label="Előnézet">
-  <h2>{title || 'Előnézet'}</h2>
-  {body.trim() ? <Markdown source={body} /> : <p className="blog__status">Írj valamit a bal oldalon…</p>}
-</section>
+// a fájl tetejére:
+import Markdown from './Markdown.jsx'
+
+// …a komponensen belül:
+return (
+  <div className="blog__editor">
+    <form className="blog__form" onSubmit={submit}>
+      <h2>{initial ? 'Bejegyzés szerkesztése' : 'Új bejegyzés'}</h2>
+      <label className="blog__field">
+        Cím
+        <input className="blog__input" value={title} onChange={(event) => setTitle(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Címkék (vesszővel elválasztva)
+        <input className="blog__input" value={tags} onChange={(event) => setTags(event.target.value)} />
+      </label>
+      <label className="blog__field">
+        Szöveg (Markdown)
+        <textarea className="blog__input" rows={14} value={body} onChange={(event) => setBody(event.target.value)} />
+      </label>
+      {problem && <p className="blog__error">{problem}</p>}
+      <div className="blog__actions">
+        <button type="submit" className="blog__button" disabled={saving}>
+          {saving ? 'Mentés…' : 'Mentés'}
+        </button>
+        <Link className="blog__button blog__button--ghost" to={initial ? `/post/${initial.id}` : '/'}>
+          Mégse
+        </Link>
+      </div>
+    </form>
+    <section className="blog__preview" aria-label="Előnézet">
+      <h2>{title || 'Előnézet'}</h2>
+      {body.trim() ? <Markdown source={body} /> : <p className="blog__status">Írj valamit a bal oldalon…</p>}
+    </section>
+  </div>
+)
 ```
 
-A `<form>`-ot és ezt a részt tedd együtt egy `<div className="blog__editor">`-ba (széles képernyőn két oszlop, telefonon egy: a CSS kész).
+A `<form>` és ez a rész együtt egy `<div className="blog__editor">`-ba kerül (széles képernyőn két oszlop, telefonon egy: a CSS kész). Importáld a komponenst a `PostForm.jsx` (és a `PostPage.jsx`, ahol az útvonal `../components/Markdown.jsx`) tetején, az űrlap teljes `return`-je pedig így néz ki:
 
 :::check Ellenőrzés
 Az első bejegyzés szövege most valódi pontozott listát mutat, a "Say hello in the comments!" pedig bekezdésként; a "Why I keep state small" címsorokat, számozott listát, sötét kódblokkot és működő linket mutat. A szerkesztőben írd be: `# Hi`, majd egy új sorba
@@ -383,7 +464,7 @@ szét; két közvetlenül egymás alatti sor egy bekezdés lesz.
 
 ### Címkék és keresés
 
-Minden bejegyzésnek vannak `tags`-ei (egy tömb). A bejegyzésen és a listán a címkék linkek a címke szerint szűrt listára: `/?tag=react`. A szűrők a címbe valók (lásd a 23. leckét): a `useSearchParams` olvassa és írja őket, így egy szűrt lista könyvjelzőzhető, és a Vissza gomb működik. Egy kis komponens,
+Minden bejegyzésnek vannak `tags`-ei (egy tömb). A bejegyzésen és a listán a címkék linkek a címke szerint szűrt listára: `/?tag=react`. A szűrők a címbe valók: a router `useSearchParams` hookja a `?` utáni részt olvassa és írja, így egy szűrt lista könyvjelzőzhető, és a Vissza gomb működik. Egy kis komponens,
 `src/components/TagList.jsx`:
 
 ```jsx file=src/components/TagList.jsx
@@ -406,9 +487,14 @@ function TagList({ tags }) {
 export default TagList
 ```
 
-Tedd a `<TagList tags={post.tags} />`-t minden kártyára és a bejegyzés oldalára. A `Home`-ban a keresett szöveg és a címke a címből jön; a **keresést a szerver végzi** (a `/api/posts?q=...` a bejegyzés minden mezőjében keres), a címkeszűrő pedig egy sima `filter` azon, ami visszajött:
+Tedd a `<TagList tags={post.tags} />`-t minden kártyára (a dátum alá) és a bejegyzés oldalára (szintén a dátum alá), és mindkét fájlban importáld. A `Home`-ban a keresett szöveg és a címke a címből jön; a **keresést a szerver végzi** (a `/api/posts?q=...` a bejegyzés minden mezőjében keres), a címkeszűrő pedig egy sima `filter` azon, ami visszajött:
 
 ```jsx file=src/pages/Home.jsx
+// a fájl tetejére:
+import { Link, useSearchParams } from 'react-router-dom'
+import TagList from '../components/TagList.jsx'
+
+// …a komponensen belül:
 const [params, setParams] = useSearchParams()
 const q = params.get('q') ?? ''
 const tag = params.get('tag') ?? ''
@@ -430,9 +516,11 @@ const posts = (data ?? [])
 <input className="blog__input" type="search" value={q} placeholder="Keress a bejegyzésekben…" aria-label="Keresés"
   onChange={(event) => setParam('q', event.target.value)} />
 {tag && <p className="blog__meta">Címke: {tag} <button type="button" onClick={() => setParam('tag', '')}>Szűrő törlése</button></p>}
+// …a keresőmező és a szűrő alatt:
+{data && posts.length === 0 && <p className="blog__status">Nincs találat.</p>}
 ```
 
-A `replace: true` miatt a gépelés lecseréli a címet ahelyett, hogy betűnként új előzményt adna. Minden leütés újra kérdez a szervertől; a `useFetch` `ignore` jelzője megakadályozza, hogy egy lassú régi válasz felülírjon egy újabbat. (A 20. lecke `useDebounce`-a csökkentené a kérések számát.) Add hozzá még a "Nincs találat." üzenetet,
+A `replace: true` miatt a gépelés lecseréli a címet ahelyett, hogy betűnként új előzményt adna. Minden leütés újra kérdez a szervertől; a `useFetch` `ignore` jelzője megakadályozza, hogy egy lassú régi válasz felülírjon egy újabbat. (Ha a kérdéssel megvárnánk, amíg a gépelés megáll, ez a *debounce*, kevesebb kérés menne.) Add hozzá még a "Nincs találat." üzenetet,
 ha az `data` megérkezett, de a `posts` üres.
 
 ### Hozzászólások
@@ -440,9 +528,13 @@ ha az `data` megérkezett, de a `posts` üres.
 Egy hozzászólás egy rekord a saját gyűjteményében, `/api/comments`: `{ postId, author, text }` (az `id`-t és a `createdAt`-et a szerver adja). A kamu szerver csak "az összes hozzászólást" ismeri, ezért a `Comments` mindet betölti, és **megtartja ennek a bejegyzésnek a hozzászólásait**. Egy igazi back end a szerveren szűrne (`/api/comments?postId=3`), és ezt
 változtatnád meg legelőször. `src/components/Comments.jsx`:
 
-```jsx file=src/components/Comments.jsx mark=8,14-17
+```jsx file=src/components/Comments.jsx mark=12,18-21
+import { useState } from 'react'
+import { send } from '../api.js'
+import { useFetch } from '../useFetch.js'
+
 function Comments({ postId }) {
-  const { data, reload } = useFetch('/api/comments')
+  const { data, loading, reload } = useFetch('/api/comments')
   const [author, setAuthor] = useState('')
   const [text, setText] = useState('')
   const [problem, setProblem] = useState('')
@@ -462,15 +554,60 @@ function Comments({ postId }) {
       setProblem(error.message)
     }
   }
-  // …a JSX: egy címsor a darabszámmal, a lista, és egy kis űrlap (név, szöveg, Küldés)
+
+  return (
+    <section className="blog__form">
+      <h3>{comments.length} hozzászólás</h3>
+      {loading && !data && <p className="blog__status">Betöltés…</p>}
+      {data && comments.length === 0 && <p className="blog__status">Még nincs hozzászólás.</p>}
+      <ul className="blog__comments">
+        {comments.map((comment) => (
+          <li key={comment.id} className="blog__comment">
+            <strong>{comment.author}</strong>{' '}
+            <span className="blog__meta">{new Date(comment.createdAt).toLocaleDateString()}</span>
+            <p>{comment.text}</p>
+          </li>
+        ))}
+      </ul>
+      <form className="blog__form" onSubmit={submit}>
+        <label className="blog__field">
+          A neved
+          <input className="blog__input" value={author} onChange={(event) => setAuthor(event.target.value)} />
+        </label>
+        <label className="blog__field">
+          Hozzászólás
+          <textarea className="blog__input" rows={3} value={text} onChange={(event) => setText(event.target.value)} />
+        </label>
+        {problem && <p className="blog__error">{problem}</p>}
+        <div className="blog__actions">
+          <button type="submit" className="blog__button">Küldés</button>
+        </div>
+      </form>
+    </section>
+  )
 }
+
+export default Comments
 ```
 
-Sikeres `POST` után az űrlap szövege törlődik, a `reload()` pedig újra elkéri a listát, így megjelenik az új hozzászólás. Mutasd a `<Comments postId={id} />`-t a cikk alatt a bejegyzés oldalán.
+Sikeres `POST` után az űrlap szövege törlődik, a `reload()` pedig újra elkéri a listát, így megjelenik az új hozzászólás. A `submit` alatti JSX egy címsor a darabszámmal, a lista és egy kis űrlap. Mutasd a `<Comments postId={id} />`-t a cikk alatt a bejegyzés oldalán; két egymás melletti elemnek burkoló kell, az üres `<>…</>`:
+
+```jsx file=src/pages/PostPage.jsx
+// a fájl tetejére:
+import Comments from '../components/Comments.jsx'
+
+// …a return-ben, a régi {post && …} helyére:
+{post && (
+  <>
+    <article className="blog__article">…</article>
+    <Comments postId={id} />
+  </>
+)}
+```
 
 ### Cím minden oldalnak
 
-A böngészőfül minden oldalon ugyanazt mondja, hacsak nem változtatod, a cím pedig az, ami a könyvjelzőkben, az előzményekben és a keresési találatokban látszik. Egy [[custom hook]] beállítja, amíg egy oldal látszik, és **visszateszi a régit**, amikor az oldal elmegy, és erre való az effekt takarító függvénye. `src/usePageTitle.js`:
+A böngészőfül minden oldalon ugyanazt mondja, hacsak nem változtatod, a cím pedig az, ami a könyvjelzőkben, az előzményekben és a keresési találatokban látszik. Egy [[custom hook]] beállítja, amíg egy oldal látszik, és **visszateszi a régit**, amikor az oldal elmegy, és erre való az effekt takarító függvénye. (Az effekt, a `useEffect`, olyan kód, ami a komponens kirajzolása után fut; a visszaadott takarító függvény a következő futás előtt és a komponens eltűnésekor fut le.) `src/usePageTitle.js`:
 
 ```js file=src/usePageTitle.js
 import { useEffect } from 'react'
@@ -491,6 +628,10 @@ export function usePageTitle(title) {
 Használd a bejegyzés oldalán (a `post` az első renderelésnél még nincs betöltve, ezért a `post ?` ellenőrzés), a listában és a szerkesztőben pedig egy sima `usePageTitle('Workshop Notes')`-szel:
 
 ```jsx file=src/pages/PostPage.jsx
+// a fájl tetejére:
+import { usePageTitle } from '../usePageTitle.js'
+
+// …a komponensen belül:
 usePageTitle(post ? `${post.title} · Workshop Notes` : 'Workshop Notes')
 ```
 

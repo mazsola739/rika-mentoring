@@ -1,8 +1,8 @@
 # What we build
 
 A window to the sky: the **astronomy picture of the day**, with its title and explanation, a calendar to visit any earlier day,
-favorites, and a gallery of the days before. The picture comes from a server, so you practise what lesson 14 started (loading and
-error states, your `useFetch` hook), and learn three new things: handling **dates**, showing a different thing depending on what
+favorites, and a gallery of the days before. The picture comes from a server, so you practise loading and
+error states with a `useFetch` hook, and learn three new things: handling **dates**, showing a different thing depending on what
 the server sends (a picture on some days, a video on others), and **caching**, so the same day is never asked for twice.
 
 The server is the course's pretend one (`src/fakeApi.js`): it has a picture for every day of the past, drawn in code, so there
@@ -14,29 +14,28 @@ are no image files and no API key.
 - A cache, previous / next / random day, and a gallery of the days before with a large view. | about 2 hours
 :::
 
-**Before you start you need:** lesson 14 (`fetch`, loading and error states, the `useFetch` hook).
+**Helpful to know (recommended, not required):** loading data with `fetch`, loading and error states, and custom hooks. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/15-space-explorer/exercise space-explorer
+git clone --single-branch -b 15-space-explorer/start https://github.com/mazsola739/rika-mentoring.git space-explorer
 cd space-explorer
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `space-explorer` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Space Explorer". `src/App.css` is ready (classes `space`, `space__card`, …). `src/useFetch.js` is
-the hook from lesson 14, `src/fakeApi.js` the pretend server and `src/useLocalStorage.js` the storage hook.
+a ready [[custom hook|custom hook]] that loads data, `src/fakeApi.js` the pretend server and `src/useLocalStorage.js` a hook that keeps a value in the browser.
 :::
 
 ### What day is it?
@@ -58,7 +57,7 @@ real apps with real deadlines need more care.
 
 ### Asking for the picture
 
-`useFetch` gives back `data`, `loading` and `error`. The address is `/api/apod?date=…`. Replace the content of `src/App.jsx`:
+A hook is a function starting with `use` that gives a component an ability. `useFetch(url)` asks the address for data and gives back `data`, `loading` (still waiting), `error` and `reload` (ask again); it asks again when the address changes. The address is `/api/apod?date=…`. Replace the content of `src/App.jsx`:
 
 ```jsx file=src/App.jsx mark=1-4,7-11,16-24
 import './App.css'
@@ -109,7 +108,7 @@ explanation says "Time-lapse", today is a video day: the server sends no picture
 
 ### Choosing a day
 
-The date becomes state, and a date input changes it. The attribute `max` stops the browser from offering days in the future (the
+The date becomes [[state]] (`useState`: a value the component remembers; changing it draws the screen again), and a date input changes it. The attribute `max` stops the browser from offering days in the future (the
 server would answer with an error for them, so we also guard in the code):
 
 ```jsx file=src/App.jsx
@@ -185,7 +184,7 @@ picture alone will not find it. When the data can be of several kinds, test each
 ### Favorites
 
 A day that you like should be easy to find again. A favorite is a small object, `{ date, title }`, and the list lives in
-`localStorage` through `useLocalStorage`. A button toggles the current day: if it is already a favorite, remove it, else add it.
+`localStorage` (the browser's small storage, kept after a refresh) through `useLocalStorage`, which works like `useState` but also saves the value under the given name. A button toggles the current day: if it is already a favorite, remove it, else add it.
 
 ```jsx file=src/App.jsx mark=1,4-8,11-12,16-25
 import { useLocalStorage } from './useLocalStorage.js'
@@ -215,7 +214,7 @@ const toggleFavorite = () =>
 </section>
 ```
 
-The title is saved with the date, so the list can show it without asking the server for every favorite.
+The title is saved with the date, so the list can show it without asking the server for every favorite. The `key` on each button is a unique value by which React tells list items apart.
 
 :::check Check
 Mark two days as favorites: two buttons appear in the list. Click one: the page jumps to that day. Click "Favorite ★" on a day
@@ -264,7 +263,7 @@ export function useApod(date) {
 }
 ```
 
-A `Map` is like an object with any value as a key, with `has`, `get` and `set`. It lives **outside** the components, at the top of
+[[useEffect]] runs code after React has drawn the screen, again when a value in its list changes; the function it returns (the cleanup) runs before that, so a late answer is ignored. A `Map` is like an object with any value as a key, with `has`, `get` and `set`. It lives **outside** the components, at the top of
 the file: it stays when components come and go, so every part of the app shares it. `getApod` is a plain function (usable
 anywhere, also for the gallery below), and `useApod` is the hook around it, with the same `data`, `loading`, `error` and
 `reload` as `useFetch`. In `App`, swap one import and one line:
@@ -324,7 +323,7 @@ somewhere in the last year.
 
 Under the main picture, a grid of the six days before the chosen one, each a small thumbnail. A click opens a larger view in a
 `<dialog>`: a built-in HTML element that is a window above the page, with a dimmed backdrop, that closes on ++Esc++. We need a
-**ref** to call its `showModal()` method, because opening is an action, not something you describe in JSX. Create
+**ref** (made with `useRef`: a box whose `.current` React fills with the element that has `ref={…}`) to call its `showModal()` method, because opening is an action, not something you describe in JSX. Create
 `src/components/Gallery.jsx`:
 
 ```jsx file=src/components/Gallery.jsx mark=7-8,10-19,21-23,28-38

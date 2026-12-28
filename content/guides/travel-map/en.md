@@ -8,28 +8,27 @@ A travel bucket list on a map, but not of our Earth: of **Cloudreach**, a made-u
 - Visited regions colored in, statistics and a shareable link. | about 2 hours
 :::
 
-**You need:** lessons 1–41 (state, refs, `localStorage`, file upload, and SVG from the earlier lessons).
+**Helpful to know** (recommended, not required): state and refs, `localStorage`, file upload and SVG.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/42-travel-map/exercise travel-map
+git clone --single-branch -b 42-travel-map/start https://github.com/mazsola739/rika-mentoring.git travel-map
 cd travel-map
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `travel-map` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
-The page shows the title "Travel Bucket List". `src/App.css` is ready (class names `trip`, `trip__map`, `trip__pin`, `trip__row`, …). Also in `src/`: `world.js` (the islands and regions), `seed.js` (five starting places), `photo.js` (the picture shrinker from before) and `useLocalStorage.js`.
+The page shows the title "Travel Bucket List". `src/App.css` is ready (class names `trip`, `trip__map`, `trip__pin`, `trip__row`, …). Also in `src/`: `world.js` (the islands and regions), `seed.js` (five starting places), `photo.js` (`readPhoto` shrinks a chosen picture so that it can be saved) and `useLocalStorage.js`.
 :::
 
 ### The world is data
@@ -40,7 +39,9 @@ A **place** is: `{ id, name, island, x, y, status, note, photo }`, where `island
 
 ### The list
 
-Keep the places in the saving hook, with the seed as the first value, and add a form. At this level a new place is put at the centre of the island you pick from a list; the next level will let you click the map instead.
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`. The form’s fields are *controlled*: each shows a state value and writes every change back to it.
+
+`useState` keeps a value and draws the component again when it changes. `useLocalStorage` (ready in the exercise) works the same way, but also saves the value in `localStorage`, the browser’s small text store, so it survives a reload. Keep the places in it, with the seed as the first value, and add a form. At this level a new place is put at the centre of the island you pick from a list; the next level will let you click the map instead.
 
 ```jsx file=src/components/AddPlace.jsx
 import { useState } from 'react'
@@ -128,7 +129,7 @@ const App = () => {
 export default App
 ```
 
-You have written `add`, `change` and `remove` many times by now. They are the same shape here: a new array each time, a new object for the changed place.
+`add`, `change` and `remove` never edit the old list: each makes a new array, and `change` makes a new object for the changed place, because React only notices a change when it gets a new value.
 
 :::check Check
 Five places with a filled dot for the ones you have been to. Add one on an island of your choice: it appears at the end and survives a reload. Change a status, delete one. The beginner level is done: commit.
@@ -214,7 +215,7 @@ const pick = (x, y) => {
 }
 ```
 
-`AddPlace` loses its island select and its `onAdd`: on submit it calls `onStart({ name, status })`; while `pending` is set it shows "Now click an island on the map to pin it." and a Cancel button instead of the form. The last question: the map gives us a click in **screen pixels**, but `islandAt` wants **map units**. The browser can convert, because it knows how it scaled the `viewBox`. In `WorldMap` keep a ref to the `svg`, and on a click:
+`AddPlace` loses its island select and its `onAdd`: on submit it calls `onStart({ name, status })`; while `pending` is set it shows "Now click an island on the map to pin it." and a Cancel button instead of the form. The last question: the map gives us a click in **screen pixels**, but `islandAt` wants **map units**. The browser can convert, because it knows how it scaled the `viewBox`. In `WorldMap` keep a ref to the `svg` (`useRef` gives a box that holds a value, here the element itself, without drawing anything again), and on a click:
 
 ```jsx file=src/components/WorldMap.jsx
 import { useRef } from 'react'
@@ -243,7 +244,7 @@ const click = (event) => {
 
 Zoom is the width: the SVG is `width: ${scale * 100}%` inside a scrolling box, and the `viewBox` keeps everything in proportion (including the click conversion, which still works at any zoom). Two buttons change a `scale` state between 1 and 2.5, in steps of 0.5.
 
-The selected place gets a detail card (`src/components/Detail.jsx`): its island and region, a status select, a `textarea` for the note, and a photo with an upload and a remove button, all through `change(id, { … })`. The photo uses `readPhoto` as in the mood board; the note saves on every keystroke, as in the job tracker. A "Delete place" button closes the card by also clearing `selected`.
+The selected place gets a detail card (`src/components/Detail.jsx`): its island and region, a status select, a `textarea` for the note, and a photo with an upload and a remove button, all through `change(id, { … })`. The photo uses `readPhoto(file)` from `photo.js`, which gives back a small copy of the picture as text, so it can be saved with the place; the note is saved on every keystroke, because each change updates `places`. A "Delete place" button closes the card by also clearing `selected`.
 
 :::check Check
 The map shows twelve islands with their names and five pins, green for been and pink for want. Click a pin or a row: both highlight. Type a name and press "Add", then click an island: a pin appears right where you clicked, and the card opens. Click the sea: the hint says it is the sea, and nothing is added. Zoom in and click again: the pin still lands under the pointer. Write a note, add a photo, reload: all saved. The intermediate level is done: commit.

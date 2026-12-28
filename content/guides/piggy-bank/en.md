@@ -12,29 +12,28 @@ together: the entries, the balance and the goal. You also learn to calculate wit
 - A chart per month with Recharts, sample data, and an export to a CSV file. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 26 (components, props, state, `useEffect`, lists, forms).
+**Helpful to know beforehand** (recommended, not required): components, props, state, `useEffect`, lists and forms.
 
-**A small change in style.** From this lesson on, components are written as [[arrow functions|arrow function]]:
-`const App = () => { … }` instead of `function App() { … }`. They do exactly the same job and are the style most projects
+**How components are written here.** This lesson writes components as [[arrow functions|arrow function]]:
+`const App = () => { … }` instead of `function App() { … }`. Both do exactly the same job, and arrows are the style most projects
 use today. The only visible difference is the `const` in front and the `=>`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/27-piggy-bank/exercise piggy-bank
+git clone --single-branch -b 27-piggy-bank/start https://github.com/mazsola739/rika-mentoring.git piggy-bank
 cd piggy-bank
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `piggy-bank` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Piggy Bank". `src/App.css` is ready and styles the class names used below (`wallet`,
@@ -124,7 +123,7 @@ The page shows "Balance €0.00". It will move as soon as there are entries.
 ### The entry form
 
 The form has two choices (deposit or withdraw), an amount and a note. It keeps its own fields in state and only hands up the
-finished entry through the `onAdd` prop. Create `src/components/EntryForm.jsx`:
+finished entry through the `onAdd` prop. (State is data the component remembers, made with `useState`; a prop is something the parent passes in.) Create `src/components/EntryForm.jsx`:
 
 ```jsx file=src/components/EntryForm.jsx
 import { useState } from 'react'
@@ -176,7 +175,7 @@ export default EntryForm
 
 An input always gives its value as **text**, so `Number(amount)` turns it into a number. `!(value > 0)` is true for an empty
 field, for zero, for a negative number and for `NaN`, so all of those are ignored. The deposit/withdraw choice is
-an `is-active` button pair, the same pattern as the filter buttons in the to-do lesson. Use it in `App`:
+an `is-active` button pair, two buttons where the chosen one gets the extra class. Use it in `App`:
 
 ```jsx file=src/App.jsx
 import EntryForm from './components/EntryForm.jsx'
@@ -188,7 +187,7 @@ import EntryForm from './components/EntryForm.jsx'
 ### The list of entries
 
 Each entry is a row: the note, the amount with its sign, and a delete button. Show the list, or a friendly line when there is
-nothing yet:
+nothing yet. (The `key` on each row is a unique id that lets React tell the rows apart)
 
 ```jsx file=src/App.jsx
 {entries.length === 0 ? (
@@ -264,8 +263,8 @@ In the list in `App`, show the category and the date under the note. The row's t
 
 ### A filter
 
-Filter buttons show one category at a time. Like in the to-do list, the filter is state and the shown list is
-**derived**: the real `entries` stay whole.
+Filter buttons show one category at a time. The filter is state and the shown list is
+**derived** (calculated on every draw): the real `entries` stay whole.
 
 ```jsx file=src/App.jsx
 import { useReducer, useState } from 'react'
@@ -350,7 +349,7 @@ everything: the bar is empty, not negative.
 
 Close the tab and the piggy bank is empty. Two small changes keep it. First, the starting state is read from
 [[localStorage]] when the wallet is created: `useReducer` accepts a third argument, a function that makes the initial state
-(it runs only once, at the start). Second, a [[useEffect]] writes the wallet back whenever it changes:
+(it runs only once, at the start). Second, a [[useEffect]] writes the wallet back whenever it changes. (An effect is code that runs after the component is drawn, again when the listed values change)
 
 ```jsx file=src/App.jsx
 import { useEffect, useReducer, useState } from 'react'

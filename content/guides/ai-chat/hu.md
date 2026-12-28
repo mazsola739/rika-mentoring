@@ -10,31 +10,32 @@ Egy chat asszisztens, amilyet ismersz: beírsz egy kérdést, a válasz **szavan
 - Több beszélgetés reducerrel, kódkiemelés és másolás, újragenerálás, válasz jegyzetekből. | kb. 3 óra
 :::
 
-**Szükséged lesz:** az 1–47. leckére (state, effect, `useReducer`, `async`/`await`).
+**Jó, ha ismered** (ajánlott, de nem feltétel): state és effectek, `useReducer` és `async`/`await`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt belekezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. leckében van, a 0. lépés):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/48-ai-chat/exercise ai-chat
+git clone --single-branch -b 48-ai-chat/start https://github.com/mazsola739/rika-mentoring.git ai-chat
 cd ai-chat
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `ai-chat` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon "Chat assistant" látszik. A `src/App.css` kész (osztálynevek: `ai`, `ai__message`, `ai__code`, `ai__dots`, …). Két adatfájl is jár hozzá: a `src/answers.js` (a `makeAnswer(question)` egy előre megírt választ ad vissza **Markdown** szövegként, kulcsszavak alapján; a válaszok angolul vannak) és a `src/notes.js` (három kis jegyzet, a haladó szinten használjuk).
 :::
 
 ### Egy kis várakoztató segéd
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
 
 Egy igazi asszisztensnek időre van szüksége a válaszhoz, ezért az oldalnak mutatnia kell, hogy vár. Az időt egy olyan függvénnyel szimuláljuk, ami egy ideig nem csinál semmit. Készítsd el a `src/stream.js` fájlt:
 
@@ -46,13 +47,15 @@ A `setTimeout` később hív meg egy függvényt; ha `Promise`-ba csomagoljuk, e
 
 ### Üzenetek és a szövegdoboz
 
-Egy üzenetnek van `id`-ja, `role`-ja (`'user'` vagy `'assistant'`) és `text`-je. A `src/components/Message.jsx` csak egy buborék: a CSS minden szerepnek más oldalt és színt ad.
+Egy üzenetnek van `id`-ja, `role`-ja (`'user'` vagy `'assistant'`) és `text`-je. A `src/components/Message.jsx` csak egy buborék: a CSS minden szerepnek más oldalt és színt ad. Az üzenetet [[props]]-ként kapja: így érkeznek egy komponens bemenetei a szülőtől.
 
 ```jsx file=src/components/Message.jsx
 const Message = ({ message }) => <div className={`ai__message ai__message--${message.role}`}>{message.text}</div>
 
 export default Message
 ```
+
+A lent használt `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst. A szövegmező *vezérelt*: ezt az értéket mutatja, és minden változást visszaír bele.
 
 A `src/components/Composer.jsx` a szövegdoboz küldés gombbal. Az Enter küld, a ++Shift++ + ++Enter++ új sort csinál (mint minden chat appban):
 
@@ -148,7 +151,7 @@ const App = () => {
 export default App
 ```
 
-A `setMessages((old) => …)` függvényes forma itt fontos: a második hívás egy `await` után történik, amikor a `messages` változó ebben a closure-ben már régi; az `old` mindig a legfrissebb lista. A [[ref]] az üzenetdobozon lehetővé teszi, hogy az effect minden változás után az aljára görgesse.
+A `setMessages((old) => …)` függvényes forma itt fontos: a második hívás egy `await` után történik, amikor a `messages` változó ebben a closure-ben már régi; az `old` mindig a legfrissebb lista. A `useEffect` a képernyő kirajzolása után futtat kódot, itt valahányszor a `messages` vagy a `waiting` változik. A [[ref]] az üzenetdobozon lehetővé teszi, hogy az effect minden változás után az aljára görgesse.
 
 :::check Ellenőrzés
 Írd be: "what is a component", és nyomj ++Enter++-t: megjelenik a te buborékod jobbra, három pötty pulzál egy másodpercig, aztán balra megjelenik a válasz. A válaszban olyan jelek látszanak, mint a `**`, a `-` és a visszafelé dőlő idézőjelek: ez Markdown, amit egyelőre sima szövegként rajzolunk ki. Kérj egy "joke"-ot, aztán valami furcsát ("pizza"): ez a tartalék válasz. A Shift+Enter új sort csinál. A kezdő szint kész: commit.
@@ -360,7 +363,7 @@ A választ HTML szöveggé alakítani és `dangerouslySetInnerHTML`-lel beszúrn
 
 ### A chat mentése
 
-Minden egyetlen tömb, így a mentés a szokásos páros: lusta kezdőérték és egy effect. Az `App`-ban:
+Minden egyetlen tömb, így a mentéshez két dolog kell: egy függvényként megadott kezdőérték, ami csak egyszer olvassa ki a `localStorage`-ot (a böngésző kis szövegtárát), és egy effect, ami minden változás után kiírja. Az `App`-ban:
 
 ```jsx file=src/App.jsx
 const KEY = 'ai-chat-messages'
@@ -387,7 +390,7 @@ Beszélgess röviden, és töltsd újra az oldalt: minden megvan. A középhalad
 
 ### Sok beszélgetés: egy reducer
 
-Több chatnél minden művelet beágyazott állapotot érint (a chatek listája, egy chat, egy üzenet), pont az a helyzet, amire a `useReducer` való. Az állapot: `{ current, chats: [{ id, title, messages }] }`. Készítsd el a `src/chatReducer.js` fájlt:
+Több chatnél minden művelet beágyazott állapotot érint (a chatek listája, egy chat, egy üzenet), pont az a helyzet, amire a `useReducer` való. A **reducer** egy függvény, ami megkapja a jelenlegi állapotot és egy *actiont* (azt, hogy mi történt), és visszaadja az új állapotot; a `useReducer` futtatja, és ad egy `dispatch`-et, amivel actiont küldhetsz. Az állapot: `{ current, chats: [{ id, title, messages }] }`. Készítsd el a `src/chatReducer.js` fájlt:
 
 ```js file=src/chatReducer.js
 // State: { current: id, chats: [{ id, title, messages: [{ id, role, text }] }] }. Every case returns a new state.
@@ -423,7 +426,7 @@ export const chatReducer = (state, action) => {
 }
 ```
 
-Két kis segéd végzi egyszer a másolást (`updateChat`, `updateMessage`), ugyanaz a trükk, mint a kanban leckében. A chat címe az első kérdés első 30 betűje. A reducernek **tisztának** kell lennie, ezért sosem hív `crypto.randomUUID()`-t: az id-k az actionökben érkeznek (`id`, `freshId`, `userId`, `assistantId`).
+Két kis segéd végzi egyszer a másolást (`updateChat`, `updateMessage`). A chat címe az első kérdés első 30 betűje. A reducernek **tisztának** kell lennie, ezért sosem hív `crypto.randomUUID()`-t: az id-k az actionökben érkeznek (`id`, `freshId`, `userId`, `assistantId`).
 
 Told át a képernyőt a `src/components/Chat.jsx`-be (üzenetlista, görgető effect és a composer), és adj hozzá egy `src/components/Sidebar.jsx`-et (a chatek listája: Új gomb, chatenként egy gomb kis törlő kereszttel, és a jegyzetek listája a későbbiekhez):
 

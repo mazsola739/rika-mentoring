@@ -10,31 +10,32 @@ The "server" is the course's pretend one (`src/fakeApi.js`): 80 made-up posts wi
 - Nested replies of any depth, and infinite scroll. | about 2.5 hours
 :::
 
-**You need:** lessons 1–45 (fetching with `useEffect`, routing, custom hooks).
+**Helpful to know** (recommended, not required): fetching with `useEffect`, routing and custom hooks.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/46-feed/exercise feed
+git clone --single-branch -b 46-feed/start https://github.com/mazsola739/rika-mentoring.git feed
 cd feed
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `feed` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows "Community feed". `src/App.css` is ready (class names `fd`, `fd__post`, `fd__vote`, `fd__comment`, …). `src/fakeApi.js` is the pretend server (its addresses are listed at the top; this lesson uses `/api/feed`), and `src/timeAgo.js` turns a date into "3 hours ago". `react-router-dom` is installed.
 :::
 
 ### Talking to the server
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
 
 The pretend server answers like a real one, so we wrap it once and give each question a name. A failed answer (`ok` is `false`) becomes a thrown error that carries the server's own message. Make `src/api.js`:
 
@@ -82,6 +83,8 @@ export default VoteBox
 
 `aria-pressed` tells a screen reader which button is on, and `aria-live="polite"` makes it announce the score when it changes. The component shows the vote but does not decide anything: it calls `onVote(post, value)` and lets the parent handle it. Then `src/components/PostCard.jsx`:
 
+In `PostCard`, `post` and `onVote` are [[props]]: the inputs a component gets from its parent.
+
 ```jsx file=src/components/PostCard.jsx
 import { timeAgo } from '../timeAgo.js'
 import VoteBox from './VoteBox.jsx'
@@ -105,7 +108,7 @@ export default PostCard
 
 ### Loading the feed
 
-In `App.jsx` a first, simple `Feed`: ask for page 1 when the page opens, and show the three states every server call has: loading, failed, done. The `ignore` flag is the usual guard: if the component goes away before the answer arrives, the answer is dropped.
+In `App.jsx` a first, simple `Feed`: ask for page 1 when the page opens, and show the three states every server call has: loading, failed, done. `useState` keeps a value and draws the component again when it changes; `useEffect` runs code after the screen is drawn (with `[]`, only once). The `ignore` flag is a guard: if the component goes away before the answer arrives, the answer is dropped.
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
@@ -267,7 +270,7 @@ return (
 
 ### Pages: the feed and a post
 
-A post needs its own page, so we add the router (you know it from the webshop). In `App.jsx`, `Feed` moves to `src/pages/Feed.jsx` (with its imports) and `App` becomes the router:
+A post needs its own page, so we add a **router**: it shows one component per address (`HashRouter` writes the address after a `#`), `Link` changes it without a reload, and `useParams` reads the `:id` part. In `App.jsx`, `Feed` moves to `src/pages/Feed.jsx` (with its imports) and `App` becomes the router:
 
 ```jsx file=src/App.jsx
 import { HashRouter, Link, Route, Routes } from 'react-router-dom'
@@ -592,6 +595,8 @@ A recursive component without an end. Here the end is `comment.replies.map(...)`
 
 ### Infinite scroll
 
+A [[custom hook]] is a function of your own whose name starts with `use` and that uses other hooks. `useRef`, used in the second one below, gives a box that keeps a value between renders without drawing anything again.
+
 The feed has 8 pages. Instead of page buttons, we load the next page when the end of the list scrolls into view. Two pieces: a hook that loads pages, and a hook that notices the end. First `src/useFeed.js`. It does what the effect in `Feed` did, but for a **page number** that grows, and it appends:
 
 ```jsx file=src/useFeed.js
@@ -742,5 +747,5 @@ Loading the next page again while the previous one is still loading: you get dup
 :::
 
 :::try Try it
-Add a vote on comments (a `vote` field and a PATCH route would be the server's part; `applyVote` already works on any `{ myVote, score }`), or a "Hot" sort that mixes score and age. Communities (`c/baking`) could be filters in the address (`#/c/baking`) with a `useParams` in the feed. Login, so posts have real authors, is what the previous lesson built.
+Add a vote on comments (a `vote` field and a PATCH route would be the server's part; `applyVote` already works on any `{ myVote, score }`), or a "Hot" sort that mixes score and age. Communities (`c/baking`) could be filters in the address (`#/c/baking`) with a `useParams` in the feed. A login, so that posts have real authors, would need a real server.
 :::

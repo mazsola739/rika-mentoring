@@ -10,149 +10,34 @@ the other two extend it.
 - Subtle animations, a Lighthouse score of 90+, and the page live on GitHub Pages. | about 3 hours
 :::
 
-**Before you start you need:** nothing, this is the first lesson. A little HTML helps, but it is not required: we
+**Before you start you need:** nothing beyond the basics. A little HTML helps, but it is not required: we
 explain everything you need.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-(The same setup, in one place, is on the [Before you start](../../../start.html) page.)
+You can do this lesson on its own. Installing the programs, git, GitHub and how a React project is put together are taught in [the basics](../../../start.html): if you have not done that yet, start there.
 
-You need three programs, all free:
-
-- **Node.js** (the LTS version, [nodejs.org](https://nodejs.org)): it runs the [[development server]] on your
-  computer, a small program that serves your page to the browser and refreshes it after every save.
-- A **code editor**, for example [VS Code](https://code.visualstudio.com).
-- **Git** ([git-scm.com](https://git-scm.com)): it saves the states of your work, and at the advanced level you use it
-  to put your page online. On Windows you install it separately; on a Mac the first `git` command offers to install it.
-
-You give commands in a [[terminal]]: a window where you talk to the computer in text instead of clicks. [[npm]] comes
-with Node.js: it downloads the [[packages|package]] (ready-made code, such as React) that the project uses. The
-development server is run by [[Vite]], the tool the exercise is built on.
-
-**Get the course from GitHub.** [[GitHub]] is a website where programmers keep their projects and share them. A project
-there is a [[repository]] (repo for short): a folder whose history [[git]] keeps, so every saved state of its files can
-be looked up again. The whole course is one repository, `rika-mentoring`. Every lesson is a folder in it (this one is
-`lessons/01-portfolio`), with two projects inside: `exercise`, the starting project you build on, and `solution`, the
-finished app that you can try on the Solution tab. The **Exercise on GitHub** button at the top of this page shows this
-lesson's `exercise` folder on GitHub.
-
-Make a folder of your own for the course, for example `react-course` in your Documents folder. Open it in your editor
-(in VS Code: **File** → **Open Folder**), then open a terminal (in VS Code: the **Terminal** menu → **New Terminal**):
-it starts in the folder you opened. Type this command and press ++Enter++:
+The starting project is on the lesson’s own branch. Run this in your lessons folder:
 
 ```shell
-git clone https://github.com/mazsola739/rika-mentoring.git
-```
-
-To [[clone]] a repository is to copy it to your computer with its whole history: a `rika-mentoring` folder appears in
-`react-course`. It stays connected to GitHub, so later one command brings the new lessons: `git pull`, run in that
-folder (`cd rika-mentoring` steps into it, then `git pull`, and `cd ..` steps back out). If you already have the repository from an earlier lesson,
-you do not clone it again: a `git pull` in it is enough. If the terminal does not recognise `git`, close VS Code and
-open it again (more in the Common mistake box below).
-
-If you would rather click: on the [repository's page](https://github.com/mazsola739/rika-mentoring) choose **Code** →
-**Download ZIP**, and unpack the downloaded file into your work folder. The unpacked folder is called
-`rika-mentoring-main` (Windows may put it inside a second folder of the same name). In it you find the same `lessons`
-folder: copy the exercise out of it with the file manager as described below, opening `rika-mentoring-main` where the
-text says `rika-mentoring`. A ZIP is a one-off copy, though: it does not update, so for new lessons you download it
-again. You need git for this lesson anyway, so cloning is the easier way.
-
-**Copy the exercise.** You never work inside the repository itself. Copy the lesson's `exercise` folder out of it into
-your work folder, and name the copy `me-myself-and-react`: the repository stays as it was (so `git pull` keeps
-working), and your work is a project of your own. In the file manager: open `rika-mentoring` → `lessons` →
-`01-portfolio`, select the `exercise` folder and copy it (++Ctrl++ + ++C++, on a Mac ++Cmd++ + ++C++), go back to
-`react-course` and paste it (++Ctrl++ + ++V++, on a Mac ++Cmd++ + ++V++), then rename the copy (on Windows ++F2++, on a
-Mac ++Enter++). Or type this in the terminal, which is still in `react-course`:
-
-```shell
-cp -r rika-mentoring/lessons/01-portfolio/exercise me-myself-and-react
-```
-
-`cp -r` copies a folder with everything in it into a new folder, the one you name at the end. VS Code's terminal on
-Windows (PowerShell) understands it too. Your work folder now holds two folders: `rika-mentoring`, the repository from
-GitHub, which you leave as it is, and `me-myself-and-react`, your copy of the exercise, where you work.
-
-```text
-react-course/
-  rika-mentoring/
-  me-myself-and-react/
-```
-
-**Start it.** Open your copy in the editor (**File** → **Open Folder** → `me-myself-and-react`): not the work folder,
-and not the `exercise` folder inside the repository, because the commands have to run where `package.json` is, and your
-work belongs in your copy. Then open a terminal again (**Terminal** → **New Terminal**) and type these two commands one
-at a time, pressing ++Enter++ after each:
-
-```shell
+git clone --single-branch -b 01-portfolio/start https://github.com/mazsola739/rika-mentoring.git me-myself-and-react
+cd me-myself-and-react
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-`npm install` downloads the project's packages (React and Vite); you need it only once. `npm run dev` starts the
-development server.
+Open the `me-myself-and-react` folder in your editor. The starting point is already saved (the "Starting point" commit).
 
 :::check Check
-The terminal prints an address, usually `http://localhost:5173`. Open it in your browser: you see "Hello, React!".
-Leave the server running in this terminal while you work. ++Ctrl++ + ++C++ stops it.
+The terminal prints an address, usually `http://localhost:5173`. Open it in your browser: you see "Hello, React!". Leave the server running while you work.
 :::
 
-:::mistake Common mistake
-If `npm install` says it cannot find `package.json`, the terminal is in the wrong folder, for example in `react-course`.
-Open the `me-myself-and-react` folder itself in the editor (the one with `package.json` in it), then open a new
-terminal. If the terminal does not recognise `git` or `npm` at all, close VS Code and open it again: a terminal only
-finds the programs that were installed before it started.
-:::
-
-**Save the starting point.** Your copy is a plain folder for now: the repository it came from stayed behind in
-`rika-mentoring`. Make it a repository of its own, so that git can save your progress. Leave the server running, and
-open a second terminal for git (the **+** button in the terminal panel); it opens in `me-myself-and-react` too. First,
-once on your computer, tell git your own name and e-mail: it writes them into every save (a commit, explained below).
-The example shows Pat Example's details. If you later put the project on GitHub, this address is public in your commits.
-
-```shell
-git config --global user.name "Pat Example"
-git config --global user.email "pat@example.com"
-```
-
-Then, in your copy:
-
-```shell
-git init -b main
-git add .
-git commit -m "Starting point"
-```
-
-`git init -b main` makes the folder a git repository: from now on git keeps its history, in a hidden `.git` folder.
-`-b main` calls its [[branch]] (the line of saved states) `main`: GitHub expects this name at the advanced level.
-`git add .` picks every file of the folder for saving (the dot means "this folder"), and `git commit -m "Starting point"`
-saves them as a [[commit]]: a snapshot of all the files, with a short message that says what it is. Git leaves out
-`node_modules`, the downloaded packages: the `.gitignore` file lists what it ignores, and `npm install` can download
-them again at any time.
-
-:::check Check
-On Windows, `git add .` may print a warning for each file ("LF will be replaced by CRLF"), now and at later commits
-too. It is harmless: git only tells you that it will write the line endings (the invisible mark at the end of every
-line) the Windows way. Go on with `git commit`. Then `git log` lists the commits: now there is one, "Starting point",
-with your name and the date. When the list does not fit in the window, git shows it page by page, and ++Q++ takes you
-back.
-:::
-
-:::mistake Common mistake
-If `git commit` answers "Author identity unknown" ("Please tell me who you are"), git does not know your name yet: run
-the two `git config` lines, then the `git commit` again. If `git init` does not know `-b`, your Git is older than
-version 2.28: install the latest one from git-scm.com.
-:::
-
-:::concept Your copy becomes a git repository
-`me-myself-and-react` is now a repository of its own, with no connection to `rika-mentoring`: what you commit here stays
-in your project, and at the advanced level this is the repository you put on GitHub. As you work:
-
-- When a step works, commit it: `git add .`, then `git commit -m "Hero done"`. At the end of every level the guide
-  reminds you.
-- `git log` lists your commits.
-- If something goes badly wrong, `git restore .` takes the files back to your last commit. New files you created stay.
+:::concept Saving your work
+When a step is done and works, commit it in a second terminal: `git add .`, then `git commit -m "Hero done"`. `git restore .` puts the files back to the last commit.
 :::
 
 ### What is a React component?
@@ -212,8 +97,8 @@ function Hello({ name }) {
 Both versions get a `name` from outside (a prop; more on props in the next step) and write it into the greeting with
 `{name}`.
 
-From lesson 27 on we write components in an even shorter form, the [[arrow function]]:
-`const Hello = ({ name }) => <h1>Hello, {name}!</h1>`. Until then our components stay in the easy-to-read form above.
+There is an even shorter way to write a component, the [[arrow function]]:
+`const Hello = ({ name }) => <h1>Hello, {name}!</h1>`. In this lesson our components stay in the easy-to-read form above.
 Small helper functions, such as the one we hand to `map` soon, are written as arrow functions already:
 `(skill) => <li>{skill}</li>` means "take a skill and give back a list item".
 
@@ -808,8 +693,8 @@ Put the form into the contact section: at the top of `Contact.jsx` add
 address.
 
 :::concept Where does the message go?
-Nowhere yet: the "Thank you" shows how the page reacts. Sending it for real needs a server; in later lessons with APIs we
-look at how a React page talks to a server. The Solution tab already goes one step further: it "sends" the message to a
+Nowhere yet: the "Thank you" shows how the page reacts. Sending it for real needs a server, a program on another computer
+that receives the message; that is not part of this lesson. The Solution tab already goes one step further: it "sends" the message to a
 pretend server inside the browser, so you can see a "Sending…" state and, now and then, an error on purpose. Your
 version does not need that yet.
 :::
@@ -910,7 +795,7 @@ the first push; with a free account GitHub Pages works only with public reposito
 your copy goes there, not into `rika-mentoring`, which stays as it is. On the empty repository's page GitHub shows a
 "…or push an existing repository from the command line" part: copy the commands there into your second terminal (the
 one in `me-myself-and-react`). `git remote add origin` with your repository's address connects your project to that
-repository, `git branch -M main` makes sure the branch is called `main` (since `git init -b main` it already is), and
+repository, `git branch -M main` renames your branch to `main` (the download called it `01-portfolio/start`), and
 `git push -u origin main` pushes your commits there (`-u` makes git remember this destination, so later a plain
 `git push` is enough).
 

@@ -15,36 +15,35 @@ real service only the address changes.
 - The last known rates saved for when the server fails, and favorite currency pairs. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 13 (components, props, state, `useEffect`, the `useLocalStorage` hook).
+**Helpful to know (recommended, not required):** components, props, state, `useEffect` and saving data with `localStorage`. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/14-currency-converter/exercise currency-converter
+git clone --single-branch -b 14-currency-converter/start https://github.com/mazsola739/rika-mentoring.git currency-converter
 cd currency-converter
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `currency-converter` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Currency Converter". `src/App.css` is ready and styles the class names used below (`currency`,
 `currency__card`, …). `src/currencies.js` holds a table of currencies; `src/fakeApi.js` is the pretend server, and
-`src/useLocalStorage.js` is the hook from the earlier lessons. We use the last two at the higher levels.
+`src/useLocalStorage.js` is a ready [[hook]] that works like `useState` but also saves the value in the browser. We use the last two at the higher levels.
 :::
 
 ### The amount and the currencies
 
 Three pieces of information change as the user types: the amount, the currency we convert **from**, and the one we convert
-**to**. Each is a piece of [[state]]. The amount is kept as text: while someone types, the field may hold `""` or `"1."`, and a
+**to**. Each is a piece of [[state]]: a value made with `useState` that the component remembers, and changing it draws the screen again. The amount is kept as text: while someone types, the field may hold `""` or `"1."`, and a
 number cannot say that. Both currency fields are the same dropdown, so we make a small component for it. Create
 `src/components/CurrencySelect.jsx`:
 
@@ -70,7 +69,7 @@ export default CurrencySelect
 ```
 
 The component does not know anything about conversion: it gets the current `value` and a function `onChange` to call with the new
-code. That is a **controlled** dropdown, as in the earlier lessons. Use it in `App`:
+code. Those two are [[props]], inputs a component gets from the one that uses it. That is a **controlled** dropdown: it shows the value it is given and reports every change. The `key` on each `<option>` is a unique value by which React tells list items apart. Use it in `App`:
 
 ```jsx file=src/App.jsx mark=1,3,6-8,13-25
 import { useState } from 'react'
@@ -178,7 +177,7 @@ it can fail, so it needs an "error" state. Every screen that talks to a server h
 Real services often want an **API key**: a long secret text that tells them who is asking. Never write it in the code: the code
 ends up on GitHub, and a page that runs in the browser shows its key to anybody. The usual place is a file named `.env`, which
 stays out of git, read as `import.meta.env.VITE_RATES_KEY`. Even then, a key in a browser app is only hidden from the repository,
-not from visitors. This lesson's server needs no key, so there is nothing to hide; later lessons come back to it.
+not from visitors. This lesson's server needs no key, so there is nothing to hide.
 :::
 
 ### A `useFetch` hook
@@ -224,7 +223,7 @@ export function useFetch(url) {
 }
 ```
 
-Read it slowly, it holds the whole lesson. The [[useEffect]] runs when the `url` changes (and when `attempt` changes, which is how
+Read it slowly, it holds the whole lesson. A custom hook is a function whose name starts with `use` and that uses other hooks. [[useEffect]] runs code after React has drawn the screen; here it runs when the `url` changes (and when `attempt` changes, which is how
 `reload` works: it asks again by changing a number). A response has `ok` set to `false` for an error status (400, 404, 503), and
 `fetch` does **not** throw for those, so we check `res.ok` ourselves and throw the server's message. `.catch` collects every
 failure in one place.
@@ -428,7 +427,7 @@ save button says "Saved" for a pair that is already in the list, and is disabled
 :::
 
 :::try Try it
-A button to remove a favorite (`filter`, as in the to-do list). Or show the result for a list of five currencies at once from one
+A button to remove a favorite (`filter` makes a new list without it). Or show the result for a list of five currencies at once from one
 request: the answer already holds all the rates of the base, so one `useRates` call is enough. A real 30-day chart needs a server
 that gives historical rates; with a real service, you would add one more `useFetch` call and draw the points as small bars.
 :::

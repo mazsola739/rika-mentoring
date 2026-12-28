@@ -10,30 +10,29 @@ tartalmazza egy dolgokból álló listán: **c**reate, **r**ead, **u**pdate és 
 - Teendő szerkesztése helyben, és gomb a kész teendők törlésére. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–8. lecke (komponensek, propok, állapot, `useEffect`).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, a propokat és az állapotot.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/09-todo/exercise todo-list
+git clone --single-branch -b 09-todo/start https://github.com/mazsola739/rika-mentoring.git todo-list
 cd todo-list
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `todo-list` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „To-Do List” cím látszik. Az `src/App.css` kész, és a lent használt osztályneveket stílusozza (`todo`,
-`todo__form`, `todo__item`, …). A feladat tartalmazza az `src/useLocalStorage.js` fájlt is: a tanulókártyák leckében írt hookot, amelyet a
-középszinten használunk.
+`todo__form`, `todo__item`, …). A feladat tartalmazza az `src/useLocalStorage.js` fájlt is, egy kis kész [[hook]]ot,
+amelyet a középszinten használunk.
 :::
 
 ### Teendő felvétele
@@ -75,6 +74,11 @@ function TaskForm({ onAdd }) {
 
 export default TaskForm
 ```
+
+Az `{ onAdd }` egy [[prop|props]], egy érték (itt függvény), amelyet a szülő a címkére ír. A `useState('')`
+[[állapotot|state]] hoz létre, egy értéket, amelyet a React megjegyez a komponensnek: a `text` az érték, a `setText`
+megváltoztatja, és a React újrarajzol. A mező [[vezérelt|controlled]]: a `text`-et mutatja, az `onChange` pedig minden
+leütött betűt eltárol.
 
 Az űrlap `onSubmit`-ját figyeljük, nem a gomb kattintását: így az ++Enter++ is hozzáad a mezőben. Az űrlap elküldése újratöltené az oldalt, ezért az
 `event.preventDefault()` megakadályozza. Az üres szöveget figyelmen kívül hagyjuk, hozzáadás után pedig kiürítjük a mezőt. Most az `App`:
@@ -240,7 +244,9 @@ Adj hozzá három teendőt, pipálj ki egyet. A „Folyamatban” kettőt mutat,
 ### Egy lista, amely megmarad
 
 Zárd be a fület, és a teendők eltűnnek. A `src/useLocalStorage.js` `useLocalStorage`-e a `useState` közvetlen helyettesítője, amely az értéket a
-böngészőben is elmenti, és az elején visszaolvassa (az ikertestvérét a 6. leckében írtad; nyisd meg a fájlt, és látod, hogy ugyanaz az ötlet). Az `App`-ban cserélj ki egy sort, és adj hozzá egy importot:
+böngészőben is elmenti, és az elején visszaolvassa. A [[hook]] olyan függvény, amelynek a neve `use`-zal kezdődik; ez a
+`useState`-tel tartja az értéket, minden változás után `useEffect`-tel elmenti a [[localStorage]]-ba (szöveg, amelyet a
+böngésző egy név alatt megőriz), és ugyanazt a párt adja vissza, mint a `useState`. Az `App`-ban cserélj ki egy sort, és adj hozzá egy importot:
 
 ```jsx file=src/App.jsx mark=1,4
 import { useLocalStorage } from './useLocalStorage.js'

@@ -1,8 +1,8 @@
 # Mit építünk?
 
 Egy ablak az égboltra: a **nap csillagászati képe** címmel és magyarázattal, egy naptár, amivel bármelyik korábbi napra
-ellátogathatsz, kedvencek, és az előző napok galériája. A kép egy szerverről jön, így gyakorolod, amit a 14. lecke elkezdett
-(betöltés és hiba állapot, a `useFetch` hook), és három újdonságot tanulsz: a **dátumok** kezelését, azt, hogyan mutass mást attól
+ellátogathatsz, kedvencek, és az előző napok galériája. A kép egy szerverről jön, így gyakorolod a betöltés és
+hiba állapot kezelését egy `useFetch` hookkal, és három újdonságot tanulsz: a **dátumok** kezelését, azt, hogyan mutass mást attól
 függően, mit küld a szerver (egyik nap képet, másik nap videót), és a **gyorsítótárat**, hogy ugyanazt a napot sose kérjük kétszer.
 
 A szerver a kurzus kamu szervere (`src/fakeApi.js`): a múlt minden napjához van egy kódból rajzolt képe, így nincs képfájl és
@@ -14,29 +14,28 @@ nincs API-kulcs.
 - Gyorsítótár, előző / következő / véletlen nap, és az előző napok galériája nagy nézettel. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** a 14. lecke (`fetch`, betöltés és hiba állapot, a `useFetch` hook).
+**Jó, ha ismered (ajánlott, nem kötelező):** adatok betöltése `fetch`-csel, betöltés és hiba állapot, saját hookok. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/15-space-explorer/exercise space-explorer
+git clone --single-branch -b 15-space-explorer/start https://github.com/mazsola739/rika-mentoring.git space-explorer
 cd space-explorer
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `space-explorer` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldal a "Space Explorer" címet mutatja. A `src/App.css` kész (osztályok: `space`, `space__card`, …). A `src/useFetch.js` a 14.
-lecke hookja, a `src/fakeApi.js` a kamu szerver, a `src/useLocalStorage.js` pedig a tároló hook.
+Az oldal a "Space Explorer" címet mutatja. A `src/App.css` kész (osztályok: `space`, `space__card`, …). A `src/useFetch.js` egy kész
+[[saját hook|custom hook]], amely adatot tölt be, a `src/fakeApi.js` a kamu szerver, a `src/useLocalStorage.js` pedig egy hook, amely egy értéket a böngészőben tart meg.
 :::
 
 ### Hányadika van ma?
@@ -58,7 +57,7 @@ sokkal óvatosabban kell bánni.
 
 ### Elkérjük a képet
 
-A `useFetch` visszaadja a `data`, `loading` és `error` értékeket. A cím: `/api/apod?date=…`. Cseréld le a `src/App.jsx` tartalmát:
+A hook egy `use`-zal kezdődő függvény, amely valamilyen képességet ad a komponensnek. A `useFetch(url)` adatot kér a címtől, és visszaadja a `data`, `loading` (még vár), `error` és `reload` (kérd újra) értékeket; ha a cím változik, újra kérdez. A cím: `/api/apod?date=…`. Cseréld le a `src/App.jsx` tartalmát:
 
 ```jsx file=src/App.jsx mark=1-4,7-11,16-24
 import './App.css'
@@ -109,7 +108,7 @@ mond, ma videós nap van: ilyenkor a szerver nem küld képet. A következő lé
 
 ### Napot választunk
 
-A dátum állapot lesz, és egy dátummező változtatja. A `max` attribútum megakadályozza, hogy a böngésző jövőbeli napot kínáljon (a
+A dátum [[állapot|state]] lesz (`useState`: megjegyzett érték, amelynek változása újrarajzolja a képernyőt), és egy dátummező változtatja. A `max` attribútum megakadályozza, hogy a böngésző jövőbeli napot kínáljon (a
 szerver hibával válaszolna rájuk, ezért a kódban is védekezünk):
 
 ```jsx file=src/App.jsx
@@ -183,7 +182,7 @@ tesztelsz, nem találod meg. Ha az adat többféle lehet, mindegyik fajtát pró
 ### Kedvencek
 
 Egy tetsző napot könnyű legyen megtalálni. A kedvenc egy kis objektum, `{ date, title }`, a lista pedig a `localStorage`-ban él a
-`useLocalStorage` révén. Egy gomb kapcsolgatja az aktuális napot: ha már kedvenc, kivesszük, különben hozzáadjuk.
+`useLocalStorage` révén (a `localStorage` a böngésző kis tárolója, frissítés után is megmarad; a hook úgy működik, mint a `useState`, de az értéket a megadott néven el is menti). Egy gomb kapcsolgatja az aktuális napot: ha már kedvenc, kivesszük, különben hozzáadjuk.
 
 ```jsx file=src/App.jsx mark=1,4-8,11-12,16-25
 import { useLocalStorage } from './useLocalStorage.js'
@@ -213,7 +212,7 @@ const toggleFavorite = () =>
 </section>
 ```
 
-A címet a dátummal együtt mentjük, így a lista úgy mutathatja, hogy nem kérdezi meg a szervert minden kedvencről.
+A címet a dátummal együtt mentjük, így a lista úgy mutathatja, hogy nem kérdezi meg a szervert minden kedvencről. A gombok `key`-e egyedi érték, amelyről a React megkülönbözteti a lista elemeit.
 
 :::check Ellenőrzés
 Jelölj meg két napot kedvencnek: két gomb jelenik meg a listában. Kattints az egyikre: az oldal arra a napra ugrik. Kattints a
@@ -263,7 +262,7 @@ export function useApod(date) {
 }
 ```
 
-A `Map` olyan, mint egy objektum, de bármi lehet a kulcsa, és van `has`, `get`, `set` művelete. A komponenseken **kívül**, a fájl
+A [[useEffect]] a rajzolás után futtat kódot, és újra, ha a listájában lévő érték változik; a visszaadott függvény (a takarítás) ez előtt fut le, így a későn érkező választ figyelmen kívül hagyjuk. A `Map` olyan, mint egy objektum, de bármi lehet a kulcsa, és van `has`, `get`, `set` művelete. A komponenseken **kívül**, a fájl
 tetején él: megmarad, amikor a komponensek jönnek-mennek, így az egész app közösen használja. A `getApod` sima függvény (bárhol
 használható, az alábbi galériában is), a `useApod` pedig a hook körülötte, ugyanazzal a `data`, `loading`, `error` és `reload`
 értékkel, mint a `useFetch`. Az `App`-ban egy importot és egy sort cserélünk:
@@ -323,7 +322,7 @@ A ← és → egy napot lép, hónaphatáron át is (lépj vissza egy hónap els
 
 A fő kép alatt a kiválasztott nap előtti hat nap rácsa, mindegyik egy kis bélyegkép. Egy kattintás nagyobb nézetet nyit egy
 `<dialog>`-ban: ez egy beépített HTML-elem, egy ablak az oldal fölött, halványított háttérrel, ami az ++Esc++-re bezárul. Egy
-**ref** kell a `showModal()` metódusához, mert a megnyitás egy művelet, nem olyasmi, amit a JSX-ben leírsz. Hozd létre a
+**ref** kell (a `useRef` adja: egy doboz, amelynek a `.current` értékébe a React azt az elemet teszi, amelyen a `ref={…}` van) a `showModal()` metódusához, mert a megnyitás egy művelet, nem olyasmi, amit a JSX-ben leírsz. Hozd létre a
 `src/components/Gallery.jsx` fájlt:
 
 ```jsx file=src/components/Gallery.jsx mark=7-8,10-19,21-23,28-38

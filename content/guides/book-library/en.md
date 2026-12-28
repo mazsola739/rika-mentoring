@@ -13,29 +13,28 @@ The catalog is the course's pretend server (`src/fakeApi.js`): `/api/books?q=ils
 - Star ratings and notes for the books you read, and a reading goal with statistics. | about 2 hours
 :::
 
-**Before you start you need:** lessons 14 and 20 (`useFetch`, `useDebounce`) and lessons 1 to 13.
+**Helpful to know beforehand** (recommended, not required): state and props, forms with controlled inputs, rendering lists, `localStorage`, loading data and custom hooks such as `useFetch` and `useDebounce`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/21-book-library/exercise book-library
+git clone --single-branch -b 21-book-library/start https://github.com/mazsola739/rika-mentoring.git book-library
 cd book-library
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `book-library` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Book Library". `src/App.css` is ready (classes `books`, `books__row`, `books__tab`, …). The exercise also holds the
-hooks you know: `useLocalStorage.js`, `useFetch.js`, `useDebounce.js`, and the pretend server `fakeApi.js`.
+ready-made hooks (functions whose name starts with `use`): `useLocalStorage.js`, `useFetch.js`, `useDebounce.js`, and the pretend server `fakeApi.js`.
 :::
 
 ### A book is an object
@@ -61,7 +60,7 @@ export const newBook = ({ title, author, cover = null, pages = 0, status = 'want
 ```
 
 The parameter is an object that is taken apart right in the signature, with **default values** (`cover = null`): the caller names only what it
-knows (`newBook({ title, author })`), and the rest has a sensible default. Now the form, `src/components/BookForm.jsx`, with three controlled fields:
+knows (`newBook({ title, author })`), and the rest has a sensible default. Now the form, `src/components/BookForm.jsx`, with three controlled fields: (controlled: the value of a field lives in **state**, made with `useState`, and every change updates it). `onAdd` is a **prop**: a function the parent passes in.
 
 ```jsx file=src/components/BookForm.jsx
 import { useState } from 'react'
@@ -102,7 +101,7 @@ export default BookForm
 ### The list
 
 The list lives in `App`, in `localStorage` (so it stays), with three functions: add, change (any fields of one book), remove. `changeBook(id, changes)` is a
-general one: it merges an object of changes into one book, so every later feature (status, rating, note) is just a call of it.
+general one: it merges an object of changes into one book, so every later feature (status, rating, note) is just a call of it. `useLocalStorage` is one of the ready hooks: it works like `useState`, but also keeps the value in the browser. The `key` on each row is a unique id that lets React tell the rows apart.
 
 ```jsx file=src/App.jsx mark=1-4,7-9,11-13,18-21
 import './App.css'
@@ -178,7 +177,7 @@ Commit the beginner level.
 
 ### Search the catalog
 
-Typing every book is slow, so we add a catalog search, with the pieces from lessons 14 and 20: a debounced text, and `useFetch`. One new trick: when the box is
+Typing every book is slow, so we add a catalog search with two ready hooks. `useDebounce(value, 400)` gives back the value only after it has stopped changing for 400 ms, so we do not ask the server on every keystroke. `useFetch(url)` loads the data from the address and returns `{ data, loading, error }`. One new trick: when the box is
 empty there is **nothing to ask**, so the URL is `null`, and `useFetch` loads nothing (the hook supports that on purpose). Create `src/components/Search.jsx`:
 
 ```jsx file=src/components/Search.jsx mark=5-6,8-9
@@ -245,8 +244,7 @@ Type `ilse`: two books appear ("Lanterns in the Fog", "The Winter Garden"). "Add
 
 ### Shelves
 
-Books are sorted into shelves by status. The shelf is a piece of state, `'all'` or a status, and the list that we show is **derived** by filtering, like
-the filters of the to-do list. The tabs show the number of books in each shelf:
+Books are sorted into shelves by status. The shelf is a piece of state, `'all'` or a status, and the list that we show is **derived** by filtering: it is calculated on every draw, not stored. The tabs show the number of books in each shelf:
 
 ```jsx file=src/App.jsx mark=1,3,4,7-13
 import { STATUSES } from './books.js'

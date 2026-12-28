@@ -3,7 +3,7 @@
 Egy mémkészítő: választasz egy képet (kész sablont vagy saját fotót), feliratokat írsz rá, állítod a betűtípust, a méretet és a színt, ide-oda húzod a feliratokat, emoji matricákat teszel rá, és az eredményt **képfájlként letöltöd**. Semmi nem
 megy sehová: a képet a saját böngésződ rajzolja egy **canvasra**. Erről szól a lecke: rajzolás kóddal (egy kép, majd szöveg körvonallal), a kész rajz visszaalakítása fájllá, és a felhasználó saját gépéről választott fájl beolvasása.
 
-A sablonok a kurzus kamu szerveréről jönnek (`/api/memes`), pont úgy, mint a 14–23. leckék adatai. A bennük lévő képek kóddal vannak rajzolva, így nincs mit letölteni vagy licencelni.
+A sablonok a kurzus kamu szerveréről jönnek (`/api/memes`), amitől úgy kérsz adatot, mint egy igazi szervertől. A bennük lévő képek kóddal vannak rajzolva, így nincs mit letölteni vagy licencelni.
 
 :::levels
 - Egy sablon választása, és felső meg alsó felirat ráírása, canvasra rajzolva. | kb. 2 óra
@@ -11,25 +11,24 @@ A sablonok a kurzus kamu szerveréről jönnek (`/api/memes`), pont úgy, mint a
 - Feliratok húzása, hozzáadása és törlése, emoji matricák, és a mentett mémek galériája (megosztással, ahol az eszköz tudja). | kb. 2,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** az 1–13. lecke és a 14. lecke (adatbetöltés, `useFetch`).
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): állapot és props, `useEffect`, listák megjelenítése és adatbetöltés.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/25-meme-generator/exercise meme-generator
+git clone --single-branch -b 25-meme-generator/start https://github.com/mazsola739/rika-mentoring.git meme-generator
 cd meme-generator
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `meme-generator` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a "Meme Generator" címet mutatja. A `src/App.css` kész (osztályok: `meme`, `meme__canvas`, `meme__thumb`, …). A `src/templates.js` három kóddal rajzolt képet tartalmaz (`TEMPLATES`, mindegyik `{ id, name, url }`). A `fakeApi.js`,
@@ -41,7 +40,7 @@ Az oldal a "Meme Generator" címet mutatja. A `src/App.css` kész (osztályok: `
 A `<canvas>` egy üres téglalap, amire **kóddal rajzolsz**: képeket, vonalakat, szöveget, színeket. Nem elemekből áll, mint az oldal többi része: ami egyszer ki van rajzolva, az csak színes pixel, és a canvas nem jegyzi meg, hogy "itt egy
 felirat van". Bármi módosításhoz **töröld, és rajzold újra az egészet**. A tollat a `canvas.getContext('2d')` adja, és minden rajzparancs (`drawImage`, `fillText`, …) ennek a tollnak a metódusa.
 
-Ez jól illik a Reacthez: az *állapot* (kép, szövegek) az igazság, és egy [[useEffect]] újrarajzolja a canvast, ha valami változik.
+Ez jól illik a Reacthez: az *állapot* (kép, szövegek) az igazság, és egy [[useEffect]] újrarajzolja a canvast, ha valami változik. (Az állapot olyan adat, amire a komponens emlékszik, a `useState` hozza létre; az effekt, a `useEffect`, olyan kód, ami a komponens kirajzolása után fut, és újra, ha a felsorolt értékek változnak.)
 
 ### Egy fájl a rajzoláshoz
 
@@ -105,7 +104,7 @@ Nézzük végig a részeit:
 
 ### Egy sablon két felirattal
 
-A `src/App.jsx` tartja az [[state]]-et: a választott képet, a betöltött képet és két szöveget. A canvast egy [[ref]] éri el. Két effekt van: az egyik betölti a képet, ha a választás változik, a másik rajzol.
+A `src/App.jsx` tartja az [[state]]-et: a választott képet, a betöltött képet és két szöveget. A canvast egy [[ref]] éri el. (A ref, a `useRef`-ből, egy doboz, ami az újrarajzolások között megőrzi az értékét; a React ebbe teszi a valódi elemet.) Két effekt van: az egyik betölti a képet, ha a választás változik, a másik rajzol.
 
 ```jsx file=src/App.jsx
 import { useEffect, useRef, useState } from 'react'
@@ -174,7 +173,7 @@ function App() {
 export default App
 ```
 
-Az első effekt `ignore` jelzője ugyanaz a trükk, mint a `useFetch`-ben: ha a választás megváltozik, mielőtt az első kép betöltődött volna, a későn érkező válasz nem nyerhet.
+Az első effekt `ignore` jelzője a későn érkező válaszok ellen véd: az effekt által visszaadott függvény (takarítás) állítja be, így ha a választás megváltozik, mielőtt az első kép betöltődött volna, a későn érkező válasz nem nyerhet.
 
 :::check Ellenőrzés
 Egy színes sablon két fehér, fekete körvonalú felirattal. Gépelj a mezőkbe: a feliratok gépelés közben változnak. Kattints egy másik bélyegképre: a kép cserélődik, a feliratok maradnak. Commitold a kezdő szintet.
@@ -189,7 +188,7 @@ Semmi nem rajzolódik, és nincs hibaüzenet. A szokásos okok: a canvasra **a k
 
 ### Sablonok a kamu szerverről
 
-A `templates.js` három képe csak a kezdéshez kellett. Az igazi sablonok a `/api/memes`-ről jönnek, ahogy a filmek a 20. leckében: a `useFetch` hookkal, ami már benne van a feladatban. A válasz `{ results: [{ id, name, url, width, height }] }`. Töröld a
+A `templates.js` három képe csak a kezdéshez kellett. Az igazi sablonok a `/api/memes`-ről jönnek, a feladatban már benne lévő `useFetch` hookkal: ez betölti a címet, és `data`, `loading`, `error` és `reload` értékeket ad. A válasz `{ results: [{ id, name, url, width, height }] }`. Töröld a
 `src/templates.js` fájlt és az importját, a választót pedig tedd komponensbe, `src/components/TemplatePicker.jsx`:
 
 ```jsx file=src/components/TemplatePicker.jsx
@@ -246,7 +245,7 @@ useEffect(() => {
 }, [url])
 ```
 
-A választó fölött mutasd a betöltés és a hiba állapotát a 14. leckéből (`{loading && …}`, a hibánál egy "Újra" gombbal, ami a `reload`-ot hívja). A `problem` egy új `useState('')`, ami egy megjelenítendő üzenetet tart egy
+A választó fölött mutasd a kérés betöltés és hiba állapotát (`{loading && …}`, a hibánál egy "Újra" gombbal, ami a `reload`-ot hívja). A `problem` egy új `useState('')`, ami egy megjelenítendő üzenetet tart egy
 `<p className="meme__error">`-ban.
 
 :::check Ellenőrzés
@@ -469,7 +468,7 @@ A × töröl egy réteget. A kép üres részére nyomni nem csinál semmit.
 ### Mentett mémek galériája
 
 A "Mentés a galériába" egy kis másolatot tart a böngészőben. A `toDataURL('image/jpeg', 0.8)` kisebb fájlt ad, mint a PNG (a 0,8 a minőség), és ez számít, mert a `localStorage` csak néhány megabájtot tárol. A listát az
-`useLocalStorage` hook tartja, amit a feladat már tartalmaz, a legújabb elöl és **tizenkettőre korlátozva**:
+`useLocalStorage` hook tartja, amit a feladat már tartalmaz (olyan, mint a `useState`, de az érték megmarad a böngészőben), a legújabb elöl és **tizenkettőre korlátozva**:
 
 ```jsx file=src/App.jsx
 const [gallery, setGallery] = useLocalStorage('meme-gallery', [])
@@ -538,5 +537,5 @@ canvas *megjelenített* dobozából számold, sosem a 600 pixeles rajzméretből
 
 :::try Próbáld ki
 **Forgatás, és egy igazi back end.** Egy rétegnek lehetne `angle` szöge: a `drawMeme`-ben `ctx.save()` után `ctx.translate(x, y)`, `ctx.rotate(angle)`, rajzolás a `0, 0` pontra, majd `ctx.restore()`; a szerkesztőben egy csúszka állítja. Egy olyan galériához, amit mások is látnak, a
-mentett képeket egy szerverre **töltenéd fel** (egy `POST` a fájllal) a `localStorage` helyett, a galéria pedig egy `GET`-ből jönne, amit a 26. lecke (és később a back end leckék) mutat meg a bejegyzésekkel.
+mentett képeket egy szerverre **töltenéd fel** (egy `POST` a fájllal) a `localStorage` helyett, a galéria pedig egy `GET`-ből jönne, ahogy a bejegyzéseket kezelő appok csinálják.
 :::

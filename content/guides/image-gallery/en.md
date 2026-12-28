@@ -11,25 +11,24 @@ clean up after yourself.
 - Upload your own pictures from your computer. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 11 (components, state, lists, `useEffect`).
+**Helpful to know (recommended, not required):** components, state, lists and `useEffect`. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/12-image-gallery/exercise image-gallery
+git clone --single-branch -b 12-image-gallery/start https://github.com/mazsola739/rika-mentoring.git image-gallery
 cd image-gallery
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `image-gallery` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Image Gallery". The exercise brings `src/App.css` (ready classes `gallery`, `gallery__grid`,
@@ -42,7 +41,7 @@ internet. Open it: each picture is a small SVG (a sky, a sun, two hills), turned
 
 Each picture becomes a button with the picture in it: a button, so that the keyboard can reach it, and not just a click on an
 `<img>`. The `alt` text describes the picture for people who cannot see it. We remember which picture is open by its **place** in the list,
-and `null` means "none": the big view is shown only when there is a number.
+and `null` means "none": the big view is shown only when there is a number. That place is [[state]] (`useState`): a value the component remembers, and changing it draws the screen again.
 
 ```jsx file=src/App.jsx mark=1,3,6,11-24
 import { useState } from 'react'
@@ -77,7 +76,7 @@ export default App
 ```
 
 `map` gives its function the item and, as a second value, its place (`position`). `loading="lazy"` tells the browser to fetch a
-picture only when it is about to scroll into view, which matters with real photos.
+picture only when it is about to scroll into view, which matters with real photos. The `key` is a unique value by which React tells the list items apart.
 
 :::check Check
 Twelve colorful pictures in a grid, which zoom a little when the mouse is over them. Nothing opens yet. ++Tab++ moves from picture to
@@ -89,7 +88,7 @@ picture.
 The big view is a modal: it covers the page, the rest is greyed out and cannot be clicked, ++Esc++ closes it. The browser has an
 element for exactly this, `<dialog>`, and it does the hard parts: keeping the focus inside and handling Esc. React does not know about
 its "open" state, so we reach the real element through a [[ref]] and call `showModal()` ourselves, once, after it is on the page:
-that is a job for [[useEffect]]. Create `src/components/Lightbox.jsx`:
+that is a job for [[useEffect]], which runs your code after React has drawn the screen (the empty list `[]` at its end means: only the first time). A ref comes from `useRef`: a box whose `.current` React fills with the element that has `ref={…}`. `image` and `onClose` below are [[props]], the inputs `App` gives the component. Create `src/components/Lightbox.jsx`:
 
 ```jsx file=src/components/Lightbox.jsx mark=1,3-4,7-10,12-33,35
 import { useEffect, useRef } from 'react'
@@ -155,7 +154,7 @@ twice to catch problems, so the `if (!dialog.open)` check is needed.
 ### Previous, Next and the arrow keys
 
 The lightbox shows one picture, and `App` knows its place, so stepping means changing the number: `+1` or `-1`, going round at the
-ends with the remainder trick from the flashcards. The step function uses the **updater form** of `setIndex`: `setIndex((current) => …)`
+ends: `%` is the remainder of a division, so `(current + change + length) % length` always lands between 0 and `length - 1`. The step function uses the **updater form** of `setIndex`: `setIndex((current) => …)`
 receives the latest value, which is safer when it is called from timers and listeners that may remember an old one. In `App`:
 
 ```jsx file=src/App.jsx mark=2,5-11

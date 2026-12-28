@@ -10,25 +10,25 @@ körben egy listán, és az első igazi saját hookodat, amely a böngészőben 
 - „Tudtam” és „Még gyakorlom” gomb haladásjelzővel, és lapozás a nyílbillentyűkkel. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–5. lecke (komponensek, állapot, `useEffect`).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, az állapotot és a
+`useEffect`-et.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/06-flashcards/exercise flashcards
+git clone --single-branch -b 06-flashcards/start https://github.com/mazsola739/rika-mentoring.git flashcards
 cd flashcards
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `flashcards` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Flashcards” cím látszik. A feladat hozza a kártyákat, a `src/cards.js` fájlt (nyolc kérdés a Reactról, angolul:
@@ -67,6 +67,11 @@ function Card({ card }) {
 
 export default Card
 ```
+
+A `{ card }` a kártyát veszi ki a [[propokból|props]], vagyis azokból az értékekből, amelyeket a szülő a címkére ír. A
+`useState(false)` [[állapotot|state]] hoz létre, egy értéket, amelyet a React megjegyez ennek a komponensnek: a `flipped`
+az érték, a `setFlipped` megváltoztatja, és a React újrarajzol. Az `onClick` egy függvényt kap (`() => …`), amelyet a
+React kattintáskor meghív, a `feltétel ? ez : az` pedig kiválasztja az osztályt.
 
 Az egész kártya egy `<button>`: billentyűzettel fókuszálható, és ++Szóköz++ vagy ++Enter++ lenyomásra extra kód nélkül
 megfordítható, az `aria-pressed` pedig megmondja a képernyőolvasónak, melyik oldala van felül. Benne a `card__inner` az a rész,
@@ -304,7 +309,7 @@ Kattints a Keverésre: a sorrend megváltozik, a számláló visszaugrik „1 / 
 
 Egy frissítés eldobja a sorrendet és a helyedet. A böngésző [[localStorage]]-a szöveget őriz egy név alatt, a fül bezárása után is;
 csak szöveget tárol, ezért az értékeket `JSON.stringify`-jal (érték szöveggé) és `JSON.parse`-szal (szöveg vissza értékké)
-alakítjuk. Az „állapot, amelyet el is mentünk” minta több leckében visszatér, ezért [[saját hook|custom hook]]: `use`-zal kezdődő
+alakítjuk. Az „állapot, amelyet el is mentünk” minta sok appban hasznos, ezért [[saját hook|custom hook]]: `use`-zal kezdődő
 függvény, amely belül más hookokat használ. Hozd létre a `src/useLocalStorage.js` fájlt:
 
 ```js file=src/useLocalStorage.js mark=1,4-12,14-16,18-19
@@ -330,7 +335,8 @@ export function useLocalStorage(key, initial) {
 ```
 
 Pontosan úgy néz ki, mint a `useState`, és ez a lényeg. A kezdőértéket a tárból olvassa (vagy `initial`, ha nincs mentve semmi, vagy
-a mentett szöveg hibás: ezt a `try … catch` kapja el). Az effekt minden változás után elmenti az értéket: a `[key, value]` függőségi
+a mentett szöveg hibás: ezt a `try … catch` kapja el). A `useEffect` az oldal kirajzolása után futtat egy függvényt; itt
+minden változás után elmenti az értéket: a `[key, value]` függőségi
 lista azt jelenti, hogy „fusson újra, valahányszor ezek egyike változik”. Az `App`-ban cserélj ki két `useState` sort:
 
 ```jsx file=src/App.jsx mark=1,4-5
@@ -359,7 +365,7 @@ app nevével.
 
 Egy tanulóappnak tudnia kell, mit tudsz már. Az ismert kártyák azonosítóit egy mentett tömbben tartjuk (a hook harmadik használata),
 és két gomb állítja: a „Tudtam” hozzáadja a kártyát, a „Még gyakorlom” eltávolítja, és mindkettő a következő kártyára lép. Mindig **új**
-tömböt készítünk, sosem `push`-oljuk a régibe:
+tömböt készítünk, sosem `push`-oljuk a régibe, mert a React csak akkor rajzol újra, ha újat kap:
 
 ```jsx file=src/App.jsx mark=2,4-8,11-18,21-24
 // …az App-ban:

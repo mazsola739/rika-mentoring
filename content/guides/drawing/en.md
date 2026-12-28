@@ -10,25 +10,24 @@ undo works by keeping **snapshots** of the picture in a stack.
 - Redo, lines, rectangles and ellipses with a live preview, and pen pressure. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 34 (components, state, `useRef`, `useEffect`, the canvas from the snake lesson).
+**Helpful to know (recommended, not required):** components, state, `useRef`, `useEffect`, the canvas. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/35-drawing/exercise drawing-app
-cd drawing-app
+git clone --single-branch -b 35-drawing/start https://github.com/mazsola739/rika-mentoring.git drawing
+cd drawing
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `drawing` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Drawing App". `src/App.css` is ready (class names `paint`, `paint__canvas`, `paint__swatch`, `paint__tool`, …). Nothing else is needed: no pictures, no libraries.
@@ -36,7 +35,7 @@ The page shows the title "Drawing App". `src/App.css` is ready (class names `pai
 
 ### A canvas to draw on
 
-Like in the snake lesson, a `<canvas>` is painted with commands through its 2D **context**, and we reach the element with a [[ref]]. A canvas has a resolution (`width` and `height` in its own pixels) and a
+A `<canvas>` is a blank rectangle that is painted with commands through its 2D **context**, and we reach the element with a [[ref]] (`useRef`: a box whose `.current` stays the same across draws). A canvas has a resolution (`width` and `height` in its own pixels) and a
 size on the page (the CSS makes it fill the width): if the two differ, positions need converting, which we will do in a moment. A new canvas is **transparent**, so we paint it white first, which also makes
 the saved picture white instead of see-through:
 
@@ -66,6 +65,8 @@ const App = () => {
 
 export default App
 ```
+
+`const App = () => { … }` is the component written as an arrow function (the same as `function App() { … }`), and `useEffect(…, [])` runs once, after the canvas is on the page.
 
 ### Pointer events
 
@@ -125,7 +126,7 @@ Draw on the white sheet with the mouse: a smooth line follows. Click once withou
 
 ### Choosing a colour
 
-The colour is state, a row of round buttons chooses it, and the drawing reads it. Add a list of colours and the swatches:
+The colour is [[state]] (`useState`: a value React remembers; setting it draws again), a row of round buttons chooses it, and the drawing reads it. Add a list of colours and the swatches:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'

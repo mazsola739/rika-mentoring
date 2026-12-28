@@ -11,25 +11,24 @@ that changes **over time** (with `setInterval` and its cleanup), a reducer that 
 - Time passes while the page is closed, growth stages and a mini-game. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 30 (components, state, `useEffect`, `useReducer`, `localStorage`).
+**Helpful to know (recommended, not required):** components and props, state, `useEffect`, `useReducer`, `localStorage`. Each is explained briefly where it appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/31-virtual-pet/exercise virtual-pet
+git clone --single-branch -b 31-virtual-pet/start https://github.com/mazsola739/rika-mentoring.git virtual-pet
 cd virtual-pet
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `virtual-pet` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Virtual Pet". `src/App.css` is ready (class names `pet`, `pet__stage`, `pet__creature`, `pet__bar`, …), with the
@@ -61,7 +60,7 @@ export const petReducer = (pet, action) => {
 ```
 
 `clamp` keeps a number between 0 and 100: `Math.max(0, …)` lifts anything below 0, and `Math.min(100, …)` cuts anything above 100.
-Playing is fun but a little tiring, so it also costs 5 food. The reducer never changes the old pet: each case returns a new object.
+Playing is fun but a little tiring, so it also costs 5 food. The reducer never changes the old pet: each case returns a new object. A **reducer** is just such a function: it gets the old [[state]] and an action, and returns the new state. `(pet, action) => { … }` is an **arrow function**, a shorter way to write `function (pet, action) { … }`.
 
 ### Meters
 
@@ -85,7 +84,7 @@ export default Meter
 ```
 
 The `role="progressbar"` and the `aria-` attributes tell a screen reader what the bar is and how full it is. Below 30 the bar turns pink, a
-warning that comes from a plain condition on the value.
+warning that comes from a plain condition on the value. `const Meter = ({ label, value }) => (…)` is a component written as an arrow function; `{ label, value }` picks out its [[props]], the values the parent passes in.
 
 ### A face
 
@@ -159,7 +158,7 @@ export default App
 ```
 
 `useReducer(petReducer, undefined, newPet)`: the third argument is a function that makes the first state, so `newPet` runs once (the second
-argument is not needed, hence `undefined`).
+argument is not needed, hence `undefined`). `useReducer` keeps the pet as [[state]], a value React remembers between draws: `dispatch(action)` sends an action to the reducer, and React draws the page again with the result.
 
 :::check Check
 A green pet with a smile and two meters at 80. Click "Play" a few times: Fun goes to 100, Food drops. Nothing makes them fall by itself yet. The
@@ -235,7 +234,7 @@ useEffect(() => {
 }, [pet])
 ```
 
-`Date.now()` is the current time as a number of milliseconds, easy to save and to subtract.
+`Date.now()` is the current time as a number of milliseconds, easy to save and to subtract. `localStorage` is a small store of text in the browser that survives a refresh; `JSON.stringify` turns an object into text, and `JSON.parse` turns it back.
 
 :::check Check
 Feed the pet to full, refresh the page: it is as you left it (the meters then keep falling from there). A "New egg" button is a one-liner for you:

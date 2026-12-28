@@ -11,36 +11,35 @@ a **notification**. A chart and a "which one should I cancel?" tip finish it.
 - A "renewing soon" banner, browser notifications, a spending chart, cancel tips. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 27 (components, state, lists, forms, `reduce`, `localStorage`).
+**Helpful to know beforehand** (recommended, not required): components, state, lists, forms, `reduce` and `localStorage`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/28-subscriptions/exercise subscription-tracker
-cd subscription-tracker
+git clone --single-branch -b 28-subscriptions/start https://github.com/mazsola739/rika-mentoring.git subscriptions
+cd subscriptions
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `subscriptions` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Subscription Tracker". `src/App.css` is ready (class names `subs`, `subs__form`, `subs__item`, …).
 The exercise also has three small files: `src/money.js` (`money(9.99)` gives `€9.99`), `src/sample.js` (pretend subscriptions
-with made-up names) and `src/useLocalStorage.js` (the hook from the to-do lesson). `recharts` is in `package.json`.
+with made-up names) and `src/useLocalStorage.js` (a ready hook: like `useState`, but the value stays in the browser). `recharts` is in `package.json`.
 :::
 
 ### A subscription is an object
 
 A subscription is `{ id, name, price }`, where `price` is what you pay per month. The list is an [[array]] in [[state]] in `App`,
-and the form that adds one is its own component. Create `src/components/SubForm.jsx`:
+and the form that adds one is its own component. (State is data a component remembers, made with `useState`; when it changes, React redraws. The components here are written as arrow functions, `const SubForm = (…) => { … }`, which does the same as `function SubForm(…) { … }`; `onAdd` is a **prop**, a function the parent passes in.) Create `src/components/SubForm.jsx`:
 
 ```jsx file=src/components/SubForm.jsx
 import { useState } from 'react'
@@ -86,7 +85,7 @@ The form keeps its two fields; the finished subscription goes up through `onAdd`
 
 ### The list and the total
 
-In `App`, the list of subscriptions, a function that adds (with an `id` from `crypto.randomUUID()`, as in the to-do lesson),
+In `App`, the list of subscriptions, a function that adds (with a unique `id` from `crypto.randomUUID()`, which also serves as the `key` that lets React tell the rows apart),
 one that removes (`filter`), and the total, a `reduce` over the list:
 
 ```jsx file=src/App.jsx
@@ -355,7 +354,7 @@ const soon = rows.filter((row) => row.days <= 3)
 
 Browsers can show a small message of the operating system, but only with the user's **permission**, and only when asked by
 a click. `Notification.requestPermission()` asks, and `new Notification(title, { body })` shows one. Some browsers have no
-`Notification` at all, so we check first:
+`Notification` at all, so we check first. (`useEffect` is code that runs after the component is drawn, again when the listed values change.)
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
@@ -383,7 +382,7 @@ useEffect(() => {
 ```
 
 The notification is shown by an effect, right after the permission is granted. A page that is closed cannot notify anyone: for
-that you would need a server that pushes messages, which is a topic of a later lesson. This is the part of the lesson where
+that you would need a server that pushes messages, which is beyond this lesson. This is the part of the lesson where
 the browser may ask a question, so it is a good thing that it is only asked after a click.
 
 :::check Check
@@ -393,8 +392,8 @@ browser's question: a notification with the name appears. If you refuse, the but
 
 ### A spending chart
 
-A pie (donut) chart of the monthly cost per category. The data is a `reduce` into an object, as in the last lesson, then one slice
-per key. Create `src/components/SpendingChart.jsx`:
+A pie (donut) chart of the monthly cost per category. The data is a `reduce` that builds an object with one total per category, then one slice
+per key. The chart parts come from the Recharts library: you describe the chart in JSX and it draws it. Create `src/components/SpendingChart.jsx`:
 
 ```jsx file=src/components/SpendingChart.jsx
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
@@ -462,5 +461,5 @@ lesson is done: commit it.
 
 :::try Try it
 Let the user mark a subscription as **paused**: it stays in the list but is left out of the totals. Or add a currency switch
-with a fixed rate (use the exchange rate idea from lesson 14, but a constant is enough here).
+with a fixed rate (multiply every price by the rate; a constant is enough).
 :::

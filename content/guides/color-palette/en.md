@@ -11,25 +11,24 @@ React's rules, and how to listen to the keyboard.
 - Text that is always readable on its color, and the palette copied as CSS. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 6 (components, state, `useEffect`).
+**Before you start you need:** the basics. It helps, but is not required, to know components, state and `useEffect`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/07-color-palette/exercise color-palette
+git clone --single-branch -b 07-color-palette/start https://github.com/mazsola739/rika-mentoring.git color-palette
 cd color-palette
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `color-palette` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Color Palette Generator". `src/App.css` is ready and styles the class names used below (`cp`,
@@ -63,7 +62,10 @@ few times. Paste a result into a color field of any picture editor to see it. Re
 ### A palette in state
 
 The palette is a list of five colors, so it is an array in state. `Array.from({ length: 5 }, randomColor)` builds an array
-of five places and fills each with the result of `randomColor`. The button replaces the whole array:
+of five places and fills each with the result of `randomColor`. [[State]] is a value React remembers for a component:
+`useState(makePalette)` calls `makePalette` once for the starting value and gives back the value (`colors`) and the
+function that changes it (`setColors`), which makes React redraw. In the JSX, `map` makes one element per color, and
+each needs a `key` so that React can tell them apart. The button replaces the whole array:
 
 ```jsx file=src/App.jsx mark=1,3,5,8,13-24
 import { useState } from 'react'
@@ -107,8 +109,10 @@ Five colored strips, each with its hex code. "New palette" changes them all.
 
 ### A swatch you can copy
 
-Each strip becomes a component with its own little state: whether its code was just copied. The code is a button, and the
-click copies it with the clipboard you know from the password generator. Create `src/components/Swatch.jsx`:
+Each strip becomes a component with its own little state: whether its code was just copied. It gets `hex` as a
+[[prop|props]], a value written on its tag. The code is a button, and the click copies it with
+`navigator.clipboard.writeText`. That takes a moment, so in an `async` function we wait for it with `await`, and
+`setTimeout` switches "Copied!" back after some milliseconds. Create `src/components/Swatch.jsx`:
 
 ```jsx file=src/components/Swatch.jsx mark=1,3-4,6-10,12-19,21
 import { useState } from 'react'
@@ -220,7 +224,8 @@ Lock two colors and click "New palette": only the other three change. Unlock one
 ### Space for a new palette
 
 Designers press a key and look. A key press anywhere on the page is an event of the `window`, outside React, so
-[[useEffect]] sets the listener up and the function it returns takes it away again: the pattern from the flashcards. We only react
+[[useEffect]], which runs a function after React has drawn the page, sets the listener up, and the function it returns
+takes it away again. We only react
 when nothing else has the focus (`event.target === document.body`): ++Space++ on a focused button would otherwise press
 that button too. `event.preventDefault()` stops the page from scrolling down, which is what the browser does on Space.
 
@@ -310,8 +315,8 @@ const copyCss = async () => {
 </button>
 ```
 
-You get something like `:root { --color-1: #a3f0c2; … }`, which you can paste straight into a CSS file: it is the same custom
-property you used in lesson 2.
+You get something like `:root { --color-1: #a3f0c2; … }`, which you can paste straight into a CSS file. A name that
+starts with `--` is a custom property (CSS variable): other rules use its value with `var(--color-1)`.
 
 :::check Check
 Click "Copy CSS" and paste into a text editor: five `--color-N` lines in a `:root` rule, with the hex codes on screen.

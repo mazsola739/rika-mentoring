@@ -8,28 +8,27 @@ Egy inspirációs tábla, mint egy parafa tábla a falon. Jegyzeteket, színeket
 - Egy polc kész képekkel, egy képből kiolvasott paletta, mentés képként. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–39. lecke (állapot, refek, `useEffect`, a canvas, `localStorage`, fájlok olvasása és a hamis szerver).
+**Jó, ha ismered (ajánlott, de nem kötelező):** állapot, refek, `useEffect`, a canvas, `localStorage`, fájlok olvasása, adatlekérés. Mindegyiket röviden elmagyarázzuk, ahol előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/40-mood-board/exercise mood-board
+git clone --single-branch -b 40-mood-board/start https://github.com/mazsola739/rika-mentoring.git mood-board
 cd mood-board
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `mood-board` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldal a „Mood Board” címet mutatja. A `src/App.css` kész (osztályok: `mood`, `mood__board`, `mood__item`, `mood__text`, …). Szintén a `src/`-ben: a `seed.js` (a kezdő tábla és két segéd), a `photo.js` (a képzsugorító a növényes leckéből, most 360 px), a `useLocalStorage.js` és a `fakeApi.js` (a hamis szerver, az utolsó szinthez).
+Az oldal a „Mood Board” címet mutatja. A `src/App.css` kész (osztályok: `mood`, `mood__board`, `mood__item`, `mood__text`, …). Szintén a `src/`-ben: a `seed.js` (a kezdő tábla és két segéd), a `photo.js` (a `readPhoto`, ami legfeljebb 360 px-re kicsinyíti a kiválasztott képet), a `useLocalStorage.js` és a `fakeApi.js` (a hamis szerver, az utolsó szinthez).
 :::
 
 ### A tábla adat
@@ -38,7 +37,7 @@ Nyisd meg a `src/seed.js` fájlt. A tábla egy fix méretű lap, `900 x 560` pix
 
 ### Kitűzés
 
-Az `App`-ban az egész a mentő hookban él. Egy segéd, a `setItems`, az aktuális tábla elemeit változtatja; minden más erre épül, ugyanabban a stílusban, mint az állásokat követő leckében:
+Az `App`-ban az egész a mentő hookban él: a `useLocalStorage` úgy működik, mint a `useState` (egy érték, amit a React megjegyez; beállításkor újrarajzol), és a böngésző `localStorage`-ában is megőrzi. Egy segéd, a `setItems`, az aktuális tábla elemeit változtatja; minden más erre épül:
 
 ```jsx file=src/App.jsx
 import { useRef } from 'react'
@@ -68,7 +67,7 @@ const App = () => {
 }
 ```
 
-A `pin` új elemet csinál a lépcső következő helyén (`startSpot`, hogy az új elemek kupaca ne takarja egymást), a verem tetején (`nextZ`), plusz a típusa mezőivel. A `readPhoto` beolvassa a kiválasztott fájlt, és egy kis JPEG-szöveggé zsugorítja, mint a növényes leckében, hogy pár kép elférjen a `localStorage`-ban. Az `event.target.value = ''` lehetővé teszi, hogy kétszer egymás után ugyanazt a fájlt válaszd. A „Kép feltöltése” gomb egy rejtett `<input type="file">`-ra kattint a refjén át. Most a gombok és a tábla a JSX-ben:
+A `pin` új elemet csinál a lépcső következő helyén (`startSpot`, hogy az új elemek kupaca ne takarja egymást), a verem tetején (`nextZ`), plusz a típusa mezőivel. A `readPhoto` beolvassa a kiválasztott fájlt, és egy kis JPEG-szöveggé zsugorítja, hogy pár kép elférjen a `localStorage`-ban. Az `event.target.value = ''` lehetővé teszi, hogy kétszer egymás után ugyanazt a fájlt válaszd. A „Kép feltöltése” gomb egy rejtett `<input type="file">`-ra kattint a [[ref]]-jén át (`useRef`: egy doboz, aminek a `.current`-jében itt a mező van). Most a gombok és a tábla a JSX-ben:
 
 ```jsx file=src/App.jsx
 return (
@@ -123,7 +122,7 @@ const Item = ({ item, onChange, onRemove }) => (
 export default Item
 ```
 
-(Add hozzá az `App`-hoz az `import Item from './components/Item.jsx'` sort.) Egy komponens háromféle elemhez: mindegyiknek egy `item.type === '…' && …` sor. Az `<input type="color">` a böngésző saját színválasztója.
+(Add hozzá az `App`-hoz az `import Item from './components/Item.jsx'` sort.) Egy komponens háromféle elemhez: mindegyiknek egy `item.type === '…' && …` sor. Az `<input type="color">` a böngésző saját színválasztója. A `const Item = ({ … }) => …` nyílfüggvényként írt komponens, a kapcsos zárójelben lévők pedig a szülőtől kapott [[propjai|props]].
 
 :::check Ellenőrzés
 A seed tábla három színes négyzetet és két jegyzetet mutat egy pontozott lapon. A „Jegyzet” egy új sárga jegyzetet tűz ki: írj bele. A „Szín” egy színmintát tűz ki: válassz másik színt. A „Kép feltöltése” a te képedet tűzi ki. A kereszt (amikor egy elem fölé viszed az egeret) töröl. Töltsd újra: minden megvan. A kezdő szint kész: commitold.
@@ -210,7 +209,7 @@ Az `Item`-ben vedd át a `selected`, `onFront`, `onSelect` propokat, hívd az `o
 
 ### Több tábla
 
-Még két darab: egy váltó és egy új tábla. Az adat alakja az elejétől készen állt. Tartsd egyszerűnek a `src/components/Tabs.jsx`-et, mint a kanbanos leckében: egy gomb táblánként és egy kis űrlap:
+Még két darab: egy váltó és egy új tábla. Az adat alakja az elejétől készen állt. Tartsd egyszerűnek a `src/components/Tabs.jsx`-et: egy gomb táblánként és egy kis űrlap:
 
 ```jsx file=src/components/Tabs.jsx
 import { useState } from 'react'
@@ -308,7 +307,7 @@ const Pictures = ({ onPin }) => {
 export default Pictures
 ```
 
-Három állapot (töltés, kész, hiba), a `cancelled` őr egy túl későn érkező válasz ellen: az időjárásos leckék mintája. Mutasd a tábla alatt: `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
+Három állapot (töltés, kész, hiba), a `cancelled` őr egy túl későn érkező válasz ellen: az effekt a komponens megjelenése után fut, a takarítása pedig beállítja a `cancelled`-t, így a késő választ figyelmen kívül hagyjuk. Mutasd a tábla alatt: `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
 
 ### Paletta egy képből
 

@@ -8,31 +8,32 @@ Egy felhasználókezelő táblázat, amilyet az admin felületeken látsz: több
 - Állapot szerkesztése a táblázatban, sorok kijelölése, CSV-export, virtuális lista több ezer sorhoz. | kb. 2,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–42. lecke (állapot, listák kulccsal, vezérelt beviteli mezők).
+**Jó, ha ismered** (ajánlott, de nem feltétel): állapot, listák kulccsal és vezérelt beviteli mezők.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/43-data-table/exercise data-table
+git clone --single-branch -b 43-data-table/start https://github.com/mazsola739/rika-mentoring.git data-table
 cd data-table
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `data-table` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Users” cím és egy megjegyzés látszik. A `src/App.css` kész (osztálynevek: `dt`, `dt__table`, `dt__sort`, …). A `src/users.js` 3000 kitalált felhasználót készít, minden betöltésnél ugyanazokat: mindegyiknek van `id`-ja, `name`, `email`, `role` (`admin`, `editor`, `viewer`), `status` (`active`, `invited`, `suspended`) és `joined` dátuma. A minták angolul vannak, nyugodtan lefordíthatod.
 :::
 
 ### Táblázat egy tömbből
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza. Egy komponens [[props]]-ként kapja a bemeneteit, itt ez a `rows`.
 
 A táblázat álruhás lista: egy [[array]] minden eleméhez egy `<tr>`. Készítsd el a `src/components/Table.jsx` fájlt:
 
@@ -118,7 +119,7 @@ export const sortUsers = (users, { key, dir }) => {
 
 A `sort` azt a tömböt módosítja, amelyen meghívják, ez pedig megszegné a React szabályát, hogy az [[state]]-et sosem módosítjuk helyben, ezért egy **másolatot** rendezünk (a `[...users]` a [[spread]] szintaxis). Az összehasonlítás negatív számot, nullát vagy pozitív számot ad; a `sign`-nal szorozva csökkenő sorrendben megfordul.
 
-A *választás* az állapot: melyik oszlop és melyik irány. Az `App`-ban:
+A *választás* az állapot: melyik oszlop és melyik irány. A `useState` őriz egy ilyen értéket, és ha változik, a React újrarajzolja a komponenst. Az `App`-ban:
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -186,7 +187,7 @@ const changeFilter = (name, value) => setFilters({ ...filters, [name]: value })
 // …és a JSX-ben: <Toolbar filters={filters} onFilter={changeFilter} /> a táblázat fölött
 ```
 
-A `filtered`-et soha ne tedd állapotba: az egy második másolat lenne, amit kézzel kell szinkronban tartani. Most a `src/components/Toolbar.jsx`: egy keresőmező és két választólista (a szerepek és állapotok a `users.js`-ből jönnek):
+A `filtered`-et soha ne tedd állapotba: az egy második másolat lenne, amit kézzel kell szinkronban tartani. Most a `src/components/Toolbar.jsx`: egy keresőmező és két választólista, mind *vezérelt* (a state-ben lévő értéket mutatja, és minden változást jelez) (a szerepek és állapotok a `users.js`-ből jönnek):
 
 ```jsx file=src/components/Toolbar.jsx
 import { ROLES, STATUSES } from '../users.js'

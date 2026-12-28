@@ -91,18 +91,17 @@ meant to write. Its `package.json` `name` is the folder name the guide suggests 
 
 How a learner works with it, and what step 0 of every guide says:
 
-1. Get the repository from GitHub once: `git clone https://github.com/mazsola739/rika-mentoring.git` (or **Code →
-   Download ZIP**). Later, `git pull` in that folder brings the new lessons.
-2. Copy the lesson's `exercise` folder out of the repository into the learner's own work folder and give the copy the
-   suggested name (`lessons/09-todo/exercise` → `todo-list`). The repository copy stays untouched, so `git pull` keeps
-   working, and the learner's work is their own project.
-3. In the copy: `npm install`, `npm run dev`, then make it a git repository with one commit (`git init`,
-   `git add .`, `git commit -m "Starting point"`), so committing each level and `git restore .` work.
+1. `git clone --single-branch -b <NN-slug>/start https://github.com/mazsola739/rika-mentoring.git <name>`, where
+   `<name>` is the exercise's package name. The branches are generated from these folders (`scripts/build-branches.mjs`).
+2. `cd <name>`, `git remote remove origin`, `npm install`, `npm run dev`. The "Starting point" commit is already there.
 
-Lesson 1 explains all of this in detail (with a file manager and with terminal commands). Later lessons recall it in
-a few lines with the commands. To test an exercise without downloading packages: copy the folder into your own scratch
-folder, link `node_modules` there to the site's (`New-Item -ItemType Junction -Path node_modules -Target
-P:\dev\rika-mentoring\node_modules`), build with the site's Vite, and remove the junction afterwards.
+**Every lesson stands on its own.** A learner may start with any of them. A guide takes only the basics
+(`content/guides/start/`) for granted: it never requires another lesson, and it explains what it uses in a sentence or
+two instead of pointing to the lesson where it first appeared.
+
+To test an exercise without downloading packages: copy the folder into your own scratch folder, link `node_modules`
+there to the site's (`New-Item -ItemType Junction -Path node_modules -Target P:\dev\rika-mentoring\node_modules`),
+build with the site's Vite, and remove the junction afterwards.
 
 - The exercise is a plain project: it never imports from this site (`@shared/…`). Anything it needs from the site is
   copied in as a small, readable file:

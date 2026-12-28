@@ -8,25 +8,24 @@ Egy swipe-os választó, olyan, ami eldönti, mit nézzünk ma este vagy mit fő
 - Szűrők és egy közös szoba, ami megtalálja az egyezéseket. | kb. 1,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–40. lecke (állapot, effektek, betöltés a hamis szerverről, `localStorage`, és a pointer események a hangulattáblából).
+**Jó, ha ismered** (ajánlott, de nem feltétel): állapot és effektek, adatok betöltése, `localStorage` és pointer események.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot úgy, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/41-swipe/exercise swipe
+git clone --single-branch -b 41-swipe/start https://github.com/mazsola739/rika-mentoring.git swipe
 cd swipe
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `swipe` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldal a „Swipe Picker” címet mutatja. A `src/App.css` kész (osztályok: `swipe`, `swipe__deck`, `swipe__card`, `swipe__round`, …). A `src/cards.js` betölt egy paklit, a `src/fakeApi.js` a hamis szerver, a `src/useLocalStorage.js` pedig a mentő hook.
@@ -38,7 +37,9 @@ Nyisd meg a `src/cards.js` fájlt. A szerver ismer filmeket (`title`, `year`, `r
 
 ### Betöltés és az első kártya
 
-Ismered a betöltési mintát: egy állapot `status`-szal, egy effekt, ami lekér, egy `cancelled` őr és egy újrapróbáló gomb. Az app tartja a paklit és egy listát arról, mit **láttál** már (`{ id, liked }`, a legrégebbivel elöl). A megmaradt kártyák azok, amiket még nem láttál, a kedvencek pedig ugyanebből a listából származnak, így egyetlen igazságforrás van:
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
+
+A betöltés egy bevált mintát követ. A `useState` megőriz egy értéket, és ha változik, a React újrarajzolja a komponenst; itt egy `status`-t tart. A `useEffect` a kirajzolás után futtat kódot, és újra, ha a listájában lévő érték (`[attempt]`) változik: lekéri a kártyákat, egy `cancelled` őr eldobja a későn érkező választ, egy újrapróbáló gomb pedig újrakezdi. Az app tartja a paklit és egy listát arról, mit **láttál** már (`{ id, liked }`, a legrégebbivel elöl). A megmaradt kártyák azok, amiket még nem láttál, a kedvencek pedig ugyanebből a listából származnak, így egyetlen igazságforrás van:
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
@@ -132,7 +133,9 @@ Külön `liked` listát **és** egy indexet tartani a paklihoz, és mindkettőt 
 
 ### Húzás a mutatóval
 
-Ugyanazt a három pointer eseményt használjuk, mint a hangulattáblánál; az új az, hogy mit **jelentenek** a számok. Amíg a mutató lenyomva van, a kártya követi: `translate` annyival, amennyit elmozdult, és `rotate` egy kicsivel többel, minél messzebb van, ez adja a dőlést. Egy küszöbön (110 pixel) túl az elengedés azt jelenti: „eldőlt”. Készítsd el a `src/components/SwipeCard.jsx`-et a legfelső kártyának:
+Egy komponens [[props]]-ként kapja a bemeneteit (itt `card`, `leaving` és `onLeave`). A `useRef` egy doboz, ami úgy őriz meg egy értéket (itt azt, honnan indult a húzás), hogy semmit nem rajzol újra.
+
+Három pointer eseményt használunk, amelyek egérrel, tollal és ujjal egyformán működnek: **down** (lenyomás), **move** (mozgás) és **up** (elengedés). A lényeg az, hogy mit **jelentenek** a számok. Amíg a mutató lenyomva van, a kártya követi: `translate` annyival, amennyit elmozdult, és `rotate` egy kicsivel többel, minél messzebb van, ez adja a dőlést. Egy küszöbön (110 pixel) túl az elengedés azt jelenti: „eldőlt”. Készítsd el a `src/components/SwipeCard.jsx`-et a legfelső kártyának:
 
 ```jsx file=src/components/SwipeCard.jsx
 import { useRef, useState } from 'react'
@@ -260,7 +263,7 @@ Az `App`-ban a kártya jelölését cseréld `<Deck cards={remaining} onSwipe={s
 
 ### Filmek vagy ételek, és a mentés
 
-Két kis változtatás az `App`-ban. Először a fajta egy állapot (és mentett), az effekt pedig újratölt, ha változik; `loadDeck(kind)` és `[kind, attempt]`:
+Két kis változtatás az `App`-ban. A `useLocalStorage` (kész a feladatban) egy [[custom hook]]: úgy működik, mint a `useState`, de az értéket a `localStorage`-ben is megőrzi, ez a böngésző kis szövegtára, ami túléli az újratöltést. Először a fajta egy állapot (és mentett), az effekt pedig újratölt, ha változik; `loadDeck(kind)` és `[kind, attempt]`:
 
 ```jsx file=src/App.jsx
 import { KINDS, loadDeck } from './cards.js'
@@ -323,7 +326,7 @@ A kedvenclista még az összes kártyát használja, így a szűrés sosem rejti
 
 ### Egy szoba kettőnknek
 
-Most jön az érdekes rész: két ember, egy döntés. Egy igazi app szervert és socketet használna. Nekünk van valami ügyes és ingyenes a böngészőben: **ugyanannak az oldalnak minden füle ugyanazt a `localStorage`-ot osztja**, és a böngésző egy `storage` eseményt küld a **többi** fülnek, valahányszor változik. Így két fül, amelyik megegyezik egy szobanévben, élőben megoszthat egy kedvelés-nyilvántartást, szerver nélkül. Készítsd el a `src/useRoom.js` fájlt:
+Most jön az érdekes rész: két ember, egy döntés. Egy igazi app szervert és socketet használna. Nekünk van valami ügyes és ingyenes a böngészőben: **ugyanannak az oldalnak minden füle ugyanazt a `localStorage`-ot osztja**, és a böngésző egy `storage` eseményt küld a **többi** fülnek, valahányszor változik. Így két fül, amelyik megegyezik egy szobanévben, élőben megoszthat egy kedvelés-nyilvántartást, szerver nélkül. Ezt egy [[custom hook]]-ba tesszük: ez egy saját függvény, aminek a neve `use`-zal kezdődik, és más hookokat használ. Készítsd el a `src/useRoom.js` fájlt:
 
 ```js file=src/useRoom.js
 import { useEffect, useState } from 'react'

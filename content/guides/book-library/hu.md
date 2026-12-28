@@ -12,29 +12,28 @@ A katalógus a kurzus kamu szervere (`src/fakeApi.js`): a `/api/books?q=ilse` t�
 - Csillagos értékelés és jegyzet az elolvasott könyvekhez, és egy olvasási cél statisztikával. | kb. 2 óra
 :::
 
-**Mielőtt nekikezdesz, kell hozzá:** a 14. és 20. lecke (`useFetch`, `useDebounce`) és az 1–13. lecke.
+**Jó, ha előtte ismered** (ajánlott, de nem kötelező): állapot és props, űrlapok vezérelt mezőkkel, listák megjelenítése, `localStorage`, adatbetöltés és saját hookok, például `useFetch` és `useDebounce`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/21-book-library/exercise book-library
+git clone --single-branch -b 21-book-library/start https://github.com/mazsola739/rika-mentoring.git book-library
 cd book-library
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `book-library` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
-Az oldal a "Book Library" címet mutatja. A `src/App.css` kész (osztályok: `books`, `books__row`, `books__tab`, …). A feladatban benne vannak az
-ismert hookok: `useLocalStorage.js`, `useFetch.js`, `useDebounce.js`, és a `fakeApi.js` kamu szerver.
+Az oldal a "Book Library" címet mutatja. A `src/App.css` kész (osztályok: `books`, `books__row`, `books__tab`, …). A feladatban benne vannak a
+kész hookok (`use`-zal kezdődő nevű függvények): `useLocalStorage.js`, `useFetch.js`, `useDebounce.js`, és a `fakeApi.js` kamu szerver.
 :::
 
 ### A könyv egy objektum
@@ -60,7 +59,7 @@ export const newBook = ({ title, author, cover = null, pages = 0, status = 'want
 ```
 
 A paraméter egy objektum, amit rögtön a fejlécben bontunk szét, **alapértékekkel** (`cover = null`): a hívó csak azt nevezi meg, amit tud (`newBook({ title, author })`), a többinek van
-ésszerű alapértéke. Most az űrlap, `src/components/BookForm.jsx`, három vezérelt mezővel:
+ésszerű alapértéke. Most az űrlap, `src/components/BookForm.jsx`, három vezérelt mezővel: (vezérelt: a mező értéke **állapotban** van, amit a `useState` hoz létre, és minden változás frissíti). Az `onAdd` egy **prop**: függvény, amit a szülő ad át.
 
 ```jsx file=src/components/BookForm.jsx
 import { useState } from 'react'
@@ -101,7 +100,7 @@ export default BookForm
 ### A lista
 
 A lista az `App`-ban él, a `localStorage`-ban (hogy megmaradjon), három függvénnyel: hozzáadás, módosítás (egy könyv bármelyik mezője), törlés. A `changeBook(id, changes)` általános:
-egy változásobjektumot olvaszt egy könyvbe, így minden későbbi funkció (állapot, értékelés, jegyzet) csak egy hívás.
+egy változásobjektumot olvaszt egy könyvbe, így minden későbbi funkció (állapot, értékelés, jegyzet) csak egy hívás. A `useLocalStorage` az egyik kész hook: úgy működik, mint a `useState`, de az értéket a böngészőben is megőrzi. A sorok `key`-e egyedi azonosító, amiből a React megkülönbözteti őket.
 
 ```jsx file=src/App.jsx mark=1-4,7-9,11-13,18-21
 import './App.css'
@@ -177,7 +176,7 @@ Commitold a kezdő szintet.
 
 ### Keresés a katalógusban
 
-Minden könyvet begépelni lassú, ezért katalóguskeresést adunk a 14. és 20. lecke elemeivel: egy debounce-olt szöveg és a `useFetch`. Egy új trükk: ha a mező
+Minden könyvet begépelni lassú, ezért katalóguskeresést adunk két kész hookkal. A `useDebounce(érték, 400)` csak akkor adja vissza az értéket, amikor az 400 ms-ig nem változott, így nem kérdezzük a szervert minden billentyűnél. A `useFetch(url)` betölti a címről az adatot, és `{ data, loading, error }` értékeket ad. Egy új trükk: ha a mező
 üres, **nincs mit kérdezni**, ezért az URL `null`, és a `useFetch` nem tölt be semmit (a hook ezt szándékosan támogatja). Hozd létre a `src/components/Search.jsx` fájlt:
 
 ```jsx file=src/components/Search.jsx mark=5-6,8-9
@@ -244,7 +243,7 @@ nem az egész app. Az `App`-ban mutasd a keresést a lista fölött: `<Search ti
 
 ### Polcok
 
-A könyveket polcokra rendezzük az állapotuk szerint. A polc egy állapot, `'all'` vagy egy státusz, a mutatott lista pedig szűréssel **származtatott**, mint a to-do lista szűrői.
+A könyveket polcokra rendezzük az állapotuk szerint. A polc egy állapot, `'all'` vagy egy státusz, a mutatott lista pedig szűréssel **származtatott**: minden rajzoláskor kiszámoljuk, nem tároljuk.
 A fülek a polcon lévő könyvek számát is mutatják:
 
 ```jsx file=src/App.jsx mark=1,3,4,7-13

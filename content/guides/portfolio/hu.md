@@ -9,153 +9,33 @@ szintje egymásra épül. Az első végén már kész, működő oldalad lesz, a
 - Finom animációk, Lighthouse 90+ pont, és az oldal élesben, a GitHub Pages-en. | kb. 3 óra
 :::
 
-**Előismeret:** semmi, ez az első lecke. Egy kis HTML jól jön, de nem feltétel: mindent elmagyarázunk, amire szükség van.
+**Előismeret:** az Alapokon túl semmi. Egy kis HTML jól jön, de nem feltétel: mindent elmagyarázunk, amire szükség van.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt elkezded
 
-(Ugyanez a beállítás, egy helyen, a [Mielőtt elkezded](../../../start.html) oldalon is megvan.)
+Ez a lecke önmagában is elvégezhető. A programok telepítését, a gitet, a GitHubot és azt, hogyan épül fel egy React-projekt, az [Alapok](../../../start.html) tanítja meg: ha még nem csináltad meg, kezdd azzal.
 
-Három programra lesz szükséged, mindhárom ingyenes:
-
-- **Node.js** (az LTS-verzió, [nodejs.org](https://nodejs.org)): ez futtatja a gépeden a
-  [[fejlesztői szervert|fejlesztői szerver]], azt a kis programot, amely kiszolgálja az oldaladat a böngészőnek, és
-  minden mentés után frissíti.
-- Egy **kódszerkesztő**, például a [VS Code](https://code.visualstudio.com).
-- A **Git** ([git-scm.com](https://git-scm.com)): ez menti el a munkád egyes állapotait, és a haladó szinten ezzel
-  töltöd fel az oldalt. Windowson külön kell telepíteni, Macen az első `git` parancs felajánlja a telepítését.
-
-A parancsokat egy [[terminálban|terminál]] adod ki: ez egy ablak, ahol kattintás helyett szöveggel beszélsz a géppel. A
-Node.js-sel együtt érkezik az [[npm]] is: ez tölti le azokat a [[csomagokat|csomag]] (kész kódokat, például a Reactot),
-amelyeket a projekt használ. A fejlesztői szervert a [[Vite]] futtatja: erre az eszközre épül a kiinduló projekt.
-
-**A kurzus a GitHubon.** A [[GitHub]] egy weboldal, ahol a programozók a projektjeiket tárolják és megosztják. Egy
-ottani projekt neve [[repó]] (az angol repository rövidítése): olyan mappa, amelynek az előzményeit a [[Git]] megőrzi,
-így a fájlok minden elmentett állapota visszakereshető. Az egész kurzus egyetlen repó, a `rika-mentoring`. Minden lecke
-egy mappa benne (ez itt a `lessons/01-portfolio`), és mindegyikben két projekt van: az `exercise` (feladat) a kiinduló
-projekt, erre építesz, a `solution` (megoldás) pedig a kész app, amelyet a Megoldás fülön ki is próbálhatsz. Az oldal
-tetején a **Feladat a GitHubon** gomb ennek a leckének az `exercise` mappáját mutatja meg a GitHubon.
-
-Hozz létre egy saját mappát a kurzushoz, például `react-course` néven a Dokumentumok mappádban. Nyisd meg a
-szerkesztőben (VS Code-ban: **File** → **Open Folder**), aztán nyiss egy terminált (VS Code-ban: **Terminal** menü →
-**New Terminal**): ez a megnyitott mappában indul. Írd be ezt a parancsot, és nyomd meg az ++Enter++ billentyűt:
+A kiinduló projekt a lecke saját ágán van. A leckéid mappájában futtasd:
 
 ```shell
-git clone https://github.com/mazsola739/rika-mentoring.git
-```
-
-A [[klónozás]] egy repó lemásolása a gépedre, a teljes előzményeivel együtt: a `react-course` mappában megjelenik egy
-`rika-mentoring` mappa. Ez kapcsolatban marad a GitHubbal, így később egyetlen parancs lehozza az új leckéket: a
-`git pull`, ebben a mappában kiadva (a `cd rika-mentoring` belép a mappába, utána jöhet a `git pull`, végül a `cd ..` visszalép). Ha egy korábbi
-leckéből már megvan a repó, nem kell újra klónoznod: elég benne egy `git pull`. Ha a terminál nem ismeri fel a `git`
-parancsot, zárd be a VS Code-ot, és nyisd meg újra (lásd lent a Gyakori hiba dobozt).
-
-Ha inkább kattintanál: a [repó oldalán](https://github.com/mazsola739/rika-mentoring) válaszd a **Code** →
-**Download ZIP** lehetőséget, és a letöltött fájlt csomagold ki a munkamappádba. A kicsomagolt mappa neve
-`rika-mentoring-main` (a Windows néha még egy ugyanilyen nevű mappába is beleteszi). Ebben ugyanúgy megtalálod a
-`lessons` mappát: a feladatot fájlkezelővel másold ki belőle, ahogy lent olvasod, csak ahol a szöveg `rika-mentoring`
-mappát említ, ott a `rika-mentoring-main` mappát nyisd meg. A ZIP viszont egyszeri másolat: nem frissül, az új
-leckékhez újra le kell töltened. Ehhez a leckéhez úgyis kell a Git, ezért a klónozás a kényelmesebb.
-
-**A feladat kimásolása.** A repóban sosem dolgozol. A lecke `exercise` mappáját másold ki belőle a munkamappádba, és a
-másolatnak add a `me-myself-and-react` nevet: így a repó változatlan marad (a `git pull` továbbra is működik), a munkád
-pedig a saját projekted lesz. Fájlkezelővel: nyisd meg a `rika-mentoring` → `lessons` → `01-portfolio` mappát, jelöld ki
-az `exercise` mappát, és másold ki (++Ctrl++ + ++C++, Macen ++Cmd++ + ++C++), lépj vissza a `react-course` mappába,
-illeszd be (++Ctrl++ + ++V++, Macen ++Cmd++ + ++V++), aztán nevezd át a másolatot (Windowson ++F2++, Macen ++Enter++).
-Vagy írd be ezt a terminálba, amely még mindig a `react-course` mappában van:
-
-```shell
-cp -r rika-mentoring/lessons/01-portfolio/exercise me-myself-and-react
-```
-
-A `cp -r` egy mappát másol le mindenestül egy új mappába, amelynek a nevét a végén adod meg. A VS Code windowsos
-terminálja (a PowerShell) is érti. A munkamappádban most két mappa van: a `rika-mentoring` a repó a GitHubról, ezt hagyd
-úgy, ahogy van, a `me-myself-and-react` pedig a feladat másolata, ebben dolgozol.
-
-```text
-react-course/
-  rika-mentoring/
-  me-myself-and-react/
-```
-
-**Indítás.** Nyisd meg a másolatodat a szerkesztőben (**File** → **Open Folder** → `me-myself-and-react`), ne a
-munkamappát, és ne is a repóban lévő `exercise` mappát, mert a parancsoknak ott kell futniuk, ahol a `package.json` van,
-a munkád pedig a másolatodba kerül. Aztán nyiss újra egy terminált (**Terminal** → **New Terminal**), és írd be
-egyenként ezt a két parancsot; mindegyik után nyomd meg az ++Enter++ billentyűt:
-
-```shell
+git clone --single-branch -b 01-portfolio/start https://github.com/mazsola739/rika-mentoring.git me-myself-and-react
+cd me-myself-and-react
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Az `npm install` letölti a projekt csomagjait (React, Vite); erre csak egyszer van szükség. Az `npm run dev` elindítja a
-fejlesztői szervert.
+Nyisd meg a `me-myself-and-react` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit).
 
 :::check Ellenőrizd
-A terminál kiír egy címet, általában `http://localhost:5173`. Nyisd meg a böngészőben: egy „Hello, React!” feliratot
-látsz. Amíg dolgozol, hagyd futni a szervert ebben a terminálban. Leállítani a ++Ctrl++ + ++C++ billentyűkkel tudod.
+A terminál kiír egy címet, általában `http://localhost:5173`. Nyisd meg a böngészőben: egy „Hello, React!” feliratot látsz. Hagyd futni a szervert, amíg dolgozol.
 :::
 
-:::mistake Gyakori hiba
-Ha az `npm install` azt írja, hogy nem találja a `package.json`-t, rossz mappában van a terminál, például a
-`react-course` mappában. Magát a `me-myself-and-react` mappát nyisd meg a szerkesztőben (amelyikben a `package.json`
-van), aztán nyiss egy új terminált. Ha a terminál a `git` vagy az `npm` parancsot egyáltalán nem ismeri fel, zárd be a
-VS Code-ot, és nyisd meg újra: a terminál csak azokat a programokat találja meg, amelyeket az indulása előtt
-telepítettél.
-:::
-
-**A kiindulópont mentése.** A másolatod egyelőre egy sima mappa: a repó, amelyből származik, a `rika-mentoring`
-mappában maradt. Legyen belőle saját repó, hogy a Git el tudja menteni, hol tartasz. A szervert hagyd futni, a
-Git-parancsokhoz pedig nyiss egy második terminált (a terminálpanel **+** gombjával); ez is a `me-myself-and-react`
-mappában nyílik meg. Előbb, egyszer s mindenkorra, add meg a gépeden a saját nevedet és e-mail-címedet: ezeket a Git
-minden mentésbe (commitba, lásd lent) beírja. A példában Példa Petra adatai állnak. Ha később a GitHubra is feltöltöd a
-projektet, ez a cím a commitokban nyilvános lesz.
-
-```shell
-git config --global user.name "Példa Petra"
-git config --global user.email "petra@example.com"
-```
-
-Aztán a másolatodban:
-
-```shell
-git init -b main
-git add .
-git commit -m "Starting point"
-```
-
-A `git init -b main` git-repóvá teszi a mappát: mostantól a Git megőrzi az előzményeit, egy rejtett `.git` mappában. A
-`-b main` azt mondja meg, hogy az [[ág]] (angolul branch), vagyis az elmentett állapotok sora `main` nevű legyen: a
-haladó szinten a GitHub ezt a nevet várja. A `git add .` a mappa összes fájlját kijelöli mentésre (a pont jelentése: „ez
-a mappa”), a `git commit -m "Starting point"` pedig elmenti őket egy [[commitba|commit]], vagyis egy pillanatképbe az
-összes fájlról, egy rövid üzenettel, amely megmondja, mi ez. A „Starting point” jelentése kiindulópont; a saját
-commitjaid üzenetét nyugodtan írd magyarul. A `node_modules` mappát (ebben vannak a letöltött csomagok) a Git kihagyja:
-a `.gitignore` fájl sorolja fel, mit hagyjon figyelmen kívül, a csomagokat pedig az `npm install` bármikor újra letölti.
-
-:::check Ellenőrizd
-Windowson a `git add .` minden fájlnál kiírhat egy figyelmeztetést („LF will be replaced by CRLF”), most és a későbbi
-commitoknál is. Ez ártalmatlan: a Git csak jelzi, hogy a sorvégeket (a minden sor végén álló láthatatlan jelet)
-windowsos módon fogja írni. Folytasd a `git commit` paranccsal. Utána a `git log` kilistázza a commitokat: most egyet
-látsz, a „Starting point” üzenetűt, a neveddel és a dátummal. Ha a lista nem fér ki az ablakba, a Git oldalanként
-mutatja, és a ++Q++ billentyűvel lépsz ki belőle.
-:::
-
-:::mistake Gyakori hiba
-Ha a `git commit` azt válaszolja, hogy „Author identity unknown” („Please tell me who you are”), a Git még nem ismeri a
-nevedet: futtasd le a két `git config` sort, aztán újra a `git commit` parancsot. Ha a `git init` nem ismeri a `-b`
-kapcsolót, a Gited a 2.28-as verziónál régebbi: telepítsd a legújabbat a git-scm.com oldalról.
-:::
-
-:::concept A másolatodból git-repó lesz
-A `me-myself-and-react` mappa mostantól saját repó, semmi köze a `rika-mentoring` repóhoz: amit itt commitolsz, az a te
-projektedben marad, és a haladó szinten ezt a repót teszed fel a GitHubra. Munka közben:
-
-- Ha egy lépés elkészült és működik, commitold: `git add .`, majd `git commit -m "Hero kész"`. Minden szint végén az
-  útmutató is szól.
-- A `git log` kilistázza a commitjaidat.
-- Ha valami nagyon elromlik, a `git restore .` visszaállítja a fájlokat az utolsó commit állapotára. Az új fájlokat nem
-  törli.
+:::concept A munkád mentése
+Ha egy lépés elkészült és működik, commitold egy második terminálban: `git add .`, majd `git commit -m "Hero kész"`. A `git restore .` visszaállítja a fájlokat az utolsó commit állapotára.
 :::
 
 ### Mi az a React-komponens?
@@ -216,8 +96,8 @@ function Hello({ name }) {
 Mindkét változat kívülről kap egy `name` értéket (ez egy prop, a következő lépésben bővebben), és a `{name}` írja be a
 köszönésbe.
 
-A 27. leckétől a komponenseket egy még rövidebb formában írjuk, [[nyílfüggvényként|nyílfüggvény]]:
-`const Hello = ({ name }) => <h1>Szia, {name}!</h1>`. Addig a komponenseink a fenti, jól olvasható formában maradnak. A
+A komponenseket egy még rövidebb formában is lehet írni, [[nyílfüggvényként|nyílfüggvény]]:
+`const Hello = ({ name }) => <h1>Szia, {name}!</h1>`. Ebben a leckében a komponenseink a fenti, jól olvasható formában maradnak. A
 kis segédfüggvényeket viszont, amilyet hamarosan a `map`-nek adunk, már most nyílfüggvényként írjuk: a
 `(skill) => <li>{skill}</li>` azt jelenti: „kapsz egy készséget, adj vissza egy listaelemet”.
 
@@ -827,7 +707,7 @@ után.
 
 :::concept Hová megy az üzenet?
 Most sehová: a „Köszönöm” üzenet azt mutatja meg, hogyan reagál az oldal. Valódi küldéshez szerver kell; a későbbi,
-API-s leckékben megnézzük, hogyan beszél egy React-oldal egy szerverrel. A Megoldás fül már egy lépéssel tovább megy:
+Az igazi elküldéshez szerver kell: egy program egy másik számítógépen, amely fogadja az üzenetet; ez nem része a leckének. A Megoldás fül már egy lépéssel tovább megy:
 az üzenetet egy kitalált, a böngészőben futó szervernek „küldi el”, ezért látsz „Küldés…” állapotot és néha szándékos
 hibát. A te változatodnak erre még nincs szüksége.
 :::
@@ -927,8 +807,8 @@ GitHub visszautasítja az első feltöltést; ingyenes fiókkal a GitHub Pages c
 repód: ide kerül a másolatod, nem a `rika-mentoring` repóba, az változatlan marad. Az üres repó oldalán a GitHub mutat
 egy „…or push an existing repository from the command line” részt: az ott álló parancsokat másold be a második
 terminálba (abba, amelyik a `me-myself-and-react` mappában van). A `git remote add origin` és utána a repód címe
-összeköti a projektedet ezzel a repóval, a `git branch -M main` gondoskodik róla, hogy az ág neve `main` legyen (a
-`git init -b main` óta már az), a `git push -u origin main` pedig feltölti oda a commitjaidat (a `-u` miatt a Git
+összeköti a projektedet ezzel a repóval, a `git branch -M main` átnevezi az ágadat `main`-re (a letöltés
+`01-portfolio/start` néven hozta létre), a `git push -u origin main` pedig feltölti oda a commitjaidat (a `-u` miatt a Git
 megjegyzi ezt a célt, így később elég egy sima `git push`).
 
 Az első push bejelentkezést kér. Windowson ehhez megnyílik egy böngészőablak. Macen a terminál felhasználónevet és

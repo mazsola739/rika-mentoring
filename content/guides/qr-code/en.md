@@ -1,7 +1,7 @@
 # What we build
 
 A QR code generator: type a text or a web address, and the code appears next to it. You can choose its size, colors and
-error correction, switch to a Wi-Fi code, and download the result as an SVG or PNG picture. It is the first lesson where
+error correction, switch to a Wi-Fi code, and download the result as an SVG or PNG picture. Here
 we do not write everything ourselves: we use a ready-made library from the npm package store, and learn how to
 download a file from the browser.
 
@@ -11,25 +11,25 @@ download a file from the browser.
 - Three kinds of content: link (fixed up automatically), text and Wi-Fi. | about 1 hour
 :::
 
-**Before you start you need:** lessons 1 to 4 (components, state, controlled fields).
+**Before you start you need:** the basics. It helps, but is not required, to know components, state and controlled
+fields.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/05-qr-code/exercise qr-code
+git clone --single-branch -b 05-qr-code/start https://github.com/mazsola739/rika-mentoring.git qr-code
 cd qr-code
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `qr-code` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "QR Code Generator". `src/App.css` is ready and styles the class names used below (`qr`,
@@ -60,7 +60,7 @@ function App() {
 export default App
 ```
 
-`QRCodeSVG` is a component of the package. `value` is what the code should contain, and `size` is its width in pixels.
+`QRCodeSVG` is a component of the package, and what we write on its tag are its [[props]], the values it receives. `value` is what the code should contain, and `size` is its width in pixels.
 The curly braces on `{220}` make it a number, not text. How to use a package is in its documentation: you do not need
 to know how it works inside, only what it takes and what it gives.
 
@@ -70,9 +70,11 @@ A QR code appears. Scan it with your phone: it opens example.com.
 
 ### Your own text
 
-Now the code must come from what you type. This is the controlled field again: the text lives in state. A QR code of an
+Now the code must come from what you type. The field is [[controlled]]: the text lives in [[state]], a value React
+remembers for the component. `useState` gives back the value (`text`) and the function that changes it (`setText`); the
+field shows the value, and `onChange`, a function React calls on every change, stores what was typed. A QR code of an
 empty text makes no sense (the package would complain), so for an empty field we show a hint instead: [[conditional
-rendering]], like in the last lesson.
+rendering]], written as `value ? … : …`.
 
 ```jsx file=src/App.jsx mark=1,6-7,12-28
 import { useState } from 'react'
@@ -313,7 +315,8 @@ export function buildPayload(kind, fields) {
 
 A link typed as `example.com` gets `https://` in front, otherwise a phone would treat it as plain text. The Wi-Fi name and
 password may contain the separators, so each is escaped with a backslash first. The state changes from one text to a
-`fields` object and a `kind`; three buttons choose the kind:
+`fields` object and a `kind`; three buttons choose the kind. `setField` copies the object (`...fields`) and replaces
+the property named in `name`; `map` makes one button per kind, each with a unique `key` so React can tell them apart:
 
 ```jsx file=src/App.jsx mark=1,4-5,7-8,11-23,26-42
 import { buildPayload } from './payload.js'

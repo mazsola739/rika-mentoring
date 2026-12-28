@@ -14,29 +14,28 @@ The movies come from the course's pretend server (`src/fakeApi.js`): twelve made
 - Page numbers, the search kept in the address, and favorites on their own page. | about 2 hours
 :::
 
-**Before you start you need:** lesson 14 (`fetch`, the `useFetch` hook) and lessons 1 to 13.
+**Helpful to know (recommended, not required):** components, props, state, `useEffect`, `fetch` and custom hooks. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/20-movie-search/exercise movie-search
+git clone --single-branch -b 20-movie-search/start https://github.com/mazsola739/rika-mentoring.git movie-search
 cd movie-search
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `movie-search` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Movie Search". `src/App.css` is ready (classes `movies`, `movies__grid`, `movies__card`, …).
-`src/fakeApi.js` is the pretend server, `src/useFetch.js` the hook from lesson 14, `src/useLocalStorage.js` the storage hook. The
+`src/fakeApi.js` is the pretend server, `src/useFetch.js` a ready [[custom hook|custom hook]] that loads data, `src/useLocalStorage.js` a hook that keeps a value in the browser. The
 exercise's `package.json` already lists `react-router-dom`, which `npm install` downloaded: it is used at the intermediate level.
 :::
 
@@ -44,8 +43,8 @@ exercise's `package.json` already lists `react-router-dom`, which `npm install` 
 
 A search is a **request** with a word in it: `/api/movies?q=moon`. Everything after the `?` is the **query string**: names and values
 for the server. The text must be made safe for an address (spaces and `&` would break it), which `encodeURIComponent` does. We keep two pieces
-of state: what is in the box (`text`), and what we searched for (`query`); pressing Enter in a form copies one into the other. The
-results come from `useFetch`, which asks again whenever the address changes:
+of [[state]] (`useState`: a value the component remembers; changing it draws the screen again): what is in the box (`text`), and what we searched for (`query`); pressing Enter in a form copies one into the other. The
+results come from `useFetch(url)`, a hook (a function starting with `use`) that gives back `data`, `loading` (still waiting), `error` and `reload`, and asks again whenever the address changes:
 
 ```jsx file=src/App.jsx mark=1-3,6-7,9-12,17-27
 import { useState } from 'react'
@@ -111,7 +110,7 @@ function MovieCard({ movie }) {
 export default MovieCard
 ```
 
-The poster has an empty `alt=""`: the title is right beside it, and a decorative picture should not be read out twice. In `App`, replace the
+The poster has an empty `alt=""`: the title is right beside it, and a decorative picture should not be read out twice. `movie` is a [[prop|props]] (an input from the parent component), and in the list each card gets a `key`, a unique value by which React tells the items apart. In `App`, replace the
 "movies" count line:
 
 ```jsx file=src/App.jsx mark=1,4-8
@@ -156,7 +155,7 @@ export function useDebounce(value, delay = 400) {
 }
 ```
 
-Every change of `value` starts a timer, and **cancels the previous one** in the cleanup: only if 400 ms pass without another change, the timer
+[[useEffect]] runs code after React has drawn the screen, again when a value in its list changes; the function it returns (the cleanup) runs before that. So every change of `value` starts a timer, and **cancels the previous one** in the cleanup: only if 400 ms pass without another change, the timer
 finishes and `debounced` takes the value. Now the form is not needed:
 
 ```jsx file=src/App.jsx mark=1,3-4,6-12
@@ -205,7 +204,7 @@ To see the error: temporarily add `fakeApi.config({ failRate: 0.5 })` (import `f
 
 Until now the whole app is one screen. A movie needs **its own page**, with its own address, so that Back works and the link can be sent to a friend.
 That is **routing**: the part of the address decides which component is shown. React Router is the usual library for it. We use the
-hash version, `HashRouter`, which keeps the page in the part after `#` (like lesson 1's own routing), so it works on any static hosting.
+hash version, `HashRouter`, which keeps the page in the part after `#`, so it works on any static hosting.
 
 First move the search screen out of `App`, into `src/pages/Search.jsx` (cut everything inside `<main>` except the title, and its state and hooks, and make it a
 component `function Search() { … }` that returns a fragment `<>…</>` instead of `<main>`). Then `App` only decides which page to show:
@@ -350,7 +349,7 @@ and the page are still there, and the box shows the text.
 
 ### Favorites
 
-A heart on every card, and a page of favorites. The list lives in `localStorage`; a small hook keeps the three operations in one place, and
+A heart on every card, and a page of favorites. The list lives in `localStorage` (the browser's small storage, kept after a refresh); `useLocalStorage` works like `useState` but also saves the value there. A small hook keeps the three operations in one place, and
 saves just what a card needs (so the favorites page can show it without asking the server). Create `src/useFavorites.js`:
 
 ```jsx file=src/useFavorites.js

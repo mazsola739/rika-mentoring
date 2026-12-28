@@ -10,31 +10,32 @@ Nothing here is borrowed from a real system: the look is a generic retro style (
 - Resize, minimize and maximize, taskbar buttons, three mini apps, saved state. | about 3 hours
 :::
 
-**You need:** lessons 1–48 (state, effects, `useReducer`, Context).
+**Helpful to know** (recommended, not required): state and effects, `useReducer` and Context.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/49-retro-os/exercise retro-os
-cd retro-os
+git clone --single-branch -b 49-retro-os/start https://github.com/mazsola739/rika-mentoring.git retro-desktop
+cd retro-desktop
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `retro-desktop` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows "Retro desktop". Three things are ready in `src/`: `App.css` (class names `os__screen`, `os__window`, `os__taskbar`, …), `icons.jsx` (four small SVG pictures and an `ICONS` object that looks one up by name: `ICONS.notepad`) and `minesweeper.js` (the rules of the game as plain functions, used in the advanced level).
 :::
 
 ### The list of apps
+
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
 
 The desktop is built from a list of apps; every icon, menu item and window comes from it. Make `src/apps.jsx`:
 
@@ -53,6 +54,8 @@ export const findApp = (id) => APPS.find((app) => app.id === id)
 Adding an app later means adding one line here. That is the idea of the lesson: the rest of the code does not know any app by name.
 
 ### The clock
+
+`useState` keeps a value and draws the component again when it changes. `useEffect` runs code after the screen is drawn.
 
 `src/components/Clock.jsx` shows the time and updates it. An interval is a side effect, so it lives in a [[useEffect]], and the **cleanup** function stops it when the clock goes away:
 
@@ -80,6 +83,8 @@ export default Clock
 Ten seconds is often enough for a clock that shows only minutes, and it keeps the page quiet.
 
 ### The taskbar and the Start menu
+
+A component gets its inputs from its parent as [[props]]; `onOpen` below is one, a function to call.
 
 `src/components/Taskbar.jsx`: a Start button that opens a menu, and the clock on the right. For now clicking a menu item calls `onOpen`:
 
@@ -218,7 +223,7 @@ One window is not enough for a desktop. What do we need to know about each open 
 { id: 'notepad', x: 36, y: 24, w: 380, h: 300, z: 3 }
 ```
 
-All the open windows are an [[array]] of such objects, and every action on the desktop (open, close, move, bring to front) is a change to that array. Many actions on one nested piece of state: a `useReducer` again. Make `src/windowsReducer.js`:
+All the open windows are an [[array]] of such objects, and every action on the desktop (open, close, move, bring to front) is a change to that array. Many actions on one nested piece of state: a good fit for `useReducer`: a **reducer** is a function that takes the current state and an *action* (what happened) and returns the new state, and `dispatch` sends it an action. Make `src/windowsReducer.js`:
 
 ```js file=src/windowsReducer.js
 // State: { z, windows: [{ id, x, y, w, h, z }] }
@@ -254,11 +259,11 @@ export const windowsReducer = (state, action) => {
 export const activeId = (state) => [...state.windows].sort((a, b) => b.z - a.z)[0]?.id ?? null
 ```
 
-Two small decisions. **One window per app**: opening an app that is already open just brings its window up, which is how most small tools behave, and it lets the app's id be the window's id. And the **stacking number** only ever grows (`state.z + 1`): to bring a window to the front you give it a number nobody has, no need to reshuffle the others. `change` and `raise` are the "copy one item" helpers from the kanban lesson.
+Two small decisions. **One window per app**: opening an app that is already open just brings its window up, which is how most small tools behave, and it lets the app's id be the window's id. And the **stacking number** only ever grows (`state.z + 1`): to bring a window to the front you give it a number nobody has, no need to reshuffle the others. `change` and `raise` are two small helpers that copy the list and replace one window in it.
 
 ### Context: any component can open a window
 
-The icons, the Start menu, the taskbar buttons and the windows themselves all need to read the windows or send actions. Passing `state` and `dispatch` down through every level would be a mess, so we use [[Context]]. `src/desktop.jsx`:
+The icons, the Start menu, the taskbar buttons and the windows themselves all need to read the windows or send actions. Passing `state` and `dispatch` down through every level would be a mess, so we use [[Context]]: it lets a component high up offer a value to everything below it. `src/desktop.jsx`:
 
 ```jsx file=src/desktop.jsx
 import { createContext, useContext, useReducer } from 'react'
@@ -359,7 +364,7 @@ Open Notepad and Minesweeper from the icons: two windows, the second one a littl
 
 ### Dragging
 
-Dragging is a little dance of three events: pointer **down** (start, remember where), pointer **move** (move the window by how far the pointer has travelled), pointer **up** (stop). We use *pointer events*, which cover mouse, pen and finger with the same code. It is a pattern we want twice (move and, later, resize), so it is a [[custom hook]]. `src/useDrag.js`:
+Dragging is a little dance of three events: pointer **down** (start, remember where), pointer **move** (move the window by how far the pointer has travelled), pointer **up** (stop). We use *pointer events*, which cover mouse, pen and finger with the same code. It is a pattern we want twice (move and, later, resize), so it is a [[custom hook]]: a function of your own whose name starts with `use` and that uses other hooks. `src/useDrag.js`:
 
 ```js file=src/useDrag.js
 import { useRef } from 'react'
@@ -674,7 +679,7 @@ Notepad: type, close the window, open it again: your text is there (and after a 
 
 ### Saving the desktop
 
-The windows are one object, so saving them is the usual pair. In `desktop.jsx` read the saved state as the lazy initial value (the third argument of `useReducer` is a function that makes the first state), and write it after every change:
+The windows are one object, so saving them takes two things: reading them once at the start and writing them after every change. In `desktop.jsx` read the saved state as the lazy initial value (the third argument of `useReducer` is a function that makes the first state), and write it after every change:
 
 ```jsx file=src/desktop.jsx
 import { createContext, useContext, useEffect, useReducer } from 'react'

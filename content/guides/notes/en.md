@@ -10,35 +10,34 @@ before deleting, keeping the notes in the browser, and handling dates properly.
 - Editing a note, a live word count, and the latest change shown first. | about 1.5 hours
 :::
 
-**Before you start you need:** lessons 1 to 10 (components, state, lists, forms).
+**Helpful to know (recommended, not required):** components, state, lists and forms. Each is explained where it first appears.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/11-notes/exercise notes-app
+git clone --single-branch -b 11-notes/start https://github.com/mazsola739/rika-mentoring.git notes-app
 cd notes-app
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `notes-app` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Notes". The exercise brings `src/App.css` (the ready classes `notes`, `notes__form`,
-`notes__card`, …) and `src/useLocalStorage.js` (your hook from the flashcards lesson).
+`notes__card`, …) and `src/useLocalStorage.js` (a ready-made [[hook]] that keeps a value in the browser; we use it at the intermediate level).
 :::
 
 ### The form
 
 A note is `{ id, title, body }`. Writing one needs a title field and a larger text area; both are controlled fields, and the form
-keeps them. When the form is sent, it hands the finished note up. A note without a title gets one ("Untitled"), and a completely
+keeps them. The form remembers the text in [[state]] (`useState`): a value that survives between draws, and changing it with its setter draws the screen again. A controlled field shows what is in the state and writes every change back with `onChange`. `onSave` is a [[prop|props]]: an input the component gets from the component that uses it. When the form is sent (`onSubmit`; `event.preventDefault()` stops the browser from reloading the page), it hands the finished note up. A note without a title gets one ("Untitled"), and a completely
 empty note is not saved. Create `src/components/NoteForm.jsx`:
 
 ```jsx file=src/components/NoteForm.jsx mark=1,3-5,7-13,15-38,40
@@ -116,7 +115,7 @@ export default NoteCard
 
 An `<article>` is the right element for a self-contained piece such as a note, and a `<footer>` can close it. The card's text
 keeps your line breaks, because the CSS has `white-space: pre-wrap`. Now `App` holds the list. New notes go to the **front** of the
-array, so the newest is on top:
+array, so the newest is on top: `map` turns every note into a card, and each gets a `key`: a unique value by which React tells the list items apart.
 
 ```jsx file=src/App.jsx mark=1,3-4,7,9,11-14,19-32
 import { useState } from 'react'
@@ -309,8 +308,7 @@ In the JSX, the count goes under the text area, the main button changes its text
 )}
 ```
 
-The fields start from the note only **once**, when the component is created. To restart them for another note, we use the key trick
-from the flashcards: `key={editing?.id ?? 'new'}` on the form. A different note means a different `key`, and a different `key` means a brand-new
+The fields start from the note only **once**, when the component is created. To restart them for another note, we use a trick with `key`: `key={editing?.id ?? 'new'}` on the form. A different note means a different `key`, and a different `key` means a brand-new
 form with fresh state. In `App`:
 
 ```jsx file=src/App.jsx mark=1-2,4-12,15,18

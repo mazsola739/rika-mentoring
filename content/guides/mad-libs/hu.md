@@ -1,7 +1,7 @@
 # Mit építünk?
 
 Egy szójáték: beírsz egy nevet, egy állatot, egy tevékenységet és még néhány szót, az oldal pedig vicces történetet ír
-belőlük. Jó terep a jelszógenerátorból ismert űrlapmezők gyakorlására, és megtanulod, hogyan áll össze egy szöveg
+belőlük. Jó terep az űrlapmezők gyakorlására, és megtanulod, hogyan áll össze egy szöveg
 darabokból: szövegsablonok, a szöveg részeinek cseréje, és az, hogy valamit csak akkor mutassunk, ha egy feltétel teljesül.
 
 :::levels
@@ -10,25 +10,25 @@ darabokból: szövegsablonok, a szöveg részeinek cseréje, és az, hogy valami
 - A beírt szavak kiemelve látszanak a történetben, és ki lehet másolni. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–3. lecke (komponensek, propok, állapot, vezérelt mezők).
+**Mielőtt nekikezdesz, kell:** az Alapok. Jól jön, de nem feltétel, ha ismered a komponenseket, a propokat, az állapotot
+és a vezérelt mezőket.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/04-mad-libs/exercise mad-libs
+git clone --single-branch -b 04-mad-libs/start https://github.com/mazsola739/rika-mentoring.git mad-libs
 cd mad-libs
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `mad-libs` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon a „Mad Libs” cím látszik. Az `src/App.css` kész, és a lenti kódban használt osztályneveket stílusozza (`ml`,
@@ -67,8 +67,9 @@ function Field({ label, value, onChange }) {
 export default Field
 ```
 
-A `Field` [[vezérelt|controlled]] mező, mint az előbbi csúszka: az érték a propokon jön be, és minden leütött betű az `onChange`-en
-megy ki. Sima szöveget adunk fel (`event.target.value`), így a szülőnek nem kell tudnia az eseményekről. Az `App` pedig az
+A `Field` [[propokat|props]] kap: ezeket az értékeket a szülő írja a címkéjére (`label`, `value`, `onChange`).
+[[Vezérelt|controlled]] mező: csak a kapott értéket mutatja, és minden leütött betű az `onChange`-en megy ki, egy
+függvényen, amelyet a React minden változásnál meghív. Sima szöveget adunk fel (`event.target.value`), így a szülőnek nem kell tudnia az eseményekről. Az `App` pedig az
 összes szót egyetlen állapotobjektumban tartja:
 
 ```jsx file=src/App.jsx mark=1,3-4,6,9,11,16-25
@@ -105,7 +106,11 @@ export default App
 ```
 
 A `FIELDS.map(…)` minden elemből `[key, '']` párt csinál, az `Object.fromEntries` pedig ezekből építi a `{ name: '', animal: '', … }`
-objektumot: ez az üres kezdőállapot. A `setWord` egy szót cserél az objektum másolatában, mint az előző leckében. Az ++Enter++
+objektumot: ez az üres kezdőállapot. Az [[állapot|state]] egy érték, amelyet a React megjegyez a komponensnek: a
+`useState(EMPTY)` visszaadja a jelenlegi értéket (`words`) és a függvényt, amely megváltoztatja (`setWords`), mire a
+React újrarajzol. A `setWord` az objektum másolatát készíti el (a három pont, `...words`, átmásolja a régi értékeket),
+egy lecserélt szóval, mert a React csak az új objektumot veszi észre. A JSX-ben a `map` elemenként egy `Field`-et
+csinál, és mindegyiknek kell egy `key`, egyedi név, amelyből a React megkülönbözteti őket. Az ++Enter++
 egy űrlapban elküldené azt, és újratöltené az oldalt, ezért az `event.preventDefault()` ezt megakadályozza.
 
 :::check Ellenőrzés
@@ -130,7 +135,7 @@ export function makeStory(words) {
 
 Mutasd az űrlap alatt. Az üres lyukakkal a történet így hangzana: „Úticélja ez volt: . Az úton”, ezért csak akkor jelenhet meg, ha
 minden mező ki van töltve. Ha különböző helyzetekben különböző dolgot mutatunk, az a [[feltételes megjelenítés|conditional rendering]]: a
-JSX-ben feltételes kifejezést használunk, mint a 2. leckében:
+JSX-ben feltételes kifejezést használunk, `feltétel ? ez : az` alakban:
 
 ```jsx file=src/App.jsx mark=2,5,8-12
 import { FIELDS } from './fields.js'
@@ -304,7 +309,9 @@ A történet újra megjelenik, most minden beírt szó sárga háttérrel.
 
 ### A történet másolása
 
-A kiemelt változat elemekből áll, ezért a vágólapra a `fillStory` sima szövegét tesszük:
+A kiemelt változat elemekből áll, ezért a vágólapra a `fillStory` sima szövegét tesszük.
+A `navigator.clipboard.writeText` egy pillanatig tart, ezért egy `async` függvényben `await`tel megvárjuk; a
+`try … catch` kezeli a hibát, a `setTimeout` pedig néhány ezredmásodperc múlva visszaállítja a „Kimásolva!” feliratot:
 
 ```jsx file=src/App.jsx mark=2,4-12,15-17
 // …az App-ban:

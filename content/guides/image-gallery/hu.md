@@ -10,25 +10,24 @@ képeidet is hozzáadhatod a gépedről. Ez az **időben futó és a Reacten kí
 - Saját képek feltöltése a gépedről. | kb. 1 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–11. lecke (komponensek, állapot, listák, `useEffect`).
+**Jó, ha ismered (ajánlott, nem kötelező):** komponensek, állapot, listák, `useEffect`. Mindegyiket elmagyarázzuk, amikor először előkerül.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-A feladatot ugyanúgy állítod be, mint eddig (a teljes útmutató az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/12-image-gallery/exercise image-gallery
+git clone --single-branch -b 12-image-gallery/start https://github.com/mazsola739/rika-mentoring.git image-gallery
 cd image-gallery
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `image-gallery` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon az „Image Gallery” cím látszik. A feladat hozza az `src/App.css` fájlt (kész `gallery`, `gallery__grid`, `gallery__dialog`, … osztályokkal) és az
@@ -39,7 +38,7 @@ Az oldalon az „Image Gallery” cím látszik. A feladat hozza az `src/App.css
 ### A rács
 
 Minden kép egy gomb lesz, amelyben ott a kép: gomb, hogy a billentyűzet elérje, és ne csak egy `<img>`-re kattintás. Az `alt` szöveg azoknak írja le a képet, akik nem látják. Azt, hogy melyik kép van megnyitva, a
-**helye** alapján jegyezzük meg a listában, a `null` pedig „egyik sem”: a nagy nézet csak akkor látszik, ha van szám.
+**helye** alapján jegyezzük meg a listában, a `null` pedig „egyik sem”: a nagy nézet csak akkor látszik, ha van szám. Ez a hely [[állapot|state]] (`useState`): egy érték, amelyet a komponens megjegyez, és ha megváltozik, a képernyő újrarajzolódik.
 
 ```jsx file=src/App.jsx mark=1,3,6,11-24
 import { useState } from 'react'
@@ -74,7 +73,7 @@ export default App
 ```
 
 A `map` a függvényének átadja az elemet és második értékként a helyét (`position`). A `loading="lazy"` azt mondja a böngészőnek, hogy a képet csak akkor töltse le,
-amikor már majdnem látszik, ami igazi fotóknál számít.
+amikor már majdnem látszik, ami igazi fotóknál számít. A `key` egyedi érték, amelyről a React megkülönbözteti a lista elemeit.
 
 :::check Ellenőrzés
 Tizenkét színes kép egy rácsban, amelyek kicsit nagyítanak, ha az egér fölöttük van. Még semmi sem nyílik meg. A ++Tab++ képről képre lép.
@@ -84,7 +83,7 @@ Tizenkét színes kép egy rácsban, amelyek kicsit nagyítanak, ha az egér fö
 
 A nagy nézet modális: eltakarja az oldalt, a többi szürke és nem kattintható, az ++Esc++ bezárja. A böngészőnek erre pontosan van egy eleme, a `<dialog>`, és a nehéz részeket elvégzi: a fókuszt bent tartja, és kezeli az Esc-et. A React nem tud a „nyitott”
 állapotáról, ezért egy [[ref]]en át érjük el a valódi elemet, és mi hívjuk meg a `showModal()`-t, egyszer, miután az oldalon van:
-ez az [[useEffect]] dolga. Hozd létre a `src/components/Lightbox.jsx` fájlt:
+ez az [[useEffect]] dolga, amely azután futtatja a kódodat, hogy a React kirajzolta a képernyőt (a végén az üres `[]` lista azt jelenti: csak először). A refet a `useRef` adja: egy doboz, amelynek a `.current` értékébe a React azt az elemet teszi, amelyen a `ref={…}` van. Alább az `image` és az `onClose` [[prop|props]]: bemenetek, amelyeket az `App` ad a komponensnek. Hozd létre a `src/components/Lightbox.jsx` fájlt:
 
 ```jsx file=src/components/Lightbox.jsx mark=1,3-4,7-10,12-33,35
 import { useEffect, useRef } from 'react'
@@ -147,7 +146,7 @@ A `showModal()` kétszeri hívása hibát dob a böngészőben („already open�
 
 ### Előző, Következő és a nyílbillentyűk
 
-A lightbox egy képet mutat, az `App` pedig tudja a helyét, ezért a lépés a szám változtatása: `+1` vagy `-1`, a végeken körbeérve a tanulókártyákból ismert maradéktrükkel. A lépés függvénye a `setIndex` **frissítő alakját** használja: a `setIndex((current) => …`)
+A lightbox egy képet mutat, az `App` pedig tudja a helyét, ezért a lépés a szám változtatása: `+1` vagy `-1`, a végeken körbeérve: a `%` az osztás maradéka, így a `(current + change + length) % length` mindig 0 és `length - 1` közé esik. A lépés függvénye a `setIndex` **frissítő alakját** használja: a `setIndex((current) => …`)
 a legutóbbi értéket kapja, ami biztonságosabb, ha időzítőkből és figyelőkből hívják, amelyek egy régit jegyezhetnek meg. Az `App`-ban:
 
 ```jsx file=src/App.jsx mark=2,5-11

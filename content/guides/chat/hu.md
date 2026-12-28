@@ -10,31 +10,32 @@ Egy **valós idejű chat**, mint a csapatchatek, amiket ismersz: balra a **csato
 - Csatornák olvasatlan számlálóval, robotok "gépel…" jelzéssel, ki van online, privát chatek. | kb. 3,5 óra
 :::
 
-**Szükséged lesz:** az 1–49. leckére (state, takarítós effectek, `useReducer`, `localStorage`).
+**Jó, ha ismered** (ajánlott, de nem feltétel): state, takarítós effectek, `useReducer` és `localStorage`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt belekezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. leckében van, a 0. lépés):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/50-chat/exercise chat
+git clone --single-branch -b 50-chat/start https://github.com/mazsola739/rika-mentoring.git chat
 cd chat
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `chat` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon "Chat" látszik. Az `src/App.css` kész (osztálynevek: `ct`, `ct__app`, `ct__side`, `ct__msg`, …). Az `src/fakeApi.js` is kész: a "szerver" a `createChannel`-lel (a lapok közti vonal), a `BOTS` és `botReply` (a robotok), a `CHANNELS` és a `dmId` (egy privát szoba azonosítója). Olvasd el a kommentjeit; a középhaladó szinttől használjuk.
 :::
 
 ### Avatar a névből
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
 
 Mindenki kap egy kerek képet: az első betű egy, a névből vett színen, így ugyanaz a név mindig ugyanazt a színt kapja. `src/components/Avatar.jsx`:
 
@@ -51,7 +52,7 @@ const Avatar = ({ name, small = false }) => (
 export default Avatar
 ```
 
-A `hueOf` a betűkből egyetlen 0 és 359 közötti számot csinál (ez egy *hash*: szorozz 31-gyel, add hozzá a következő betűt, forgasd körbe), a szám pedig egy `hsl` szín árnyalata. A kép dísz: a név szövegként ott van mellette, ezért `aria-hidden`.
+A `hueOf` a betűkből egyetlen 0 és 359 közötti számot csinál (ez egy *hash*: szorozz 31-gyel, add hozzá a következő betűt, forgasd körbe), a szám pedig egy `hsl` szín árnyalata. A kép dísz: a név szövegként ott van mellette, ezért `aria-hidden`. A `name` és a `small` [[props]]: a bemenetek, amiket a komponens a szülőtől kap.
 
 ### Az üzenetek
 
@@ -93,9 +94,11 @@ const Messages = ({ messages }) => {
 export default Messages
 ```
 
-Az effect a `messages.length`-től függ, nem a `messages`-től: a görgetésnek akkor kell megtörténnie, amikor egy üzenet *megérkezik*, nem minden renderelésnél. Az `aria-live="polite"` miatt a képernyőolvasó felolvassa az új üzeneteket. A `time` elem gépi olvasatra szánt `dateTime`-ot visel, a szöveg pedig a helyi idő.
+A `useRef` egy doboz, ami újrarajzolás nélkül őrzi a lista elemét, a `useEffect` pedig a képernyő kirajzolása után futtat kódot. Az effect a `messages.length`-től függ, nem a `messages`-től: a görgetésnek akkor kell megtörténnie, amikor egy üzenet *megérkezik*, nem minden renderelésnél. Az `aria-live="polite"` miatt a képernyőolvasó felolvassa az új üzeneteket. A `time` elem gépi olvasatra szánt `dateTime`-ot visel, a szöveg pedig a helyi idő.
 
 ### A szövegdoboz
+
+A lent használt `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst.
 
 `src/components/Composer.jsx`: egy beviteli mező és egy gomb. Az űrlap `submit` eseménye kezeli a gombot és az Entert is:
 
@@ -185,7 +188,7 @@ Egy sötét bal oszlop a "Te" névvel és a "# general" csatornával, jobbra a c
 
 ### Ki vagy te? Egy név, lapenként
 
-A valós idő egynél több embert jelent, ezért először tudnunk kell, ki kicsoda. Egy kis belépő képernyő beceneveket kér. A `sessionStorage`-ban tartjuk: úgy működik, mint a `localStorage`, de **egy laphoz** tartozik, így két lap két különböző ember lehet (pontosan ez kell a teszteléshez). `src/components/Login.jsx`:
+A valós idő egynél több embert jelent, ezért először tudnunk kell, ki kicsoda. Egy kis belépő képernyő beceneveket kér. A `sessionStorage`-ban tartjuk: úgy működik, mint a `localStorage` (a böngésző kis szövegtára, ami túléli az újratöltést), de **egy laphoz** tartozik, így két lap két különböző ember lehet (pontosan ez kell a teszteléshez). `src/components/Login.jsx`:
 
 ```jsx file=src/components/Login.jsx
 import { useState } from 'react'
@@ -270,7 +273,7 @@ A `Room`-ban a "Te" `me` lesz, az oldalsáv pedig kap egy "Kilépés" gombot (`<
 
 Olvasd el a `createChannel`-t a `fakeApi.js`-ben. A böngésző `BroadcastChannel`-jét csomagolja: a `send(event)` egy objektumot kézbesít az oldal **minden másik lapjának**, a `subscribe(handler)` meghívja a függvényedet minden megérkező eseményre (és visszaadja a leiratkozó függvényt), a `close()` lezárja a vonalat. Ez ennek a leckének az egész "hálózata". Egy dolgot jegyezz meg: **egy lap sosem kapja meg a saját eseményeit**. Ezért egy üzenet küldésekor a saját listánkhoz magunknak kell hozzáadni, és ezért hívja az alábbi kód a `handle`-t a saját eseményeire is.
 
-Mindez egy külső rendszerre való feliratkozás, tehát takarítós effectbe való. Tedd egy [[custom hook]]-ba, `src/useChat.js`, hogy a `Room` a képernyőről szóljon:
+Mindez egy külső rendszerre való feliratkozás, tehát takarítós effectbe való. Tedd egy [[custom hook]]-ba (egy saját függvénybe, aminek a neve `use`-zal kezdődik, és más hookokat használ), `src/useChat.js`, hogy a `Room` a képernyőről szóljon:
 
 ```js file=src/useChat.js
 import { useEffect, useRef, useState } from 'react'
@@ -350,7 +353,7 @@ Lépj be "Zoe"-ként. Nyisd meg ugyanazt a címet egy **második lapon**, és l�
 
 ### Sok szoba: egy reducer
 
-Csatornák, olvasatlan számlálók, privát chatek: az állapot nő, és egyes események (egy megérkező üzenet) egyszerre több dolgot változtatnak (a listát *és* az olvasatlan számokat). Ez reducer feladat, mint a korábbi leckékben. Az állapot `{ me, current, unread, messages }`. `src/chatReducer.js`:
+Csatornák, olvasatlan számlálók, privát chatek: az állapot nő, és egyes események (egy megérkező üzenet) egyszerre több dolgot változtatnak (a listát *és* az olvasatlan számokat). Ez **reducer** feladat: egy függvény, ami megkapja a jelenlegi állapotot és egy *actiont* (azt, hogy mi történt), és visszaadja az új állapotot. A `useReducer` futtatja, a `dispatch` pedig actiont küld neki. Az állapot `{ me, current, unread, messages }`. `src/chatReducer.js`:
 
 ```js file=src/chatReducer.js
 import { dmPeople, isDm } from './fakeApi.js'

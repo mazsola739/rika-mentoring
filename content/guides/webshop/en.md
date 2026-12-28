@@ -10,25 +10,24 @@ A small web shop: a product list you can search, filter and sort, a page for eve
 - Checkout with validation, the pretend payment, and an orders page. | about 2 hours
 :::
 
-**You need:** lessons 1–42 (routing from the blog lesson, `useReducer`, `useEffect`, controlled forms).
+**Helpful to know** (recommended, not required): routing, `useReducer`, `useEffect` and controlled forms.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/44-webshop/exercise webshop
+git clone --single-branch -b 44-webshop/start https://github.com/mazsola739/rika-mentoring.git webshop
 cd webshop
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `webshop` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows "Corner Shop". `src/App.css` is ready (class names `ws`, `ws__card`, `ws__line`, …). Three small files come with the project: `src/products.js` (16 products and their categories; the price is in **cents**, `1400` means 14.00, so we never add decimals like `0.1 + 0.2`), `src/money.js` (turns cents into "€14.00") and `src/ProductArt.jsx` (draws a product's picture as an [[SVG]], so the shop needs no image files). `react-router-dom` is installed.
@@ -36,7 +35,9 @@ The page shows "Corner Shop". `src/App.css` is ready (class names `ws`, `ws__car
 
 ### Pages with a router
 
-A shop has several pages: the list, one product, the cart. A **router** shows one component for each address. We use `HashRouter` (addresses like `#/cart`), which works on any static host. In `src/App.jsx`:
+The code here writes functions as [[arrow function|arrow functions]]: `const Name = () => { … }` does the same as `function Name() { … }`, and a body that is a single expression is returned without `return`.
+
+A shop has several pages: the list, one product, the cart. A **router** shows one component for each address. We use `HashRouter` (addresses like `#/cart`), which works on any static host. `Routes` and `Route` say which component belongs to which path, and `Link` changes the address without reloading the page. In `src/App.jsx`:
 
 ```jsx file=src/App.jsx
 import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
@@ -74,6 +75,8 @@ export default App
 
 ### The product list
 
+The data a component needs arrives as [[props]] from its parent, here `product`.
+
 First a card for one product. Make `src/components/ProductCard.jsx`:
 
 ```jsx file=src/components/ProductCard.jsx
@@ -98,6 +101,8 @@ const ProductCard = ({ product }) => (
 
 export default ProductCard
 ```
+
+The page makes one card per product with `map`; the `key` lets React tell the cards apart.
 
 Then the page, `src/pages/Shop.jsx`:
 
@@ -169,7 +174,7 @@ Using `<a href="/product/p3">` instead of `Link`. A plain link reloads the whole
 
 ### The cart: global state
 
-The cart is needed in three places: a button on the cards and the product page, a badge in the header, and the cart page. Passing it down as [[props]] through every level would be a mess. A **Context** lets a component high up offer a value to everything below it. We combine it with a reducer (you know `useReducer` from the kanban lesson). Make `src/cart.jsx`:
+The cart is needed in three places: a button on the cards and the product page, a badge in the header, and the cart page. Passing it down as [[props]] through every level would be a mess. A **Context** lets a component high up offer a value to everything below it. We combine it with a **reducer**: a function that takes the current state and an *action* (a description of what happened, such as “add this product”) and returns the new state. `useReducer` runs it and gives you `dispatch` to send actions. Make `src/cart.jsx`:
 
 ```jsx file=src/cart.jsx
 import { createContext, useContext, useEffect, useReducer } from 'react'
@@ -224,7 +229,7 @@ export const CartProvider = ({ children }) => {
 export const useCart = () => useContext(CartContext)
 ```
 
-Read it in pieces. The state stores only `{ id, qty }`: the price and name live in the catalog, so they can never go out of date in the cart. The reducer never lets a quantity go above the stock or below 1. `CartProvider` is a component that wraps others (`children`) and offers `{ lines, count, total, dispatch }` to all of them; `useCart` is a tiny [[custom hook]] that reads it. The effect saves the cart after each change, and `load` (the lazy form of `useReducer`) reads it once at the start, so the cart survives a reload. `count` and `total` are **calculated** on each render from `lines`.
+Read it in pieces. The state stores only `{ id, qty }`: the price and name live in the catalog, so they can never go out of date in the cart. The reducer never lets a quantity go above the stock or below 1. `CartProvider` is a component that wraps others (`children`) and offers `{ lines, count, total, dispatch }` to all of them; `useCart` is a tiny [[custom hook]] that reads it. The effect (`useEffect` runs code after the screen is drawn, here whenever `items` changes) saves the cart to `localStorage`, the browser’s small text store, after each change, and `load` (the lazy form of `useReducer`) reads it once at the start, so the cart survives a reload. `count` and `total` are **calculated** on each render from `lines`.
 
 Wrap the app in the provider, and put the count in the header. In `App.jsx`:
 
@@ -346,7 +351,7 @@ Open "Cart": every line has a picture, a price and a quantity with − and +. Th
 
 ### Search, filter and sort
 
-In `Shop` three choices (the text, the category, the order) decide which products are shown. As in the table lesson they are state, and the visible list is **calculated**:
+In `Shop` three choices (the text, the category, the order) decide which products are shown. Each is [[state]] (`useState` keeps a value and draws the component again when it changes), and the visible list is **calculated** from them. The search box and the select are *controlled*: they show the state and write every change back to it:
 
 ```jsx file=src/pages/Shop.jsx
 import { useState } from 'react'
@@ -415,7 +420,7 @@ Putting the whole product (name, price) into the cart state. When the price chan
 
 ### The checkout form
 
-The checkout collects delivery details. Validation is a small function that returns an object of messages, one per bad field (you know the idea from the form lessons). Make `src/pages/Checkout.jsx`, first only the form:
+The checkout collects delivery details. Validation is a small function that returns an object of messages, one per bad field. Make `src/pages/Checkout.jsx`, first only the form:
 
 ```jsx file=src/pages/Checkout.jsx
 import { useState } from 'react'
@@ -629,5 +634,5 @@ Fill in the form, leave the bank on "Approve" and press "Pay (pretend)": the but
 :::
 
 :::try Try it
-Add a discount code field to the cart (`SPRING` takes 10% off; the total is still calculated, not stored), or a "Reorder" button on each order that puts its lines back in the cart. A real shop would also need accounts and an admin page for the owner, which need a real server: the next lesson builds the login side as a simulation.
+Add a discount code field to the cart (`SPRING` takes 10% off; the total is still calculated, not stored), or a "Reorder" button on each order that puts its lines back in the cart. A real shop would also need accounts and an admin page for the owner, which need a real server.
 :::

@@ -11,25 +11,24 @@ keyed by date, and **summarising** it into averages and a chart.
 - A 30-day chart, sleep and exercise, simple correlations and a weekly summary. | about 2 hours
 :::
 
-**Before you start you need:** lessons 1 to 29 (components, state, lists, forms, dates, `localStorage`).
+**Helpful to know beforehand** (recommended, not required): components, state, lists, forms, dates and `localStorage`.
 
 ## Beginner level {level=1}
 
 ### Before you start
 
-Set up the exercise as before (the full walkthrough is in lesson 1, step 0):
+You can do this lesson on its own. If your computer is not set up yet, go through [the basics](../../../start.html) first. The starting project is on the lesson’s own branch; run this in your lessons folder:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/30-mood-tracker/exercise mood-tracker
+git clone --single-branch -b 30-mood-tracker/start https://github.com/mazsola739/rika-mentoring.git mood-tracker
 cd mood-tracker
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-In a second terminal save the starting point (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Open the `mood-tracker` folder in your editor. The starting point is already saved (the "Starting point" commit), so commit your work on top of it.
 
 :::check Check
 The page shows the title "Mood Tracker". `src/App.css` is ready (class names `mood`, `mood__faces`, `mood__calendar`, …). The exercise
@@ -56,7 +55,7 @@ export const todayKey = () => new Date().toLocaleDateString('sv-SE')
 ### Picking a mood
 
 One component edits one day. It keeps **no state of its own**: it gets the day's entry and a function, and every change goes up as a
-complete new entry. Create `src/components/DayEditor.jsx`:
+complete new entry. `date`, `entry` and `onChange` are its **props**, what the parent passes in. It is written as an arrow function: `const DayEditor = (…) => { … }` does the same job as `function DayEditor(…) { … }`. Create `src/components/DayEditor.jsx`:
 
 ```jsx file=src/components/DayEditor.jsx
 import { moods } from '../moods.js'
@@ -101,7 +100,7 @@ export default DayEditor
 `set` builds the new entry in layers: first the defaults (`mood: null, note: ''`), then everything the day already had (`...entry`; if
 there is none, spreading `undefined` adds nothing), then the change. The later layer wins, so one function handles "first
 click" and "later edit" alike. `entry?.mood` is **optional chaining**: it gives `undefined` instead of an error when `entry` is
-missing. The note field appears only once a mood is chosen. In `App`:
+missing. The note field appears only once a mood is chosen. In `App`, the entries are kept in **state** (`useState`: data the component remembers, and a change redraws it):
 
 ```jsx file=src/App.jsx
 import { useState } from 'react'
@@ -238,7 +237,7 @@ a real calendar).
 
 ### Saving
 
-The same one-line change as in the to-do lesson: replace `useState({})` for the entries with the hook.
+A one-line change: replace `useState({})` for the entries with the ready `useLocalStorage` hook, which works like `useState` but keeps the value in the browser.
 
 ```jsx file=src/App.jsx
 import { useLocalStorage } from './useLocalStorage.js'
@@ -317,8 +316,8 @@ export const lastDays = (entries, count) =>
   })
 ```
 
-`average` returns `null` for an empty list, because "the average of nothing" is not 0. The chart is a Recharts `LineChart` (the same pieces as
-the bar chart in the piggy bank lesson). `connectNulls` draws the line across the gaps, and `domain={[1, 5]}` pins the vertical axis to the
+`average` returns `null` for an empty list, because "the average of nothing" is not 0. The chart is a `LineChart` from the Recharts library: you describe the chart in JSX and it
+draws it. `connectNulls` draws the line across the gaps, and `domain={[1, 5]}` pins the vertical axis to the
 mood scale. Create `src/components/Insights.jsx`, starting with the chart:
 
 ```jsx file=src/components/Insights.jsx
@@ -398,6 +397,6 @@ lesson is done: commit it.
 :::
 
 :::try Try it
-Add a daily reminder: a notification at a chosen time, in the way of the subscription lesson (ask for permission after a click, and fire it from
-an effect). Or colour the sleep: a second line on the chart for the hours slept, on its own axis.
+Add a daily reminder: a notification at a chosen time (ask for permission after a click with `Notification.requestPermission()`, and fire
+`new Notification(…)` from an effect). Or colour the sleep: a second line on the chart for the hours slept, on its own axis.
 :::

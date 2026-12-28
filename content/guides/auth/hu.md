@@ -10,31 +10,32 @@ Egy regisztrációs és belépési rendszer: űrlapok, amik ellenőrzik, amit be
 - Sózott, lassú jelszó-hash, lejáró aláírt tokenek, szerepek és admin oldal. | kb. 2,5 óra
 :::
 
-**Mielőtt nekikezdesz, kell:** az 1–44. lecke (űrlapok, útválasztás, Context és `useReducer` a webshopból, `async`/`await`).
+**Jó, ha ismered** (ajánlott, de nem feltétel): űrlapok, útválasztás, Context és `async`/`await`.
 
 ## Kezdő szint {level=1}
 
 ### Mielőtt nekikezdesz
 
-Told fel a feladatot, mint eddig (a teljes menet az 1. lecke 0. lépésében van):
+Ez a lecke önmagában is elvégezhető. Ha még nincs beállítva a géped, előbb csináld végig az [Alapokat](../../../start.html). A kiinduló projekt a lecke saját ágán van; a leckéid mappájában futtasd:
 
 ```shell
-cd rika-mentoring
-git pull
-cd ..
-cp -r rika-mentoring/lessons/45-auth/exercise auth-system
+git clone --single-branch -b 45-auth/start https://github.com/mazsola739/rika-mentoring.git auth-system
 cd auth-system
+git branch -m main
+git remote remove origin
 npm install
 npm run dev
 ```
 
-Egy második terminálban mentsd el a kiindulópontot (`git init -b main`, `git add .`, `git commit -m "Starting point"`).
+Nyisd meg a `auth-system` mappát a szerkesztőben. A kiindulópont már el van mentve („Starting point” commit), a munkádat erre commitolhatod.
 
 :::check Ellenőrzés
 Az oldalon az „Account demo” cím látszik. A `src/App.css` kész (osztálynevek: `au`, `au__card`, `au__field`, `au__error`, …), a `react-router-dom` telepítve van. Más fájl nincs: a teljes rendszert te építed.
 :::
 
 ### Ellenőrzés: tiszta függvények
+
+A kódban a függvényeket [[arrow function|nyílfüggvényként]] írjuk: a `const Name = () => { … }` ugyanazt csinálja, mint a `function Name() { … }`, és ha a törzs egyetlen kifejezés, azt `return` nélkül adja vissza.
 
 Mielőtt bármit elküldenénk, az űrlap ellenőrzi a beírtakat. Az ellenőrzések sima függvények: megkapják az űrlap értékeit, és egy objektumot adnak vissza **hibakódokkal**, rossz mezőnként eggyel; az üres objektum azt jelenti: „minden rendben”. A kódok rövid nevek, a mondatok később jönnek, így ugyanaz az ellenőrzés bármilyen nyelven beszélhet. Készítsd el a `src/validate.js` fájlt:
 
@@ -89,6 +90,8 @@ const Field = ({ label, error, ...input }) => (
 
 export default Field
 ```
+
+Egy komponens [[props]]-ként kapja a bemeneteit a szülőtől. A `useState` megőriz egy értéket, és ha változik, újrarajzolja a komponenst; a következő űrlap mezői *vezéreltek*: ezt az állapotot mutatják, és minden változást visszaírnak bele.
 
 A `...input` összegyűjti az összes többi propot (`type`, `value`, `onChange`, …), és továbbadja az `<input>`-nak, így a `Field` bármilyen mezőhöz jó. Az `aria-invalid` pirosra színezi a szegélyt (ez a CSS), és jelzi a képernyőolvasónak, hogy a mezővel baj van. Most a `src/pages/Register.jsx`, az űrlap állapotával egyetlen [[object]]-ben:
 
@@ -179,6 +182,8 @@ const Login = () => {
 
 export default Login
 ```
+
+Az **útválasztó** (router) minden címhez más komponenst mutat: a `Route` mondja meg, melyik komponens melyikhez tartozik, a `Link` és a `NavLink` pedig az oldal újratöltése nélkül vált címet (a `HashRouter` a `#` után írja).
 
 A `src/App.jsx` pedig a két oldalt címek mögé teszi, egy navigációs sávval:
 
@@ -304,7 +309,7 @@ badToken: 'A munkamenet érvénytelen. Lépj be újra.',
 
 ### Munkamenet egy contextben
 
-Az egész appnak tudnia kell, ki van belépve, ezért (mint a kosár a webshopban) egy [[Context]]-be kerül. Készítsd el a `src/auth.jsx` fájlt:
+Az egész appnak tudnia kell, ki van belépve, ezért egy [[Context]]-be kerül: ezzel egy magasabban lévő komponens értéket kínálhat mindennek, ami alatta van, anélkül hogy minden szinten át kellene adni. Készítsd el a `src/auth.jsx` fájlt:
 
 ```jsx file=src/auth.jsx
 import { createContext, useContext, useEffect, useState } from 'react'
@@ -351,7 +356,7 @@ export const AuthProvider = ({ children }) => {
 export const useAuth = () => useContext(AuthContext)
 ```
 
-Az oldal csak a **tokent** tartja a `localStorage`-ben (az `auth-token` kulccsal): ez éli túl az újratöltést. A felhasználót nem mentjük; induláskor az effekt megkérdezi a szervert: „kié ez?”. A `ready` azért kell, mert ez eltart egy ideig: amíg nem `true`, nem tudjuk, be van-e lépve a látogató, és egy pillanatra megmutatni a belépési oldalt hiba lenne. Az `ignore` jelző ugyanaz a trükk, mint a lekérdezős leckékben: ha a komponens a válasz előtt megszűnik, a választ eldobjuk.
+Az oldal csak a **tokent** tartja a `localStorage`-ben (az `auth-token` kulccsal): ez éli túl az újratöltést. A felhasználót nem mentjük; induláskor az effekt megkérdezi a szervert: „kié ez?”. A `ready` azért kell, mert ez eltart egy ideig: amíg nem `true`, nem tudjuk, be van-e lépve a látogató, és egy pillanatra megmutatni a belépési oldalt hiba lenne. Az effektben (a `useEffect` a képernyő kirajzolása után futtat kódot, `[]` mellett csak egyszer) van egy `ignore` jelző: ha a komponens a válasz előtt megszűnik, a választ eldobjuk.
 
 :::mistake Gyakori hiba
 A `user` tartása csak egy komponens állapotában. Egy újratöltés kiüríti, és a látogató „kilépett”. Az kell, hogy a token éljen túl, a felhasználót pedig belőle építjük újra.
