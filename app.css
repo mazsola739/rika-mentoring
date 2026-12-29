@@ -1,0 +1,135 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.piano {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.piano__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.piano__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.piano__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.piano__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.piano__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.piano__button:hover {
+  filter: brightness(0.95);
+}
+
+.piano__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.piano__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.piano__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.piano__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.piano__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.piano__keys {
+  display: flex;
+  padding: 16px 16px 0;
+  border-radius: 16px;
+  background: #1c2333;
+}
+
+.piano__slot {
+  position: relative;
+  flex: 1;
+}
+
+.piano__key {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding: 0 0 10px;
+  border: 1px solid #c9d1de;
+  border-radius: 0 0 8px 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.piano__key--white {
+  width: 100%;
+  height: 200px;
+  background: #fff;
+  color: #5b6577;
+}
+
+.piano__key--black {
+  position: absolute;
+  top: 0;
+  right: -18px;
+  z-index: 1;
+  width: 36px;
+  height: 120px;
+  background: #0f1420;
+  color: #aab3c5;
+}
+
+.piano__key.is-down {
+  background: #01c5ac;
+  color: #04231f;
+}
+
+.piano__recording {
+  color: #8a1c1c;
+  font-weight: 700;
+}
