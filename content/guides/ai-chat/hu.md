@@ -154,7 +154,7 @@ export default App
 A `setMessages((old) => …)` függvényes forma itt fontos: a második hívás egy `await` után történik, amikor a `messages` változó ebben a closure-ben már régi; az `old` mindig a legfrissebb lista. A `useEffect` a képernyő kirajzolása után futtat kódot, itt valahányszor a `messages` vagy a `waiting` változik. A [[ref]] az üzenetdobozon lehetővé teszi, hogy az effect minden változás után az aljára görgesse.
 
 :::check Ellenőrzés
-Írd be: "what is a component", és nyomj ++Enter++-t: megjelenik a te buborékod jobbra, három pötty pulzál egy másodpercig, aztán balra megjelenik a válasz. A válaszban olyan jelek látszanak, mint a `**`, a `-` és a visszafelé dőlő idézőjelek: ez Markdown, amit egyelőre sima szövegként rajzolunk ki. Kérj egy "joke"-ot, aztán valami furcsát ("pizza"): ez a tartalék válasz. A Shift+Enter új sort csinál. A kezdő szint kész: commit.
+Írd be: "what is a component", és nyomj ++Enter++-t: megjelenik a te buborékod jobbra, három pötty pulzál egy másodpercig, aztán balra megjelenik a válasz. A válaszban olyan jelek látszanak, mint a `**` (egyes válaszokban `-` és visszafelé dőlő idézőjelek is): ez Markdown, amit egyelőre sima szövegként rajzolunk ki. Kérj egy "joke"-ot, aztán valami furcsát ("pizza"): ez a tartalék válasz. A Shift+Enter új sort csinál. A kezdő szint kész: commit.
 :::
 
 ## Középhaladó szint {level=2}
@@ -233,6 +233,8 @@ const Message = ({ message, streaming }) => {
   }
   return <div className={`ai__message ai__message--${message.role}`}>{message.text}</div>
 }
+
+export default Message
 ```
 
 Az `App`-ban így rajzold ki: `<Message … streaming={message.id === streamingId} />`, és töröld a régi `waiting` buborékot és state-et (az effect a `[messages]`-re görget).
@@ -351,10 +353,31 @@ const Markdown = ({ text }) =>
 export default Markdown
 ```
 
-A `split` **zárójeles** mintával megtartja a találatokat az eredményben, így a darabok váltakozva sima és jelölt szövegek. A felhasználó saját üzenetei sima szövegek maradnak, mert egy ember üzenete nem Markdown, amit értelmezni kéne. A `Message.jsx`-ben az asszisztens szövege a `{message.text}` helyett a `<Markdown text={message.text} />`-on megy át.
+A `split` **zárójeles** mintával megtartja a találatokat az eredményben, így a darabok váltakozva sima és jelölt szövegek. A felhasználó saját üzenetei sima szövegek maradnak, mert egy ember üzenete nem Markdown, amit értelmezni kéne. A `Message.jsx`-ben az asszisztens szövege a `{message.text}` helyett a `<Markdown text={message.text} />`-on megy át. A teljes fájl:
+
+```jsx file=src/components/Message.jsx
+import Markdown from './Markdown.jsx'
+
+const Message = ({ message, streaming }) => {
+  if (message.role === 'assistant' && message.text === '' && streaming) {
+    return (
+      <div className="ai__message ai__message--assistant">
+        <span className="ai__dots" role="status" aria-label="Az asszisztens gondolkodik">
+          <span />
+          <span />
+          <span />
+        </span>
+      </div>
+    )
+  }
+  return <div className={`ai__message ai__message--${message.role}`}>{message.role === 'assistant' ? <Markdown text={message.text} /> : message.text}</div>
+}
+
+export default Message
+```
 
 :::check Ellenőrzés
-Kérdezd: "what is state": a válaszban van egy sötét hátterű kódblokk a nyelv nevével felül, a `useState` soron belüli kódként látszik, a **Never** félkövér. Kérdezd: "plan": felsorolás. Nézd meg a kódblokkot streamelés közben: megjelenik és soronként nő, még a záró kerítés megérkezése előtt is.
+Kérdezd: "what is state": a válaszban van egy sötét hátterű kódblokk a nyelv nevével felül, a `useState` vagy `useEffect` soron belüli kódként látszik, és van benne félkövér szó (két válasz közül véletlenül jön az egyik). Kérdezd: "plan": felsorolás. Nézd meg a kódblokkot streamelés közben: megjelenik és soronként nő, még a záró kerítés megérkezése előtt is.
 :::
 
 :::mistake Gyakori hiba
@@ -583,20 +606,40 @@ Tegyél fel egy kérdést: az első 30 betű lesz a chat neve a listában. Az "+
 
 ### Újragenerálás
 
-Az utolsó válasz kap egy "Újragenerálás" linket (a `canRegenerate` jelző a `Chat`-ben; a `regenerate` az `App`-ban már megvan). Kiüríti a választ (`reset`), és ugyanarra a kérdésre újra streamel. A `makeAnswer` egy témán belül véletlenszerűen választ néhány válasz közül, így újat kaphatsz. Mutasd a linket a `Message.jsx`-ben, a válasz alatt:
+Az utolsó válasz kap egy "Újragenerálás" linket (a `canRegenerate` jelző a `Chat`-ben; a `regenerate` az `App`-ban már megvan). Kiüríti a választ (`reset`), és ugyanarra a kérdésre újra streamel. A `makeAnswer` egy témán belül véletlenszerűen választ néhány válasz közül, így újat kaphatsz. Mutasd a linket a `Message.jsx`-ben, a válasz alatt. Az asszisztens buborékában a Markdown van, alatta a link, ezért a kettő egy `div`-be kerül. A teljes fájl:
 
 ```jsx file=src/components/Message.jsx
-// …Message now takes canRegenerate and onRegenerate; after the answer text:
-{canRegenerate && (
-  <div className="ai__tools">
-    <button type="button" className="ai__link" onClick={onRegenerate}>
-      ↻ Újragenerálás
-    </button>
-  </div>
-)}
-```
+import Markdown from './Markdown.jsx'
 
-Az asszisztens buborékában most a Markdown van, alatta a link; csomagold őket egy `div`-be az `ai__message ai__message--assistant` osztályokkal, és a szöveghez használd a `<Markdown text={message.text} />`-ot.
+const Message = ({ message, streaming, canRegenerate, onRegenerate }) => {
+  if (message.role === 'assistant' && message.text === '' && streaming) {
+    return (
+      <div className="ai__message ai__message--assistant">
+        <span className="ai__dots" role="status" aria-label="Az asszisztens gondolkodik">
+          <span />
+          <span />
+          <span />
+        </span>
+      </div>
+    )
+  }
+  if (message.role === 'user') return <div className="ai__message ai__message--user">{message.text}</div>
+  return (
+    <div className="ai__message ai__message--assistant">
+      <Markdown text={message.text} />
+      {canRegenerate && (
+        <div className="ai__tools">
+          <button type="button" className="ai__link" onClick={onRegenerate}>
+            ↻ Újragenerálás
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default Message
+```
 
 ### Kódkiemelés és másolás gomb
 
@@ -669,10 +712,10 @@ const CodeBlock = ({ lang, text }) => {
 export default CodeBlock
 ```
 
-A `Markdown.jsx`-ben a teljes `code` ág ez lesz: `return <CodeBlock key={index} lang={block.lang} text={block.text} />`. A másolás a böngésző vágólapját használja, ami csak biztonságos oldalakon (`localhost` és `https`) és felhasználói művelet, például ez a kattintás után működik, ezért van `try` alatt.
+A `Markdown.jsx` tetejére vedd fel az `import CodeBlock from './CodeBlock.jsx'` sort, a teljes `code` ág pedig ez lesz: `return <CodeBlock key={index} lang={block.lang} text={block.text} />`. A másolás a böngésző vágólapját használja, ami csak biztonságos oldalakon (`localhost` és `https`) és felhasználói művelet, például ez a kattintás után működik, ezért van `try` alatt.
 
 :::check Ellenőrzés
-Kérdezd: "what is a component": a kódblokkban színes szavak vannak (a kulcsszavak rózsaszínek, a szövegek zöldek, a megjegyzések szürkék) és egy "Másolás" gomb; nyomd meg, és két másodpercig "Másolva!" áll rajta; illeszd be valahova ellenőrzésnek. Nyomd meg az "↻ Újragenerálás"-t az utolsó válasz alatt: új választ gépel (ugyanarra a kérdésre gyakran másikat). A lecke kész: commit.
+Kérdezd: "show me a javascript function": a kódblokkban színes szavak vannak (a kulcsszó rózsaszín, a megjegyzés szürke, a számok is színesek) és egy "Másolás" gomb; nyomd meg, és két másodpercig "Másolva!" áll rajta; illeszd be valahova ellenőrzésnek. Nyomd meg az "↻ Újragenerálás"-t az utolsó válasz alatt: új választ gépel (ugyanarra a kérdésre gyakran másikat). A lecke kész: commit.
 :::
 
 :::mistake Gyakori hiba

@@ -216,30 +216,69 @@ Each gets an `id`. The card's id is the application's id, the column's id is its
 
 ```jsx file=src/components/Card.jsx
 import { useDraggable } from '@dnd-kit/core'
+import { STATUSES } from '../seed.js'
 
-// …in Card:
-const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: app.id })
-const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
+const Card = ({ app, onUpdate, onRemove }) => {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: app.id })
+  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
 
-return (
-  <li ref={setNodeRef} style={style} className={isDragging ? 'jobs__job is-dragging' : 'jobs__job'}>
-    <div className="jobs__job-top">
-      <button type="button" className="jobs__handle" aria-label="Drag to another column" {...listeners} {...attributes}>
-        ⠿
-      </button>
-      {/* …the rest of the card as before */}
+  return (
+    <li ref={setNodeRef} style={style} className={isDragging ? 'jobs__job is-dragging' : 'jobs__job'}>
+      <div className="jobs__job-top">
+        <button type="button" className="jobs__handle" aria-label="Drag to another column" {...listeners} {...attributes}>
+          ⠿
+        </button>
+        <div>
+          <strong>{app.company}</strong>
+          <div className="jobs__role">{app.role}</div>
+        </div>
+        <button type="button" className="jobs__icon" aria-label={`Delete: ${app.company}`} onClick={() => onRemove(app.id)}>
+          ×
+        </button>
+      </div>
+      <div className="jobs__meta">Applied: {app.applied}</div>
+      <label className="jobs__field">
+        Status
+        <select className="jobs__input" value={app.status} onChange={(event) => onUpdate(app.id, { status: event.target.value })}>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
+      </label>
+    </li>
+  )
+}
+
+export default Card
 ```
 
 Only the small handle button starts a drag, so the select and the delete button keep working as normal. (`touch-action: none` in the CSS of `.jobs__handle` lets a finger drag instead of scrolling the page.) Now the column becomes a drop target:
 
 ```jsx file=src/components/Column.jsx
 import { useDroppable } from '@dnd-kit/core'
+import Card from './Card.jsx'
 
-// …in Column:
-const { setNodeRef, isOver } = useDroppable({ id: status })
+const Column = ({ status, apps, onUpdate, onRemove }) => {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
 
-// …and the section gets the ref and a highlight while a card hovers over it:
-<section ref={setNodeRef} className={isOver ? 'jobs__column is-over' : 'jobs__column'} aria-label={status}>
+  return (
+    <section ref={setNodeRef} className={isOver ? 'jobs__column is-over' : 'jobs__column'} aria-label={status}>
+      <h2 className="jobs__column-title">
+        {status} <span className="jobs__count">{apps.length}</span>
+      </h2>
+      <ul className="jobs__jobs">
+        {apps.map((app) => (
+          <Card key={app.id} app={app} onUpdate={onUpdate} onRemove={onRemove} />
+        ))}
+      </ul>
+      {apps.length === 0 && <p className="jobs__empty">No applications here.</p>}
+    </section>
+  )
+}
+
+export default Column
 ```
 
 The last piece is the board: a `Board` component that wraps the columns in `DndContext` and decides what a drop **means**. Hand it the apps and `onUpdate`, and move the column loop out of `App` into `src/components/Board.jsx`:
@@ -272,7 +311,7 @@ const Board = ({ apps, onUpdate, onRemove }) => {
 export default Board
 ```
 
-Look how small the "drop" logic is: the same `update` function from the beginner level, with the column's id as the new status. The library moves the pixels; **your state decides where the card lives**. Use `<Board apps={apps} onUpdate={update} onRemove={remove} />` in `App`.
+Look how small the "drop" logic is: the same `update` function from the beginner level, with the column's id as the new status. The library moves the pixels; **your state decides where the card lives**. In `App`, import it (`import Board from './components/Board.jsx'`, the `Column` import can go) and use `<Board apps={apps} onUpdate={update} onRemove={remove} />` instead of the four columns.
 
 :::check Check
 Grab the dotted handle of a card and drag it over another column: the column lights up; let go and the card is in the new column, the counts change, and it stays after a refresh. Dropping outside any column puts it back. The dropdown moves cards too. Clicking the delete button or the select does not start a drag.
@@ -375,7 +414,7 @@ const Upcoming = ({ apps }) => {
 export default Upcoming
 ```
 
-The dates sort with `localeCompare` because `YYYY-MM-DD` text sorts in date order. Show it under the board: `<Upcoming apps={apps} />` (all applications, not only the visible ones).
+The dates sort with `localeCompare` because `YYYY-MM-DD` text sorts in date order. Import it in `App` (`import Upcoming from './components/Upcoming.jsx'`) and show it under the board: `<Upcoming apps={apps} />` (all applications, not only the visible ones).
 
 ### Résumé versions and statistics
 
@@ -442,7 +481,14 @@ const Stats = ({ apps }) => {
 export default Stats
 ```
 
-Put `<Stats apps={apps} />` next to `<Upcoming />` (the exercise CSS has a `jobs__side` wrapper that puts them side by side). The statistics change as you drag cards, with no extra code: they are calculated from the same array.
+Import it in `App` (`import Stats from './components/Stats.jsx'`) and put it next to `<Upcoming />`: the exercise CSS has a `jobs__side` wrapper that puts them side by side. The statistics change as you drag cards, with no extra code: they are calculated from the same array.
+
+```jsx file=src/App.jsx
+<div className="jobs__side">
+  <Upcoming apps={apps} />
+  <Stats apps={apps} />
+</div>
+```
 
 :::check Check
 Set an interview date for tomorrow: the card shows a yellow "tomorrow" reminder and the upcoming list gets a row. With the seed, the response rate is 60% (three of five answered). Drag the "Paper Kite Studio" card to Interview and it becomes 80%. Change the résumé of a card and the per-version rows follow. The lesson is done: commit.

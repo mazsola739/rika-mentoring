@@ -162,7 +162,7 @@ const monthly = (sub) => (sub.cycle === 'year' ? sub.price / 12 : sub.price)
 Az összeg ezt használja, a nézetváltó (havi vagy éves) pedig szoroz 12-vel. A sor mutatott díja is követi a nézetet:
 
 ```jsx file=src/App.jsx
-// …az App-ban:
+// …az App-ban (a `total` sor a régit váltja le):
 const [view, setView] = useState('month')
 const total = subs.reduce((sum, sub) => sum + monthly(sub), 0) * (view === 'year' ? 12 : 1)
 const shown = (sub) => (view === 'year' ? monthly(sub) * 12 : monthly(sub))
@@ -327,6 +327,100 @@ const addExamples = () => setSubs([...subs, ...sampleSubscriptions.map((sub) => 
 A `sample.js` példái angol kategórianevekkel jönnek (`Video`, `Music`, …): a feladat fájljai angolok. Ha a magyar kategórialistát
 használod, írd át őket, vagy tartsd az angol listát.
 
+### Az App.jsx egyben
+
+Így néz ki a `src/App.jsx` a szint végén, a fenti részekkel a helyükön (a lista most a `rows`-t járja be, soronként a logóval, a dátummal és a törlés gombbal):
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import Logo from './components/Logo.jsx'
+import SubForm from './components/SubForm.jsx'
+import { daysUntil, nextRenewal } from './dates.js'
+import { money } from './money.js'
+import { sampleSubscriptions } from './sample.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+// Mennyibe kerül az előfizetés egy hónapra, bárhogy fizeted.
+const monthly = (sub) => (sub.cycle === 'year' ? sub.price / 12 : sub.price)
+
+const App = () => {
+  const [subs, setSubs] = useLocalStorage('subs', [])
+  const [view, setView] = useState('month')
+
+  const addSub = (sub) => setSubs([...subs, { id: crypto.randomUUID(), ...sub }])
+  const removeSub = (id) => setSubs(subs.filter((sub) => sub.id !== id))
+  const addExamples = () => setSubs([...subs, ...sampleSubscriptions.map((sub) => ({ id: crypto.randomUUID(), ...sub }))])
+  const total = subs.reduce((sum, sub) => sum + monthly(sub), 0) * (view === 'year' ? 12 : 1)
+  const shown = (sub) => (view === 'year' ? monthly(sub) * 12 : monthly(sub))
+
+  const rows = subs
+    .map((sub) => {
+      const next = nextRenewal(sub.start, sub.cycle)
+      return { ...sub, next, days: daysUntil(next) }
+    })
+    .sort((a, b) => a.next - b.next)
+  const dateFormat = new Intl.DateTimeFormat('hu-HU', { day: 'numeric', month: 'short' })
+
+  return (
+    <main className="subs">
+      <h1 className="subs__title">Előfizetéskövető</h1>
+
+      <section className="subs__summary">
+        <span className="subs__summary-label">{view === 'year' ? 'Éves költség összesen' : 'Havi költség összesen'}</span>
+        <span className="subs__summary-value">{money(total)}</span>
+      </section>
+
+      <div className="subs__toggle" role="group">
+        {['month', 'year'].map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={view === name ? 'subs__choice is-active' : 'subs__choice'}
+            aria-pressed={view === name}
+            onClick={() => setView(name)}
+          >
+            {name === 'month' ? 'Havi nézet' : 'Éves nézet'}
+          </button>
+        ))}
+      </div>
+
+      <SubForm onAdd={addSub} />
+
+      {rows.length === 0 ? (
+        <p className="subs__empty">Még nincs előfizetésed. Adj hozzá egyet!</p>
+      ) : (
+        <ul className="subs__list">
+          {rows.map((row) => (
+            <li key={row.id} className="subs__item">
+              <Logo name={row.name} />
+              <span className="subs__info">
+                <strong>{row.name}</strong>
+                <span className={row.days <= 3 ? 'subs__meta subs__soon' : 'subs__meta'}>
+                  {row.category} · {dateFormat.format(row.next)} · {row.days === 0 ? 'ma újul meg' : `${row.days} nap múlva`}
+                </span>
+              </span>
+              <span className="subs__price">
+                {money(shown(row))} {view === 'year' ? 'évente' : 'havonta'}
+              </span>
+              <button type="button" className="subs__icon" aria-label={`Törlés: ${row.name}`} onClick={() => removeSub(row.id)}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <button type="button" className="subs__button subs__button--ghost" onClick={addExamples}>
+        Példák betöltése
+      </button>
+    </main>
+  )
+}
+
+export default App
+```
+
 :::check Ellenőrzés
 Kattints a „Példák betöltése” gombra: hat szolgáltatás jelenik meg a következő megújulásuk szerint rendezve, az összegek frissülnek.
 Frissítsd az oldalt: minden megvan. A középső szint kész: commitold.
@@ -339,6 +433,7 @@ Frissítsd az oldalt: minden megvan. A középső szint kész: commitold.
 Válogasd ki azokat a sorokat, amelyek három napon belül megújulnak, és írd ki a lista tetején. Ezek a `rows`-ból **származtatottak**:
 
 ```jsx file=src/App.jsx
+// …az App-ban, a `rows` sorai alatt:
 const soon = rows.filter((row) => row.days <= 3)
 
 // …a JSX-ben, az űrlap fölött:
@@ -429,7 +524,7 @@ export default SpendingChart
 
 A `monthly` propként érkezik: ugyanaz a kis függvény, amit az `App` használ, így egyetlen definíció van arra, mennyibe kerül egy
 hónapra. A `Cell` minden szeletnek saját színt ad; az `index % COLORS.length` az első színnel kezdi újra, ha több a szelet, mint a
-szín. Mutasd az `App`-ban, ha van előfizetés: `{subs.length > 0 && <SpendingChart subs={subs} monthly={monthly} />}`.
+szín. Importáld az `App.jsx`-ben (`import SpendingChart from './components/SpendingChart.jsx'`), és mutasd, ha van előfizetés: `{subs.length > 0 && <SpendingChart subs={subs} monthly={monthly} />}`.
 
 ### Melyiket mondjam le?
 
@@ -437,6 +532,7 @@ Egy egyszerű, őszinte tipp: a két legdrágább előfizetés, és hogy mennyit
 rendezz (a `sort` megváltoztatja a tömböt, amin meghívják), majd a `slice`-szal vegyél kettőt:
 
 ```jsx file=src/App.jsx
+// …az App-ban, a `return` fölött:
 const expensive = [...subs].sort((a, b) => monthly(b) - monthly(a)).slice(0, 2)
 
 // …a JSX-ben, a végén:

@@ -219,6 +219,7 @@ onAdd({ name: name.trim(), every: Number(every) || 7, photo })
 ```jsx file=src/App.jsx
 import { today } from './dates.js'
 
+// …az App-ban, a régi addPlant sor helyett:
 const addPlant = (plant) => setPlants([...plants, { id: crypto.randomUUID(), last: today(), ...plant }])
 ```
 
@@ -273,8 +274,12 @@ const waterPlant = (plant) => setPlants(plants.map((item) => (item.id === plant.
 
 :::check Ellenőrzés
 Adj hozzá egy növényt „1 naponta” ritmussal: ma nem szomjas. Hogy várakozás nélkül láss egy szomjasat, nyisd meg a fejlesztői
-eszközöket (++F12++) → **Application** → **Local Storage**, szerkeszd a `plants`-et, és állítsd egy növény `last` értékét régi dátumra: a
+eszközöket (++F12++) → **Application** → **Local Storage**, szerkeszd a `plants`-et, állítsd egy növény `last` értékét régi dátumra, és frissítsd az oldalt (++F5++): a
 kártya kékre vált, és „Szomjas vagyok!”-ot ír. Kattints a „Meglocsolom”-ra: a kártya visszaáll.
+:::
+
+:::mistake Gyakori hiba
+A kezdő szinten felvett növényeknek még nincs `every` és `last` adata, ezért a kártyájukon `NaN` áll. Töröld őket a × gombbal, és vedd fel újra.
 :::
 
 ### Az öntözési napló
@@ -282,7 +287,7 @@ kártya kékre vált, és „Szomjas vagyok!”-ot ír. Kattints a „Meglocsolo
 Minden öntözés egy naplóba is bekerül: ki és mikor, legfrissebb elöl, csak az utolsó 20. A napló egy önálló mentett lista:
 
 ```jsx file=src/App.jsx
-// …az App-ban:
+// …az App-ban (a `waterPlant` a régit váltja le):
 const [log, setLog] = useLocalStorage('plant-log', [])
 
 const waterPlant = (plant) => {
@@ -352,7 +357,7 @@ kártyán mutasd a tippet, ha a növény fajtája ismert:
 ```jsx file=src/components/PlantCard.jsx
 import { plantTypes } from '../plantTypes.js'
 
-// …az állapot alatt:
+// …a JSX-ben, az állapotot kiíró <span> alatt:
 {plantTypes[plant.type] && <p className="plants__tip">{plantTypes[plant.type].tip}</p>}
 ```
 
@@ -363,6 +368,7 @@ növények listája az `App`-ban, aztán a gomb és egy effekt, ami egyszer lefu
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
+// …ez a sor a régi `import { today } …` helyére kerül:
 import { daysSince, today } from './dates.js'
 
 // …az App-ban:

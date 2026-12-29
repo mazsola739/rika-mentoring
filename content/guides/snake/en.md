@@ -219,10 +219,11 @@ itself stays in the ref, and the loop copies the score into state, so the page r
 ```jsx file=src/App.jsx
 import { useEffect, useRef, useState } from 'react'
 
-// …inside App, with the refs:
+// …in App, below canvasRef and gameRef:
 const [status, setStatus] = useState('ready')
 const [score, setScore] = useState(0)
 
+// …the const redraw line stays; below it, this replaces the old useEffect(redraw, []) and the old loop effect:
 useEffect(redraw, [status])
 
 useEffect(() => {
@@ -242,35 +243,51 @@ const start = () => {
   setStatus('playing')
 }
 const togglePause = () => setStatus(status === 'playing' ? 'paused' : 'playing')
+
+// …this replaces the old keyboard effect:
+useEffect(() => {
+  const onKey = (event) => {
+    if (event.key === ' ' && (status === 'playing' || status === 'paused')) {
+      event.preventDefault()
+      togglePause()
+      return
+    }
+    const dir = KEYS[event.key]
+    if (!dir) return
+    event.preventDefault()
+    gameRef.current = turn(gameRef.current, dir)
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}, [status])
 ```
 
 The loop effect now depends on `status`: when it becomes `'paused'` or `'over'`, the cleanup stops the timer, and nothing new starts. The game in the
-ref survives the pause untouched, which is exactly why it lives there. Add the controls to the JSX, under the canvas:
+ref survives the pause untouched, which is exactly why it lives there. Now add the stats and the buttons to the JSX:
 
 ```jsx file=src/App.jsx
-<div className="snake__stats">
-  <span>Score: {score}</span>
-</div>
-
-// …and under the canvas:
-{status === 'over' && <p className="snake__over">Game over!</p>}
-<div className="snake__actions">
-  {(status === 'ready' || status === 'over') && (
-    <button type="button" className="snake__button" onClick={start}>
-      {status === 'over' ? 'Play again' : 'Start'}
-    </button>
-  )}
-  {(status === 'playing' || status === 'paused') && (
-    <button type="button" className="snake__button snake__button--ghost" onClick={togglePause}>
-      {status === 'paused' ? 'Resume' : 'Pause'}
-    </button>
-  )}
+<div className="snake__board">
+  <div className="snake__stats">
+    <span>Score: {score}</span>
+  </div>
+  <canvas ref={canvasRef} className="snake__canvas" width={SIZE * CELL} height={SIZE * CELL} />
+  {status === 'over' && <p className="snake__over">Game over!</p>}
+  <div className="snake__actions">
+    {(status === 'ready' || status === 'over') && (
+      <button type="button" className="snake__button" onClick={start}>
+        {status === 'over' ? 'Play again' : 'Start'}
+      </button>
+    )}
+    {(status === 'playing' || status === 'paused') && (
+      <button type="button" className="snake__button snake__button--ghost" onClick={togglePause}>
+        {status === 'paused' ? 'Resume' : 'Pause'}
+      </button>
+    )}
+  </div>
 </div>
 ```
 
-Put the `snake__stats` div above the canvas, inside the board. Let the space bar pause as well: in the key handler add
-`if (event.key === ' ' && (status === 'playing' || status === 'paused')) { event.preventDefault(); togglePause() }`, and give that effect `[status]`
-as its dependency list, because now it reads `status`.
+This is the whole `snake__board` div, replacing the old one: the stats sit above the canvas, the buttons below it. In the key handler the space check comes before `KEYS` (space is not in `KEYS`, so after it we would never get there), and the dependency list is `[status]` because it reads `status`.
 
 ### A faster pace
 
@@ -278,6 +295,7 @@ The more you eat, the faster the snake goes: the delay shrinks with the score, b
 the interval restarts with the new speed:
 
 ```jsx file=src/App.jsx
+// …below the score state (it has to be above the loop effect):
 const delay = Math.max(60, 150 - score * 5)
 
 // …in the loop effect: the number 150 becomes delay, and the dependency list [status, delay]
@@ -327,23 +345,65 @@ The walls matter in three places: the snake crashes into them, the food must not
 `randomFood` take the walls:
 
 ```js file=src/game.js
+// …at the top of the file:
+import { LEVELS, levelOf } from './levels.js'
+
+// …this replaces the whole step function:
 export const step = (game, walls = []) => {
-  // …as before, but the crash test has one more part:
-  //   || walls.some((cell) => same(cell, head))
-  // …and the food is placed with the walls too:
-  //   food: ate ? randomFood([...snake, ...walls]) : game.food
+  const dir = game.next
+  const head = { x: game.snake[0].x + dir.x, y: game.snake[0].y + dir.y }
+  const ate = same(head, game.food)
+  const body = ate ? game.snake : game.snake.slice(0, -1)
+  const crashed =
+    head.x < 0 || head.y < 0 || head.x >= SIZE || head.y >= SIZE || body.some((cell) => same(cell, head)) || walls.some((cell) => same(cell, head))
+  if (crashed) return { ...game, over: true }
+  const snake = [head, ...body]
+  const score = ate ? game.score + 1 : game.score
+  // the new food must avoid the walls of the next level too
+  const food = ate ? randomFood([...snake, ...LEVELS[levelOf(score)]]) : game.food
+  return { ...game, dir, snake, food, score }
 }
 ```
 
 In `draw.js`, add the parameter `walls` to `draw(ctx, game, walls)` and paint them before the food:
 
 ```js file=src/draw.js
-ctx.fillStyle = '#5b6b8c'
-walls.forEach((wall) => ctx.fillRect(wall.x * CELL, wall.y * CELL, CELL, CELL))
+export const draw = (ctx, game, walls) => {
+  ctx.fillStyle = '#070b1a'
+  ctx.fillRect(0, 0, SIZE * CELL, SIZE * CELL)
+
+  ctx.fillStyle = '#5b6b8c'
+  walls.forEach((wall) => ctx.fillRect(wall.x * CELL, wall.y * CELL, CELL, CELL))
+
+  ctx.fillStyle = '#f70677'
+  ctx.beginPath()
+  ctx.arc((game.food.x + 0.5) * CELL, (game.food.y + 0.5) * CELL, CELL / 2 - 3, 0, Math.PI * 2)
+  ctx.fill()
+
+  game.snake.forEach((cell, index) => {
+    ctx.fillStyle = index === 0 ? '#01c5ac' : '#017b6b'
+    ctx.fillRect(cell.x * CELL + 1, cell.y * CELL + 1, CELL - 2, CELL - 2)
+  })
+}
 ```
 
-In `App`, pass the walls of the current level to both: `step(gameRef.current, LEVELS[levelOf(gameRef.current.score)])` in the loop, and the
-same list in `redraw` (`draw(ctx, game, LEVELS[levelOf(game.score)])`). Show the level in the stats: `Level: {levelOf(score) + 1}`.
+`App` passes the walls of the current level to both `step` and `draw`, and shows the level number. `step` already picks the food's place using `LEVELS`, so it stays off the walls even at the moment the level changes.
+
+```jsx file=src/App.jsx
+import { LEVELS, levelOf } from './levels.js'
+
+// …this replaces the old const redraw line:
+const redraw = () => {
+  const game = gameRef.current
+  draw(canvasRef.current.getContext('2d'), game, LEVELS[levelOf(game.score)])
+}
+
+// …in the loop, this replaces the line that calls step:
+gameRef.current = step(gameRef.current, LEVELS[levelOf(gameRef.current.score)])
+
+// …in the stats:
+<span>Level: {levelOf(score) + 1}</span>
+```
 
 :::check Check
 Reach 6 points: a wall bar appears across the board, and the snake crashes into it if it is careless. At 12 a second bar appears. The food never lands on a wall.

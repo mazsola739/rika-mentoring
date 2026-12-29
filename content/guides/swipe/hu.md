@@ -70,9 +70,11 @@ const App = () => {
   const swipe = (card, isLike) => setSeen([...seen, { id: card.id, liked: isLike }])
   // …
 }
+
+export default App
 ```
 
-Az `attempt` egy szám, ami csak azért van, hogy változtassuk: a növelése újrafuttatja az effektet, így működik az „Újra” gomb. A JSX-ben egy kártya a két gombbal:
+Az `attempt` egy szám, ami csak azért van, hogy változtassuk: a növelése újrafuttatja az effektet, így működik az „Újra” gomb. A következő rész az `App`-on belül a `// …` sor helyére kerül (az `export default App` marad a fájl végén). A JSX-ben egy kártya a két gombbal:
 
 ```jsx file=src/App.jsx
 return (
@@ -119,7 +121,7 @@ return (
 )
 ```
 
-Adj alá egy kedvenclistát: a `liked` minden kártyájához egy `<li className="swipe__item">` sor egy kis `<img className="swipe__thumb">`-bal és a címmel.
+Adj alá egy kedvenclistát (egy `<ul className="swipe__list">`, közvetlenül a `</main>` elé): a `liked` minden kártyájához egy `<li key={card.id} className="swipe__item">` sor egy kis `<img className="swipe__thumb">`-bal és a címmel.
 
 :::check Ellenőrzés
 Egy pillanat múlva megjelenik az első filmkártya poszterrel, évvel és értékeléssel. A „Tetszik” és a „Nem kérem” a következő kártyát hozza; a kedveltek a kedvenclistában gyűlnek. Az utolsó kártya után az „Elfogytak a kártyák.” jelenik meg, és mindkét gomb le van tiltva. A kezdő szint kész: commitold.
@@ -169,7 +171,7 @@ const SwipeCard = ({ card, leaving, onLeave }) => {
   // …
 ```
 
-A `leaving` prop normálisan `0`, és `1` vagy `-1`, amíg a kártya jobbra vagy balra repül el. A kártya két forrásból rajzolja magát, ez a hatás lelke:
+A `leaving` prop normálisan `0`, és `1` vagy `-1`, amíg a kártya jobbra vagy balra repül el. A kártya két forrásból rajzolja magát, ez a hatás lelke. Ez a rész a `// …` sor helyére kerül, és befejezi a fájlt:
 
 ```jsx file=src/components/SwipeCard.jsx
 // Amíg távozik (húzás, gomb vagy billentyű miatt), oldalra repül; különben követi a mutatót.
@@ -188,9 +190,16 @@ return (
     <img className="swipe__image" src={card.image} alt="" draggable={false} />
     <span className="swipe__stamp swipe__stamp--like" style={{ opacity: likeOpacity }}>IGEN</span>
     <span className="swipe__stamp swipe__stamp--nope" style={{ opacity: nopeOpacity }}>NEM</span>
-    {/* …a kártya törzse a címmel, a sorral és a szöveggel, mint eddig */}
+    <div className="swipe__body">
+      <h2 className="swipe__name">{card.title}</h2>
+      <p className="swipe__line">{card.line}</p>
+      <p className="swipe__text">{card.text}</p>
+    </div>
   </article>
 )
+}
+
+export default SwipeCard
 ```
 
 Nézd a `transition`-t. Húzás közben `none`, így a kártya késlekedés nélkül a mutatóhoz tapad. Amint elengeded (az `active` hamis), `transform 0.22s` lesz: ha nem léptél át a vonalon, a kártya visszasimul középre, ha átléptél, oldalra simul. **Ugyanaz a CSS-átmenet** csinálja mindkettőt, mert csak a célt változtatjuk. Az IGEN bélyeg átlátszatlansága a pixelben mért távolság osztva a küszöbbel, 0..1-re vágva: a vonalhoz közeledve halványul elő, a vonalnál teljes. A `leaving * 100` gombnyomásnál is teljessé teszi a bélyeget.
@@ -259,11 +268,11 @@ export default Deck
 
 Három részlet. **A kupac:** a legfelső mögötti két kártya a lista következői, egy kicsit lejjebb és kisebben (`translateY` és `scale`, `i`-vel növekedve); a `.reverse()` a legtávolabbit rajzolja előre, így a közelebbi rákerül. Amikor a felső kártya elmegy, ezek közül az első egyszerűen az új felső lesz, a többi felcsúszik. **A `key={top.id}`:** egy új kulcs miatt a React friss `SwipeCard`-ot épít a következő kártyának, tiszta húzási állapottal, ahelyett hogy a régit használná újra félúton. **Az időzítő:** egy refben van, és a pakli megszűnésekor töröljük, így egy kártyát nem jelentünk be az oldal bezárása után. A `tabIndex={0}` lehetővé teszi, hogy a pakli megkapja a billentyűzetfókuszt, így a nyilak egy Tab után működnek.
 
-Az `App`-ban a kártya jelölését cseréld `<Deck cards={remaining} onSwipe={swipe} onUndo={undo} canUndo={seen.length > 0} />`-ra, és add hozzá: `const undo = () => setSeen(seen.slice(0, -1))`: a visszavonás csak „felejtsd el az utolsó döntést”, és mivel a megmaradt kártyák számoltak, az a kártya újra legfelül van. Ezt adja ingyen az egyetlen igazságforrás.
+Az `App`-ban importáld a paklit (`import Deck from './components/Deck.jsx'`), a teljes `<div className="swipe__deck">…</div>` elemet (a gombjaival együtt) cseréld `<Deck cards={remaining} onSwipe={swipe} onUndo={undo} canUndo={seen.length > 0} />`-ra, és add hozzá: `const undo = () => setSeen(seen.slice(0, -1))`: a visszavonás csak „felejtsd el az utolsó döntést”, és mivel a megmaradt kártyák számoltak, az a kártya újra legfelül van. Ezt adja ingyen az egyetlen igazságforrás.
 
 ### Filmek vagy ételek, és a mentés
 
-Két kis változtatás az `App`-ban. A `useLocalStorage` (kész a feladatban) egy [[custom hook]]: úgy működik, mint a `useState`, de az értéket a `localStorage`-ben is megőrzi, ez a böngésző kis szövegtára, ami túléli az újratöltést. Először a fajta egy állapot (és mentett), az effekt pedig újratölt, ha változik; `loadDeck(kind)` és `[kind, attempt]`:
+Két kis változtatás az `App`-ban. Az alábbi `seen` / `setSeen` sorok a régi `const [seen, setSeen] = useState([])` sor **helyére** kerülnek. A `useLocalStorage` (kész a feladatban) egy [[custom hook]]: úgy működik, mint a `useState`, de az értéket a `localStorage`-ben is megőrzi, ez a böngésző kis szövegtára, ami túléli az újratöltést. Először a fajta egy állapot (és mentett), az effekt pedig újratölt, ha változik; `loadDeck(kind)` és `[kind, attempt]`:
 
 ```jsx file=src/App.jsx
 import { KINDS, loadDeck } from './cards.js'
@@ -299,7 +308,7 @@ Az `onSwipe` azonnali hívása az elengedéskor. Az új felső kártya ekkor rö
 
 ### A pakli szűrése
 
-Minden kártyának van `tag`-je: a filmeknél az évtized (`2010s`), az ételeknél a konyha (`Italian`). A szűrő a pakli egy **nézete**, sosem a megváltoztatása: a választható címkék a betöltött kártyák különböző címkéi, a megmaradt kártyákat pedig a választott szűkíti:
+Minden kártyának van `tag`-je: a filmeknél az évtized (`2010s`), az ételeknél a konyha (`Italian`). A szűrő a pakli egy **nézete**, sosem a megváltoztatása: a választható címkék a betöltött kártyák különböző címkéi, a megmaradt kártyákat pedig a választott szűkíti (az új `remaining` sor a régi helyére kerül):
 
 ```jsx file=src/App.jsx
 const [tag, setTag] = useState('all')
@@ -383,7 +392,7 @@ export const useRoom = (room) => {
 
 A tárolt nyilvántartás így néz ki: `{ 'movies:3': ['k2fz', 'p9qa'] }`: minden kártyához az, aki kedvelte. Egy fül egy „ember” (a véletlen neve a `sessionStorage`-ban él, ami a fülre nézve privát, a `localStorage`-zsal ellentétben). A `like` beolvassa a legfrissebb nyilvántartást, **hozzáadja** ezt az embert (a `Set` személyenként egy bejegyzést tart), és visszaírja. Egy egyezés egy kártya két vagy több névvel. A `storage` eseményfigyelő az élő rész: amikor a másik fül ír, ez újraolvas. (Az esemény sosem fut le abban a fülben, amelyik az írást végezte, ezért a `like` maga is hívja a `setVotes`-t.)
 
-Kösd be az `App`-ba: egy szövegmező a szobanévnek (mentve, így újratöltés után is ott van), a hook a megtisztított névvel, egy `shared.like(card.id)` hívás, ha egy húzás kedvelés, és az egyezések mint lista:
+Kösd be az `App`-ba: egy szövegmező a szobanévnek (mentve, így újratöltés után is ott van), a hook a megtisztított névvel, egy `shared.like(card.id)` hívás, ha egy húzás kedvelés, és az egyezések mint lista (az új `swipe` a régi helyére kerül):
 
 ```jsx file=src/App.jsx
 import { useRoom } from './useRoom.js'
@@ -403,7 +412,36 @@ const swipe = (card, isLike) => {
 {room.trim() && <CardList title="Egyezések" cards={matches} empty="Még nincs egyezés." />}
 ```
 
-A `CardList` egy kis komponens, amit egyszer írsz meg, és kétszer használsz: egy cím számlálóval, és vagy az üres szöveg, vagy sorok listája (bélyegkép, cím, sor). Használd a kedvencekhez is.
+A `CardList` egy kis komponens, amit egyszer írsz meg, és kétszer használsz: egy cím számlálóval, és vagy az üres szöveg, vagy sorok listája (bélyegkép, cím, sor):
+
+```jsx file=src/components/CardList.jsx
+const CardList = ({ title, cards, empty }) => (
+  <section className="swipe__panel">
+    <h2 className="swipe__heading">
+      {title} <span className="swipe__count">{cards.length}</span>
+    </h2>
+    {cards.length === 0 ? (
+      <p className="swipe__meta">{empty}</p>
+    ) : (
+      <ul className="swipe__list">
+        {cards.map((card) => (
+          <li key={card.id} className="swipe__item">
+            <img className="swipe__thumb" src={card.image} alt="" />
+            <span>
+              <strong>{card.title}</strong>
+              <span className="swipe__line"> {card.line}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+)
+
+export default CardList
+```
+
+Az `App`-ban importáld (`import CardList from './components/CardList.jsx'`), és a kedvencek korábbi listáját cseréld erre: `<CardList title="Kedvencek" cards={liked} empty="Még nincs kedvenc." />`.
 
 :::check Ellenőrzés
 Válaszd az ételeket, és válaszd az „Italian”-t a szűrőben: csak ezek a kártyák maradnak. Válts vissza a „Mind”-re. Most írd be a `friday` szobanevet, és az oldal egy második fülén is írd be a `friday`-t. Kedvelj egy filmet mindkét fülön: az „Egyezések” lista mindkét fülön megmutatja, amint a második kedvelés megtörténik, újratöltés nélkül. Különböző filmek kedvelése nem ad egyezést. A lecke kész: commitold.

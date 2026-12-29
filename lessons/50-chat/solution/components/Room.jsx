@@ -23,11 +23,11 @@ const Room = ({ me, onLeave }) => {
           <h2>{title}</h2>
           <p>{dm ? t.dmHint : t.topics[current]}</p>
         </header>
-        <Messages key={current} messages={state.messages.filter((message) => message.channel === current)} />
+        <Messages key={`messages-${current}`} messages={state.messages.filter((message) => message.channel === current)} />
         <p className="ct__typing" role="status">
           {typers.length > 0 ? t.typing(typers) : ''}
         </p>
-        <Composer key={current} onSend={send} onTyping={notifyTyping} />
+        <Composer key={`composer-${current}`} onSend={send} onTyping={notifyTyping} />
       </section>
     </div>
   )

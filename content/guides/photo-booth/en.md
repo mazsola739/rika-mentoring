@@ -215,7 +215,46 @@ export const applyFilter = (ctx, width, height, name) => {
 
 The numbers in `mono` are how much the eye sees of each color (green most). `sepia` mixes the three colors into warm brown tones. The list is a `Uint8ClampedArray`: values above 255 or below 0 are cut off by themselves, so `pop` and `dusk` need no checks. In a real game or editor this loop would be a GPU job; for 480x360 pixels it is fast enough every frame. `willReadFrequently: true`, which we already pass to `getContext`, tells the browser to keep this canvas where reading it back is cheap.
 
-Wire it in. `Stage` takes a `filter` prop, applies it after drawing (`applyFilter(ctx, WIDTH, HEIGHT, filter)` before the `requestAnimationFrame` line), and gets it into the dependency list. In `App`, a `filter` state and a row of buttons:
+Wire it in. `Stage` takes a `filter` prop, applies it after drawing (the `applyFilter` line), and `filter` joins the dependency list:
+
+```jsx file=src/components/Stage.jsx
+import { useEffect } from 'react'
+import { applyFilter } from '../filters.js'
+import { drawPattern } from '../pattern.js'
+
+export const WIDTH = 480
+export const HEIGHT = 360
+
+// The picture you see (and the picture that gets photographed): a canvas redrawn on every animation frame.
+const Stage = ({ canvasRef, video, filter }) => {
+  useEffect(() => {
+    const ctx = canvasRef.current.getContext('2d', { willReadFrequently: true })
+    let frame
+    const draw = (time) => {
+      ctx.save()
+      ctx.translate(WIDTH, 0)
+      ctx.scale(-1, 1) // mirror it, like a mirror
+      if (video) ctx.drawImage(video, 0, 0, WIDTH, HEIGHT)
+      else drawPattern(ctx, WIDTH, HEIGHT, time)
+      ctx.restore()
+      applyFilter(ctx, WIDTH, HEIGHT, filter)
+      frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [canvasRef, video, filter])
+
+  return (
+    <div className="booth__stage">
+      <canvas ref={canvasRef} className="booth__canvas" width={WIDTH} height={HEIGHT} />
+    </div>
+  )
+}
+
+export default Stage
+```
+
+In `App`, a `filter` state and a row of buttons:
 
 ```jsx file=src/App.jsx
 import { FILTERS } from './filters.js'
@@ -288,15 +327,59 @@ const run = async () => {
 After every `await`, the page may be gone, so we ask `alive.current` and stop. The `Stage` shows the big number and the flash: pass `count` and `flash` as props and add inside the stage `div`, after the canvas:
 
 ```jsx file=src/components/Stage.jsx
-{count > 0 && (
-  <div className="booth__count" aria-live="assertive">
-    {count}
-  </div>
-)}
-{flash && <div className="booth__flash" />}
+import { useEffect } from 'react'
+import { applyFilter } from '../filters.js'
+import { drawPattern } from '../pattern.js'
+
+export const WIDTH = 480
+export const HEIGHT = 360
+
+// The picture you see (and the picture that gets photographed): a canvas redrawn on every animation frame.
+const Stage = ({ canvasRef, video, filter, count, flash }) => {
+  useEffect(() => {
+    const ctx = canvasRef.current.getContext('2d', { willReadFrequently: true })
+    let frame
+    const draw = (time) => {
+      ctx.save()
+      ctx.translate(WIDTH, 0)
+      ctx.scale(-1, 1) // mirror it, like a mirror
+      if (video) ctx.drawImage(video, 0, 0, WIDTH, HEIGHT)
+      else drawPattern(ctx, WIDTH, HEIGHT, time)
+      ctx.restore()
+      applyFilter(ctx, WIDTH, HEIGHT, filter)
+      frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [canvasRef, video, filter])
+
+  return (
+    <div className="booth__stage">
+      <canvas ref={canvasRef} className="booth__canvas" width={WIDTH} height={HEIGHT} />
+      {count > 0 && (
+        <div className="booth__count" aria-live="assertive">
+          {count}
+        </div>
+      )}
+      {flash && <div className="booth__flash" />}
+    </div>
+  )
+}
+
+export default Stage
 ```
 
-`aria-live="assertive"` makes a screen reader read each number out. Replace the photo button with `<button … disabled={busy || camera.status === 'loading'} onClick={run}>`, whose text is the shot number while `busy`.
+`aria-live="assertive"` makes a screen reader read each number out. Replace the photo button with one that starts `run` and shows the shot number while it runs. The old single photo is no longer needed: delete the `const [photo, setPhoto] = useState('')` line and the `{photo && <img … />}` line.
+
+```jsx file=src/App.jsx
+// …in the JSX, instead of the "Take photo" button:
+<button type="button" className="booth__button" disabled={busy || camera.status === 'loading'} onClick={run}>
+  {busy ? `Shot ${Math.min(shots.length + 1, SHOTS)} of ${SHOTS}` : done ? 'Again' : 'Take photos'}
+</button>
+
+// …and Stage gets the two new values:
+<Stage canvasRef={canvasRef} video={camera.video} filter={filter} count={count} flash={flash} />
+```
 
 ### The photo strip
 
@@ -383,6 +466,7 @@ Keeping the strip in state and updating it by hand each time something changes. 
 A frame is just a different way of drawing the same four shots. Add two layouts to `src/strip.js` and one function that chooses. The film strip is the same column on a dark ground with holes along the edges; the polaroid puts the shots in a 2x2 grid on cream paper with a wide bottom margin. First turn the old `buildStrip` into a `column` function with a `dark` option, then add the holes and the polaroid:
 
 ```js file=src/strip.js
+// …SHOTS, paper and snapshot stay; instead of the old buildStrip:
 export const FRAMES = ['plain', 'film', 'polaroid']
 
 const column = (shots, caption, dark) => {
@@ -427,7 +511,26 @@ export const buildStrip = (shots, frame, caption) => {
 }
 ```
 
-In the polaroid, `i % 2` is the column (0, 1, 0, 1) and `Math.floor(i / 2)` the row (0, 0, 1, 1): a way to lay out a list in a grid you will use again. In `App`, keep a `frame` state (`useState('plain')`), pass it to `buildStrip(shots, frame, caption)` and add `frame` to the `useMemo` dependencies, and show a row of buttons like the filters (`FRAMES.map(...)`). Because the picture is calculated, **switching the frame redraws it instantly**, with no shooting again.
+In the polaroid, `i % 2` is the column (0, 1, 0, 1) and `Math.floor(i / 2)` the row (0, 0, 1, 1): a way to lay out a list in a grid you will use again. In `App`, keep a `frame` state (`useState('plain')`), pass it to `buildStrip(shots, frame, caption)` and add `frame` to the `useMemo` dependencies, and show a row of buttons like the filters, with readable labels (the `buildStrip` import below replaces the two earlier `strip.js` imports). Because the picture is calculated, **switching the frame redraws it instantly**, with no shooting again.
+
+```jsx file=src/App.jsx
+import { buildStrip, FRAMES, SHOTS, snapshot } from './strip.js'
+
+const FRAME_NAMES = { plain: 'Photo strip', film: 'Film strip', polaroid: 'Polaroid' }
+
+// …in App (the new picture line replaces the old one):
+const [frame, setFrame] = useState('plain')
+const picture = useMemo(() => (done ? buildStrip(shots, frame, `Photo booth · ${new Date().toLocaleDateString()}`) : null), [shots, frame, done])
+
+// …in the JSX, in the result card, above the picture:
+<div className="booth__row" role="group" aria-label="Frame">
+  {FRAMES.map((name) => (
+    <button key={name} type="button" className={frame === name ? 'booth__chip is-on' : 'booth__chip'} aria-pressed={frame === name} onClick={() => setFrame(name)}>
+      {FRAME_NAMES[name]}
+    </button>
+  ))}
+</div>
+```
 
 ### A flipbook
 
@@ -451,7 +554,17 @@ const Flipbook = ({ urls }) => {
 export default Flipbook
 ```
 
-The functional form `setIndex((i) => …)` gets the **latest** value, so the timer does not need `index` in its dependencies. Feed it small JPEGs: `const flipUrls = useMemo(() => shots.map((shot) => shot.toDataURL('image/jpeg', 0.7)), [shots])` and show `<Flipbook urls={flipUrls} />` in the result card.
+The functional form `setIndex((i) => …)` gets the **latest** value, so the timer does not need `index` in its dependencies. Feed it small JPEGs: `const flipUrls = useMemo(() => shots.map((shot) => shot.toDataURL('image/jpeg', 0.7)), [shots])` and show `<Flipbook />` in the result card:
+
+```jsx file=src/App.jsx
+import Flipbook from './components/Flipbook.jsx'
+
+// …in App:
+const flipUrls = useMemo(() => shots.map((shot) => shot.toDataURL('image/jpeg', 0.7)), [shots])
+
+// …in the JSX, in the result card, below the picture:
+<Flipbook urls={flipUrls} />
+```
 
 ### A gallery that remembers
 
@@ -488,7 +601,31 @@ const removeFromGallery = (index) => {
 }
 ```
 
-`useState(loadGallery)` passes a function, so the reading runs once, at the start. Add a "Save to gallery" button next to "Download" and a gallery section with the saved pictures as `<img>` and a delete button on each (class names `booth__gallery`, `booth__gallery-item`, `booth__icon`).
+`useState(loadGallery)` passes a function, so the reading runs once, at the start. Add a "Save to gallery" button next to "Download" and a gallery section with the saved pictures as `<img>` and a delete button on each:
+
+```jsx file=src/App.jsx
+// …in the JSX, next to the "Download" link:
+<button type="button" className="booth__button" onClick={save}>
+  Save to gallery
+</button>
+
+// …after the result card, before </main>:
+{gallery.length > 0 && (
+  <section className="booth__card">
+    <h2 className="booth__heading">Gallery</h2>
+    <ul className="booth__gallery">
+      {gallery.map((src, index) => (
+        <li key={index} className="booth__gallery-item">
+          <img src={src} alt="" />
+          <button type="button" className="booth__icon" aria-label="Delete" onClick={() => removeFromGallery(index)}>
+            ×
+          </button>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+```
 
 :::check Check
 After a run, switch between "Photo strip", "Film strip" and "Polaroid": the result changes at once. The flipbook plays your four shots in a loop. "Save to gallery" adds a thumbnail; reload and it is still there; the cross removes it. With the camera blocked, all of it works with the test picture. The lesson is done: commit.

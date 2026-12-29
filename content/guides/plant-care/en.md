@@ -220,6 +220,7 @@ onAdd({ name: name.trim(), every: Number(every) || 7, photo })
 ```jsx file=src/App.jsx
 import { today } from './dates.js'
 
+// …inside App, instead of the old addPlant line:
 const addPlant = (plant) => setPlants([...plants, { id: crypto.randomUUID(), last: today(), ...plant }])
 ```
 
@@ -274,8 +275,12 @@ const waterPlant = (plant) => setPlants(plants.map((item) => (item.id === plant.
 
 :::check Check
 Add a plant with "every 1 day": it is not thirsty today. To see a thirsty one without waiting, open the developer tools
-(++F12++) → **Application** → **Local Storage**, edit `plants`, and set a plant's `last` to an old date: the card turns blue
+(++F12++) → **Application** → **Local Storage**, edit `plants`, and set a plant's `last` to an old date, then reload the page (++F5++): the card turns blue
 with "I'm thirsty!". Click "Water it": the card goes back to normal.
+:::
+
+:::mistake Common mistake
+Plants added at the beginner level have no `every` or `last` yet, so their card says `NaN`. Remove them with × and add them again.
 :::
 
 ### The watering log
@@ -283,7 +288,7 @@ with "I'm thirsty!". Click "Water it": the card goes back to normal.
 Every watering is also written into a log: who and when, the newest first, only the last 20. The log is its own saved list:
 
 ```jsx file=src/App.jsx
-// …inside App:
+// …inside App (`waterPlant` replaces the old one):
 const [log, setLog] = useLocalStorage('plant-log', [])
 
 const waterPlant = (plant) => {
@@ -353,7 +358,7 @@ tip when the plant has a known type:
 ```jsx file=src/components/PlantCard.jsx
 import { plantTypes } from '../plantTypes.js'
 
-// …under the status:
+// …in the JSX, under the status <span>:
 {plantTypes[plant.type] && <p className="plants__tip">{plantTypes[plant.type].tip}</p>}
 ```
 
@@ -364,6 +369,7 @@ list of thirsty plants in `App`, then the button and an effect that fires once w
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
+// …this line replaces the old `import { today } …`:
 import { daysSince, today } from './dates.js'
 
 // …inside App:

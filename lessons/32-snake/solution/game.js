@@ -1,3 +1,5 @@
+import { LEVELS, levelOf } from './levels.js'
+
 export const SIZE = 16 // the board is SIZE × SIZE cells
 
 const same = (a, b) => a.x === b.x && a.y === b.y
@@ -30,5 +32,8 @@ export const step = (game, walls = []) => {
     head.x < 0 || head.y < 0 || head.x >= SIZE || head.y >= SIZE || body.some((cell) => same(cell, head)) || walls.some((cell) => same(cell, head))
   if (crashed) return { ...game, over: true }
   const snake = [head, ...body]
-  return { ...game, dir, snake, food: ate ? randomFood([...snake, ...walls]) : game.food, score: ate ? game.score + 1 : game.score }
+  const score = ate ? game.score + 1 : game.score
+  // The new food must avoid the walls of the next level too.
+  const food = ate ? randomFood([...snake, ...LEVELS[levelOf(score)]]) : game.food
+  return { ...game, dir, snake, food, score }
 }

@@ -224,6 +224,10 @@ const filterSelect = (field, options) => (
   {filterSelect('season', SEASONS)}
   {filterSelect('occasion', OCCASIONS)}
 </div>
+{items.length > 0 && visible.length === 0 && <p className="wardrobe__empty">Nothing matches.</p>}
+
+// …in the grid, this replaces the items.map( line:
+// {visible.map((item) => (
 ```
 
 `filterSelect` is not a component but a plain function that **returns JSX**, called right in the markup: handy for a little repetition that needs no state of its own. The grid maps `visible`, with a
@@ -232,13 +236,14 @@ second empty message for "nothing matches" (`visible.length === 0` while `items.
 ```jsx file=src/App.jsx
 import { sampleItems } from './sample.js'
 
+// …in the JSX, inside the wardrobe__filters div, after the three selects:
 <button type="button" className="wardrobe__button wardrobe__button--ghost" onClick={() => setItems([...items, ...sampleItems.map((item) => ({ id: crypto.randomUUID(), ...item }))])}>
   Load examples
 </button>
 ```
 
 :::check Check
-Load the examples. Choose colour "blue": two pieces. Add season "warm": one. Add occasion "work": none, and the "Nothing matches" line shows. Set the filters back to "any": all eight return.
+Load the examples. Choose colour "blue": two pieces. Add season "warm": both stay, because both are for warm weather. Add occasion "work": none, and the "Nothing matches" line shows. Set the filters back to "any": every piece returns.
 :::
 
 ### Outfits
@@ -390,55 +395,79 @@ export const suggest = (items, weather) => {
 asks for **another** one (the randomness makes a different answer each time):
 
 ```jsx file=src/components/TodayIdea.jsx
+import { useEffect, useState } from 'react'
+import { fakeFetch } from '../fakeApi.js'
 import { suggest } from '../suggest.js'
 import { Picture } from './Piece.jsx'
 
-// …inside TodayIdea, after the loading effect:
-const [idea, setIdea] = useState(null)
+const CITIES = ['Budapest', 'London', 'Tokyo', 'New York', 'Sydney', 'Oslo']
 
-useEffect(() => {
-  setIdea(weather ? suggest(items, weather) : null)
-}, [weather, items])
+const TodayIdea = ({ items, onWear }) => {
+  const [city, setCity] = useState('Budapest')
+  const [weather, setWeather] = useState(null)
+  const [error, setError] = useState(false)
 
-return (
-  <section className="wardrobe__card">
-    <h2 className="wardrobe__heading">What should I wear today?</h2>
-    <div className="wardrobe__idea-bar">
-      <select className="wardrobe__select" value={city} onChange={(event) => setCity(event.target.value)} aria-label="City">
-        {CITIES.map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
-      {weather && <p className="wardrobe__weather">Right now {weather.current.temp} °C, {weather.current.sky}.</p>}
-      {!weather && !error && <p className="wardrobe__weather">Loading the weather…</p>}
-      {error && <p className="wardrobe__error">The weather is not available.</p>}
-    </div>
-    {weather && !idea && <p className="wardrobe__meta">You have nothing suitable for this weather.</p>}
-    {idea && (
-      <>
-        <ul className="wardrobe__grid">
-          {idea.map((item) => (
-            <li key={item.id} className="wardrobe__piece">
-              <Picture item={item} />
-              <span className="wardrobe__label">{item.name}</span>
-            </li>
+  useEffect(() => {
+    let ignore = false
+    setWeather(null)
+    setError(false)
+    fakeFetch(`/api/weather?city=${encodeURIComponent(city)}`)
+      .then((res) => res.json())
+      .then((data) => !ignore && setWeather(data))
+      .catch(() => !ignore && setError(true))
+    return () => {
+      ignore = true
+    }
+  }, [city])
+
+  const [idea, setIdea] = useState(null)
+
+  useEffect(() => {
+    setIdea(weather ? suggest(items, weather) : null)
+  }, [weather, items])
+
+  return (
+    <section className="wardrobe__card">
+      <h2 className="wardrobe__heading">What should I wear today?</h2>
+      <div className="wardrobe__idea-bar">
+        <select className="wardrobe__select" value={city} onChange={(event) => setCity(event.target.value)} aria-label="City">
+          {CITIES.map((name) => (
+            <option key={name}>{name}</option>
           ))}
-        </ul>
-        <div className="wardrobe__idea-bar">
-          <button type="button" className="wardrobe__button wardrobe__button--ghost" onClick={() => setIdea(suggest(items, weather))}>
-            Another idea
-          </button>
-          <button type="button" className="wardrobe__button" onClick={() => onWear(idea.map((item) => item.id))}>
-            I will wear this
-          </button>
-        </div>
-      </>
-    )}
-  </section>
-)
+        </select>
+        {weather && <p className="wardrobe__weather">Right now {weather.current.temp} °C, {weather.current.sky}.</p>}
+        {!weather && !error && <p className="wardrobe__weather">Loading the weather…</p>}
+        {error && <p className="wardrobe__error">The weather is not available.</p>}
+      </div>
+      {weather && !idea && <p className="wardrobe__meta">You have nothing suitable for this weather.</p>}
+      {idea && (
+        <>
+          <ul className="wardrobe__grid">
+            {idea.map((item) => (
+              <li key={item.id} className="wardrobe__piece">
+                <Picture item={item} />
+                <span className="wardrobe__label">{item.name}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="wardrobe__idea-bar">
+            <button type="button" className="wardrobe__button wardrobe__button--ghost" onClick={() => setIdea(suggest(items, weather))}>
+              Another idea
+            </button>
+            <button type="button" className="wardrobe__button" onClick={() => onWear(idea.map((item) => item.id))}>
+              I will wear this
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default TodayIdea
 ```
 
-Export it with `export default TodayIdea` and put `<TodayIdea items={items} onWear={…} />` under the form in `App` (the `onWear` comes next).
+This is the whole file: the idea and the rendering went below the loading. It goes into `App` in the next step, together with `onWear`.
 
 ### A wear log
 
@@ -446,20 +475,23 @@ Export it with `export default TodayIdea` and put `<TodayIdea items={items} onWe
 days, the inner one over the ids of a day, and the sum is an object `{ id: count }`:
 
 ```jsx file=src/App.jsx
+import TodayIdea from './components/TodayIdea.jsx'
+
+// …in App:
 const [log, setLog] = useLocalStorage('wardrobe-log', [])
 
 // How many times was each piece worn? The log is a list of days, each with the ids of the pieces.
 const wornCount = log.reduce((counts, day) => day.ids.reduce((all, id) => ({ ...all, [id]: (all[id] ?? 0) + 1 }), counts), {})
 
-// …the idea's button: onWear={(ids) => setLog([...log, { date: new Date().toLocaleDateString('sv-SE'), ids }])}
+// …in the JSX, below the form:
+<TodayIdea items={items} onWear={(ids) => setLog([...log, { date: new Date().toLocaleDateString('sv-SE'), ids }])} />
 
 // …under each piece's details in the grid:
 {wornCount[item.id] ? ` · worn ${wornCount[item.id]}×` : ''}
 ```
 
 :::check Check
-Load the examples. The idea shows pieces suited to Budapest's cloudy 11 degrees: a top, trousers, sneakers, and a coat. Choose "Tokyo" (16 degrees, sunny): the coat is gone. "Oslo" is 3 degrees and snowy: the winter coat
-and the wool sweater are in. "Another idea" changes the pieces when there is a choice. Click "I will wear this" twice for the same idea: every piece in it shows "worn 2×". If you delete all your shoes, the idea
+Load the examples. The idea shows pieces suited to Budapest's cloudy 11 degrees: a top, a bottom, sneakers, and a coat. Choose "Tokyo" (16 degrees, sunny): the coat is gone. "Oslo" is 3 degrees and snowy: there is a coat again, and the summer pieces (the striped tee and the denim shorts) never show up. "Another idea" changes the pieces when there is a choice. Click "I will wear this" twice for the same idea: every piece in it shows "worn 2×". If you delete all your shoes, the idea
 says you have nothing suitable. The lesson is done: commit it.
 :::
 

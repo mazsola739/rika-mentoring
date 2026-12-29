@@ -280,7 +280,29 @@ export const DesktopProvider = ({ children }) => {
 export const useDesktop = () => useContext(DesktopContext)
 ```
 
-In `App.jsx` wrap the screen: `<DesktopProvider><Screen /></DesktopProvider>`. Now the pieces read the desktop instead of getting props. In `Taskbar.jsx` remove the `onOpen` prop and use the context:
+In `App.jsx` wrap the screen in the `DesktopProvider`:
+
+```jsx file=src/App.jsx
+import './App.css'
+import Screen from './components/Screen.jsx'
+import { DesktopProvider } from './desktop.jsx'
+
+const App = () => {
+  return (
+    <main className="os">
+      <h1 className="os__title">Retro desktop</h1>
+      <p className="os__notice">A playful, generic retro desktop: there is no operating system behind it. Double-click an icon, or use the Start menu.</p>
+      <DesktopProvider>
+        <Screen />
+      </DesktopProvider>
+    </main>
+  )
+}
+
+export default App
+```
+
+Now the pieces read the desktop instead of getting props. In `Taskbar.jsx` remove the `onOpen` prop and use the context:
 
 ```jsx file=src/components/Taskbar.jsx
 import { useDesktop } from '../desktop.jsx'
@@ -449,38 +471,51 @@ export const activeId = (state) => state.windows.filter((win) => !win.minimized)
 Minimizing does not remove the record, it only marks it: the window disappears from the screen but stays in the taskbar, and its app keeps its state. The `filter` makes a new array, so the `sort` after it does not touch the state. In `Window.jsx` the grip uses the same hook as the title bar, the buttons dispatch the new actions, and the class names do the hiding and maximizing (the CSS has `os__window--min` with `display: none`, and `os__window--max` filling the screen):
 
 ```jsx file=src/components/Window.jsx
-// …in Window:
-const resize = useDrag(
-  () => ({ w: win.w, h: win.h }),
-  (dx, dy, start) => dispatch({ type: 'resize', id: win.id, w: start.w + dx, h: start.h + dy }),
-)
+import { useDesktop } from '../desktop.jsx'
+import { ICONS } from '../icons.jsx'
+import { useDrag } from '../useDrag.js'
 
-const className = ['os__window', active && 'os__window--active', win.maximized && 'os__window--max', win.minimized && 'os__window--min'].filter(Boolean).join(' ')
+// One window: a title bar with three buttons, the body and the resize grip.
+const Window = ({ win, app, active }) => {
+  const { dispatch } = useDesktop()
+  const Icon = ICONS[app.id]
 
-return (
-  <section className={className} style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }} aria-label={app.title} onPointerDown={() => !active && dispatch({ type: 'focus', id: win.id })}>
-    <div className="os__bar" {...move} onDoubleClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
-      <Icon />
-      <span className="os__bar-title">{app.title}</span>
-      <button type="button" className="os__btn" aria-label="Minimize" onClick={() => dispatch({ type: 'minimize', id: win.id })}>
-        _
-      </button>
-      <button type="button" className="os__btn" aria-label={win.maximized ? 'Restore' : 'Maximize'} onClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
-        {win.maximized ? '❐' : '□'}
-      </button>
-      <button type="button" className="os__btn" aria-label="Close" onClick={() => dispatch({ type: 'close', id: win.id })}>
-        ×
-      </button>
-    </div>
-    <div className="os__body">
-      <app.Component />
-    </div>
-    {!win.maximized && <div className="os__grip" {...resize} />}
-  </section>
-)
+  const move = useDrag(
+    () => ({ x: win.x, y: win.y }),
+    (dx, dy, start) => dispatch({ type: 'move', id: win.id, x: start.x + dx, y: Math.max(0, start.y + dy) }),
+  )
+  const resize = useDrag(
+    () => ({ w: win.w, h: win.h }),
+    (dx, dy, start) => dispatch({ type: 'resize', id: win.id, w: start.w + dx, h: start.h + dy }),
+  )
+
+  const className = ['os__window', active && 'os__window--active', win.maximized && 'os__window--max', win.minimized && 'os__window--min'].filter(Boolean).join(' ')
+
+  return (
+    <section className={className} style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }} aria-label={app.title} onPointerDown={() => !active && dispatch({ type: 'focus', id: win.id })}>
+      <div className="os__bar" {...move} onDoubleClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
+        <Icon />
+        <span className="os__bar-title">{app.title}</span>
+        <button type="button" className="os__btn" aria-label="Minimize" onClick={() => dispatch({ type: 'minimize', id: win.id })}>
+          _
+        </button>
+        <button type="button" className="os__btn" aria-label={win.maximized ? 'Restore' : 'Maximize'} onClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
+          {win.maximized ? '❐' : '□'}
+        </button>
+        <button type="button" className="os__btn" aria-label="Close" onClick={() => dispatch({ type: 'close', id: win.id })}>
+          ×
+        </button>
+      </div>
+      <div className="os__body">The {app.title} app will live here.</div>
+      {!win.maximized && <div className="os__grip" {...resize} />}
+    </section>
+  )
+}
+
+export default Window
 ```
 
-Add `const Icon = ICONS[app.id]` and the import of `ICONS` at the top. `<app.Component />` is what the next step is for; the double-click on the bar maximizes and restores, as on every desktop. A minimized window keeps its place in the list, so restoring it puts it back where it was.
+For now the body of the window keeps the old sentence: the apps move into it in the step "The mini apps". Double-clicking the bar maximizes and restores, as on every desktop. A minimized window keeps its place in the list, so restoring it puts it back where it was.
 
 ### Taskbar buttons
 
@@ -512,7 +547,7 @@ Drag the corner grip of a window: it resizes, but never below the minimum. The _
 
 ### The mini apps
 
-Each app is a normal component that knows nothing about windows. Add them to the list, `apps.jsx`: import the four components and give each entry a `Component` (`{ id: 'notepad', title: 'Notepad', Component: Notepad, w: 380, h: 300 }`, and so on). The notepad is the smallest: a text box that remembers its text. `src/apps/Notepad.jsx`:
+Each app is a normal component that knows nothing about windows. Each app goes into `src/apps/`; when all four exist we add them to the list. The notepad is the smallest: a text box that remembers its text. `src/apps/Notepad.jsx`:
 
 ```jsx file=src/apps/Notepad.jsx
 import { useEffect, useState } from 'react'
@@ -671,7 +706,45 @@ const Player = () => {
 export default Player
 ```
 
-`setTime((seconds) => seconds + 1)` uses the function form because the timer's closure would otherwise keep the first `time` forever. Minimize the player while it plays: it keeps playing, since its window is only hidden, never unmounted. The About app is a title and a sentence in a `div` with class `os__about`: write it yourself.
+`setTime((seconds) => seconds + 1)` uses the function form because the timer's closure would otherwise keep the first `time` forever. Minimize the player while it plays: it keeps playing, since its window is only hidden, never unmounted. The About app is just a title and a sentence, `src/apps/About.jsx`:
+
+```jsx file=src/apps/About.jsx
+const About = () => (
+  <div className="os__about">
+    <h2>Retro desktop</h2>
+    <p>Windows and mini apps, written in React.</p>
+  </div>
+)
+
+export default About
+```
+
+Now that all four apps exist, update the list (`apps.jsx`):
+
+```jsx file=src/apps.jsx
+import About from './apps/About.jsx'
+import Minesweeper from './apps/Minesweeper.jsx'
+import Notepad from './apps/Notepad.jsx'
+import Player from './apps/Player.jsx'
+
+// The list of mini apps. `w` and `h` are the size of the window when it opens.
+export const APPS = [
+  { id: 'notepad', title: 'Notepad', Component: Notepad, w: 380, h: 300 },
+  { id: 'mines', title: 'Minesweeper', Component: Minesweeper, w: 320, h: 400 },
+  { id: 'player', title: 'Player', Component: Player, w: 340, h: 380 },
+  { id: 'about', title: 'About', Component: About, w: 320, h: 200 },
+]
+
+export const findApp = (id) => APPS.find((app) => app.id === id)
+```
+
+Finally, in `Window.jsx` replace the `<div className="os__body">…</div>` line with this, so the window draws its own app:
+
+```jsx file=src/components/Window.jsx
+<div className="os__body">
+  <app.Component />
+</div>
+```
 
 :::check Check
 Notepad: type, close the window, open it again: your text is there (and after a reload too). Minesweeper: the first click is always safe and opens an area; right click puts a flag; stepping on a mine shows all mines; clearing the board shows "You won!". Player: Play makes the bars dance and the time run; pick a track from the list.

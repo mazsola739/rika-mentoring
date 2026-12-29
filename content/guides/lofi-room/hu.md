@@ -381,6 +381,7 @@ export default Mixer
 Az `App`-ban a hangerők állapotok (a csúszkáknak mutatni kell őket), és minden változás szól a motornak is; a takarítás minden hangot leállít:
 
 ```jsx file=src/App.jsx
+// …ez váltja le a régi engine-importot:
 import { setAmbient, startMusic, stopAllAmbient, stopMusic } from './audio/engine.js'
 import Mixer from './components/Mixer.jsx'
 
@@ -490,7 +491,16 @@ export default FocusTimer
 ```
 
 Az `endsAt` a „fut” egész állapota: a `null` leállítva, egy időpont pedig azt jelenti, hogy addig fut. Az effekt másodpercenként négyszer ellenőriz, **csak amíg fut**; a szünet az `endsAt`-et visszaállítja
-`null`-ra, a takarítás pedig leállítja az ellenőrzést. A szünet megtartja a `left`-et, és az újabb „Indítás” abból számol új befejezési időt. Az `App`-ban: `<FocusTimer onDone={() => chime()} />` (importáld a `chime`-ot).
+`null`-ra, a takarítás pedig leállítja az ellenőrzést. A szünet megtartja a `left`-et, és az újabb „Indítás” abból számol új befejezési időt. Az `App`-ban:
+
+```jsx file=src/App.jsx
+// …ez váltja le az engine-importot:
+import { chime, setAmbient, startMusic, stopAllAmbient, stopMusic } from './audio/engine.js'
+import FocusTimer from './components/FocusTimer.jsx'
+
+// …a JSX-ben, a keverő alatt:
+<FocusTimer onDone={() => chime()} />
+```
 
 :::check Ellenőrzés
 Állítsd a perceket 1-re, és nyomd meg az „Indítás”-t: az óra másodpercenként visszaszámol, a „Szünet” megállítja, az „Indítás” ugyanabból a másodpercből folytatja. 00:00-nál egy kéthangú csengő szól. Válts lapot egy időre,
@@ -601,13 +611,16 @@ const Todos = () => {
 export default Todos
 ```
 
-Add hozzá a `<Todos />`-t az `App`-hoz. A hozzáadás, a kipipálás (`map`-pel) és a törlés (`filter`-rel) elfér egy rövid fájlban.
+Az `App`-ban importáld (`import Todos from './components/Todos.jsx'`), és tedd a `<Todos />`-t az időzítő alá. A hozzáadás, a kipipálás (`map`-pel) és a törlés (`filter`-rel) elfér egy rövid fájlban.
 
 ### Tanulási statisztika
 
 Minden befejezett fókuszblokk egy **munkamenet**: egy dátum és a percek. Mentjük őket, egy kis komponens pedig az utolsó 7 napot oszlopokként mutatja, a mai és az összes perccel. Az `App`-ban:
 
 ```jsx file=src/App.jsx
+import Stats from './components/Stats.jsx'
+
+// …az App-ban:
 const [sessions, setSessions] = useLocalStorage('room-sessions', [])
 
 const focusDone = (minutes) => {

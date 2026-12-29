@@ -267,7 +267,54 @@ const App = () => {
 export default App
 ```
 
-A `Room`-ban a "Te" `me` lesz, az oldalsáv pedig kap egy "Kilépés" gombot (`<button type="button" className="ct__pick ct__leave" onClick={onLeave}>Kilépés</button>` a név mellett).
+A `Room`-ban a "Te" `me` lesz, az oldalsáv pedig kap egy "Kilépés" gombot a név mellé. A teljes `src/components/Room.jsx`:
+
+```jsx file=src/components/Room.jsx
+import { useState } from 'react'
+import Avatar from './Avatar.jsx'
+import Composer from './Composer.jsx'
+import Messages from './Messages.jsx'
+
+const Room = ({ me, onLeave }) => {
+  const [messages, setMessages] = useState([])
+
+  const send = (text) => {
+    setMessages((old) => [...old, { id: crypto.randomUUID(), channel: 'general', author: me, text, time: Date.now() }])
+  }
+
+  return (
+    <div className="ct__app">
+      <nav className="ct__side">
+        <div className="ct__me">
+          <Avatar name={me} small />
+          <span className="ct__pick-name">{me}</span>
+          <button type="button" className="ct__pick ct__leave" onClick={onLeave}>
+            Kilépés
+          </button>
+        </div>
+        <h2 className="ct__heading">Csatornák</h2>
+        <ul className="ct__list">
+          <li>
+            <button type="button" className="ct__pick" aria-current="true">
+              <span className="ct__pick-name"># general</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <section className="ct__main" aria-label="# general">
+        <header className="ct__head">
+          <h2># general</h2>
+          <p>Beszélgetés mindenről</p>
+        </header>
+        <Messages messages={messages} />
+        <Composer onSend={send} />
+      </section>
+    </div>
+  )
+}
+
+export default Room
+```
 
 ### A vonal a lapok között
 
@@ -339,7 +386,50 @@ export const loadMessages = () => {
 export const saveMessages = (messages) => localStorage.setItem(KEY, JSON.stringify(messages))
 ```
 
-A `Room`-ban: `const { messages, send } = useChat(me)` a helyi state helyett, az üzenetlista pedig `messages.filter((message) => message.channel === 'general')`.
+A `Room`-ban: `const { messages, send } = useChat(me)` a helyi state helyett, az üzenetlista pedig `messages.filter((message) => message.channel === 'general')`. A `Room.jsx` most így néz ki:
+
+```jsx file=src/components/Room.jsx
+import { useChat } from '../useChat.js'
+import Avatar from './Avatar.jsx'
+import Composer from './Composer.jsx'
+import Messages from './Messages.jsx'
+
+const Room = ({ me, onLeave }) => {
+  const { messages, send } = useChat(me)
+
+  return (
+    <div className="ct__app">
+      <nav className="ct__side">
+        <div className="ct__me">
+          <Avatar name={me} small />
+          <span className="ct__pick-name">{me}</span>
+          <button type="button" className="ct__pick ct__leave" onClick={onLeave}>
+            Kilépés
+          </button>
+        </div>
+        <h2 className="ct__heading">Csatornák</h2>
+        <ul className="ct__list">
+          <li>
+            <button type="button" className="ct__pick" aria-current="true">
+              <span className="ct__pick-name"># general</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <section className="ct__main" aria-label="# general">
+        <header className="ct__head">
+          <h2># general</h2>
+          <p>Beszélgetés mindenről</p>
+        </header>
+        <Messages messages={messages.filter((message) => message.channel === 'general')} />
+        <Composer onSend={send} />
+      </section>
+    </div>
+  )
+}
+
+export default Room
+```
 
 :::mistake Gyakori hiba
 Az effect takarításának kihagyása. `unsubscribe()` és `line.close()` nélkül minden alkalommal, amikor a `Room` újra megjelenik (kilépés, belépés; vagy a React dupla futása fejlesztéskor), egy újabb figyelő marad, és minden beérkező üzenet többször kerülne be. Az `id` ellenőrzés itt elrejtené a duplákat, de a szivárgás attól még szivárgás.
@@ -585,11 +675,11 @@ const Room = ({ me, onLeave }) => {
           <h2>{title}</h2>
           <p>{dm ? 'Privát beszélgetés (csak szimulált: nincs igazi titkosítás).' : TOPICS[current]}</p>
         </header>
-        <Messages key={current} messages={state.messages.filter((message) => message.channel === current)} />
+        <Messages key={`messages-${current}`} messages={state.messages.filter((message) => message.channel === current)} />
         <p className="ct__typing" role="status">
           {typers.length > 0 ? typingText : ''}
         </p>
-        <Composer key={current} onSend={send} onTyping={notifyTyping} />
+        <Composer key={`composer-${current}`} onSend={send} onTyping={notifyTyping} />
       </section>
     </div>
   )
@@ -598,7 +688,7 @@ const Room = ({ me, onLeave }) => {
 export default Room
 ```
 
-Két `key={current}`: minden szoba saját `Messages`-t kap (így megnyitáskor az aljára görget) és saját `Composer`-t (így egy félig beírt szöveg nem követ át egy másik szobába). A `Composer.jsx`-ben vedd fel az `onTyping` propot, és hívd minden változáskor:
+Két `key` a szoba azonosítójával: minden szoba saját `Messages`-t kap (így megnyitáskor az aljára görget) és saját `Composer`-t (így egy félig beírt szöveg nem követ át egy másik szobába). A két testvér kulcsa nem lehet egyforma, ezért van előttük a `messages-` és a `composer-`. A `Composer.jsx`-ben vedd fel az `onTyping` propot, és hívd minden változáskor:
 
 ```jsx file=src/components/Composer.jsx
 const Composer = ({ onSend, onTyping }) => {
@@ -614,7 +704,7 @@ const Composer = ({ onSend, onTyping }) => {
 ```
 
 :::check Ellenőrzés
-Lépj be "Zoe"-ként, írj a "# general"-ban: egy másodperc múlva megjelenik a "Mika gépel…", aztán Mika válasza (nem mindig: a robotok az üzenetek nagyjából harmadát kihagyják). Mondd: "hello", aztán "tell me a joke": a válaszok illenek. A "# help"-ben Nova válaszol. Nyiss egy második lapot, lépj be "Adam"-ként: az első lapon az Online alatt pár másodpercen belül megjelenik az "Adam"; zárd be a második lapot, és kb. 10 másodperc múlva eltűnik. Kattints az "Adam"-re: privát szoba. Írj oda "hi"-t; a másik lapon egy piros 1 jelenik meg a "Zoe" mellett, amíg Adam meg nem nyitja. Kattints a "Mika"-ra egy privát chathez, amelyben a robot mindig válaszol. Gépelj az egyik lapon: a másik azt mutatja, "Zoe gépel…". A lecke kész: commit.
+Lépj be "Zoe"-ként, írj a "# general"-ban: egy másodperc múlva megjelenik a "Mika gépel…" (vagy "Nova gépel…"), aztán a robot válasza (nem mindig: a robotok az üzenetek nagyjából harmadát kihagyják). Mondd: "hello", aztán "tell me a joke": a válaszok illenek. A "# help"-ben Nova válaszol. Nyiss egy második lapot, lépj be "Adam"-ként: az első lapon az Online alatt pár másodpercen belül megjelenik az "Adam"; zárd be a második lapot, és kb. 10 másodperc múlva eltűnik. Kattints az "Adam"-re: privát szoba. Írj oda "hi"-t; a másik lapon egy piros 1 jelenik meg a "Zoe" mellett, amíg Adam meg nem nyitja. Kattints a "Mika"-ra egy privát chathez, amelyben a robot mindig válaszol. Gépelj az egyik lapon: a másik azt mutatja, "Zoe gépel…". A lecke kész: commit.
 :::
 
 :::mistake Gyakori hiba

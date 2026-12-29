@@ -217,10 +217,11 @@ maga a refben marad, a ciklus pedig átmásolja a pontszámot az állapotba, hog
 ```jsx file=src/App.jsx
 import { useEffect, useRef, useState } from 'react'
 
-// …az App-ban, a refek mellett:
+// …az App-ban, a canvasRef és a gameRef alatt:
 const [status, setStatus] = useState('ready')
 const [score, setScore] = useState(0)
 
+// …a const redraw sor marad; alatta a régi useEffect(redraw, []) és a régi ciklus-effekt helyére ez kerül:
 useEffect(redraw, [status])
 
 useEffect(() => {
@@ -240,35 +241,51 @@ const start = () => {
   setStatus('playing')
 }
 const togglePause = () => setStatus(status === 'playing' ? 'paused' : 'playing')
+
+// …ez váltja le a régi billentyűfigyelő effektet:
+useEffect(() => {
+  const onKey = (event) => {
+    if (event.key === ' ' && (status === 'playing' || status === 'paused')) {
+      event.preventDefault()
+      togglePause()
+      return
+    }
+    const dir = KEYS[event.key]
+    if (!dir) return
+    event.preventDefault()
+    gameRef.current = turn(gameRef.current, dir)
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}, [status])
 ```
 
 A ciklus-effekt most a `status`-tól függ: amikor `'paused'` vagy `'over'` lesz, a takarítás leállítja az időzítőt, és semmi új nem indul. A refben lévő játék érintetlenül
-átvészeli a szünetet, pontosan ezért él ott. Add a vezérlőket a JSX-hez, a canvas alá:
+átvészeli a szünetet, pontosan ezért él ott. Most tedd a JSX-be a statisztikát és a gombokat:
 
 ```jsx file=src/App.jsx
-<div className="snake__stats">
-  <span>Pont: {score}</span>
-</div>
-
-// …és a canvas alatt:
-{status === 'over' && <p className="snake__over">Vége a játéknak!</p>}
-<div className="snake__actions">
-  {(status === 'ready' || status === 'over') && (
-    <button type="button" className="snake__button" onClick={start}>
-      {status === 'over' ? 'Újra' : 'Indítás'}
-    </button>
-  )}
-  {(status === 'playing' || status === 'paused') && (
-    <button type="button" className="snake__button snake__button--ghost" onClick={togglePause}>
-      {status === 'paused' ? 'Folytatás' : 'Szünet'}
-    </button>
-  )}
+<div className="snake__board">
+  <div className="snake__stats">
+    <span>Pont: {score}</span>
+  </div>
+  <canvas ref={canvasRef} className="snake__canvas" width={SIZE * CELL} height={SIZE * CELL} />
+  {status === 'over' && <p className="snake__over">Vége a játéknak!</p>}
+  <div className="snake__actions">
+    {(status === 'ready' || status === 'over') && (
+      <button type="button" className="snake__button" onClick={start}>
+        {status === 'over' ? 'Újra' : 'Indítás'}
+      </button>
+    )}
+    {(status === 'playing' || status === 'paused') && (
+      <button type="button" className="snake__button snake__button--ghost" onClick={togglePause}>
+        {status === 'paused' ? 'Folytatás' : 'Szünet'}
+      </button>
+    )}
+  </div>
 </div>
 ```
 
-A `snake__stats` divet a canvas fölé tedd, a táblán belül. Szüneteltessen a szóköz is: a billentyűkezelőbe add hozzá:
-`if (event.key === ' ' && (status === 'playing' || status === 'paused')) { event.preventDefault(); togglePause() }`, az effekt függőséglistája pedig legyen `[status]`,
-mert most olvassa a `status`-t.
+Ez a teljes `snake__board` div, a régi helyére: a statisztika a canvas fölött van, a gombok alatta. A billentyűkezelőben a szóköz vizsgálata a `KEYS` előtt áll (a szóköz nincs a `KEYS`-ben, utána már sosem jutnánk el hozzá), a függőséglistája pedig `[status]`, mert olvassa a `status`-t.
 
 ### Gyorsuló tempó
 
@@ -276,6 +293,7 @@ Minél többet eszel, annál gyorsabb a kígyó: a késleltetés a pontszámmal 
 intervallum az új sebességgel indul újra:
 
 ```jsx file=src/App.jsx
+// …a score állapot alatt (a ciklus-effekt fölött kell lennie):
 const delay = Math.max(60, 150 - score * 5)
 
 // …a ciklus-effektben: a 150 helyére delay kerül, a függőséglista pedig [status, delay]
@@ -325,23 +343,65 @@ A falak három helyen számítanak: a kígyó beléjük ütközik, az étel nem 
 falakat:
 
 ```js file=src/game.js
+// …a fájl tetejére:
+import { LEVELS, levelOf } from './levels.js'
+
+// …ez váltja le a teljes step függvényt:
 export const step = (game, walls = []) => {
-  // …mint eddig, de az ütközésvizsgálat egy résszel bővül:
-  //   || walls.some((cell) => same(cell, head))
-  // …és az ételt a falakkal együtt helyezzük el:
-  //   food: ate ? randomFood([...snake, ...walls]) : game.food
+  const dir = game.next
+  const head = { x: game.snake[0].x + dir.x, y: game.snake[0].y + dir.y }
+  const ate = same(head, game.food)
+  const body = ate ? game.snake : game.snake.slice(0, -1)
+  const crashed =
+    head.x < 0 || head.y < 0 || head.x >= SIZE || head.y >= SIZE || body.some((cell) => same(cell, head)) || walls.some((cell) => same(cell, head))
+  if (crashed) return { ...game, over: true }
+  const snake = [head, ...body]
+  const score = ate ? game.score + 1 : game.score
+  // az új étel a következő pálya falaira sem kerülhet
+  const food = ate ? randomFood([...snake, ...LEVELS[levelOf(score)]]) : game.food
+  return { ...game, dir, snake, food, score }
 }
 ```
 
 A `draw.js`-ben add a `walls` paramétert a `draw(ctx, game, walls)`-hoz, és fesd ki őket az étel előtt:
 
 ```js file=src/draw.js
-ctx.fillStyle = '#5b6b8c'
-walls.forEach((wall) => ctx.fillRect(wall.x * CELL, wall.y * CELL, CELL, CELL))
+export const draw = (ctx, game, walls) => {
+  ctx.fillStyle = '#070b1a'
+  ctx.fillRect(0, 0, SIZE * CELL, SIZE * CELL)
+
+  ctx.fillStyle = '#5b6b8c'
+  walls.forEach((wall) => ctx.fillRect(wall.x * CELL, wall.y * CELL, CELL, CELL))
+
+  ctx.fillStyle = '#f70677'
+  ctx.beginPath()
+  ctx.arc((game.food.x + 0.5) * CELL, (game.food.y + 0.5) * CELL, CELL / 2 - 3, 0, Math.PI * 2)
+  ctx.fill()
+
+  game.snake.forEach((cell, index) => {
+    ctx.fillStyle = index === 0 ? '#01c5ac' : '#017b6b'
+    ctx.fillRect(cell.x * CELL + 1, cell.y * CELL + 1, CELL - 2, CELL - 2)
+  })
+}
 ```
 
-Az `App`-ban add át az aktuális pálya falait mindkettőnek: `step(gameRef.current, LEVELS[levelOf(gameRef.current.score)])` a ciklusban, és ugyanezt a
-listát a `redraw`-ban (`draw(ctx, game, LEVELS[levelOf(game.score)])`). Mutasd a pályát a statisztikában: `Pálya: {levelOf(score) + 1}`.
+Az `App` adja át az aktuális pálya falait a `step`-nek és a `draw`-nak is, és mutassa a pálya számát. Az étel helyét a `step` már a `LEVELS` alapján választja, így akkor sem kerül falra, amikor épp pályát lépsz.
+
+```jsx file=src/App.jsx
+import { LEVELS, levelOf } from './levels.js'
+
+// …ez váltja le a régi const redraw sort:
+const redraw = () => {
+  const game = gameRef.current
+  draw(canvasRef.current.getContext('2d'), game, LEVELS[levelOf(game.score)])
+}
+
+// …a ciklusban ez váltja le a step-et hívó sort:
+gameRef.current = step(gameRef.current, LEVELS[levelOf(gameRef.current.score)])
+
+// …a statisztikában:
+<span>Pálya: {levelOf(score) + 1}</span>
+```
 
 :::check Ellenőrzés
 Érj el 6 pontot: egy falsáv jelenik meg a táblán, és a kígyó beléütközik, ha óvatlan. 12-nél megjelenik egy második. Az étel sosem kerül falra.

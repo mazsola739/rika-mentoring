@@ -278,7 +278,19 @@ Az `accept="image/*"` csak *javasol* képeket a fájlablakban; a `file.type` ell
 
 ### Betűtípus, méret és szín
 
-Vedd fel a másik három betűtípust a `drawMeme.js` `FONTS`-ába (`sans`, `serif`, `mono`; a kész fájlban megvannak), az `App`-ba pedig három állapotot: `font` (`'impact'`), `size` (44) és `color` (`'#ffffff'`). A rajzoló effekt `layers`-e ezeket használja, és a függőségi lista megnő:
+Vedd fel a másik három betűtípust a `drawMeme.js` `FONTS`-ába:
+
+```js file=src/drawMeme.js
+// Csak rendszerbetűk: nincs betöltendő betűfájl.
+export const FONTS = {
+  impact: 'Impact, "Arial Black", sans-serif',
+  sans: 'system-ui, sans-serif',
+  serif: 'Georgia, serif',
+  mono: 'ui-monospace, Consolas, monospace',
+}
+```
+
+Az `App`-ba pedig három állapotot: `font` (`'impact'`), `size` (44) és `color` (`'#ffffff'`). A rajzoló effekt `layers`-e ezeket használja, és a függőségi lista megnő:
 
 ```jsx file=src/App.jsx
 useEffect(() => {
@@ -314,6 +326,119 @@ const download = () => {
 
 // …a JSX-ben:
 <button type="button" className="meme__button" onClick={download}>Letöltés</button>
+```
+
+### Az App.jsx egyben
+
+Így néz ki a `src/App.jsx` a szint végén, a fenti részekkel a helyükön. Ha valahol elakadtál, cseréld le erre az egész fájlt. A `src/templates.js` fájlt ekkor már törölheted.
+
+```jsx file=src/App.jsx
+import { useEffect, useRef, useState } from 'react'
+import './App.css'
+import TemplatePicker from './components/TemplatePicker.jsx'
+import { FONTS, drawMeme, loadImage } from './drawMeme.js'
+import { useFetch } from './useFetch.js'
+
+function App() {
+  const { data, loading, error, reload } = useFetch('/api/memes')
+  const [picked, setPicked] = useState(null) // a választott sablon vagy a feltöltött kép címe
+  const [image, setImage] = useState(null)
+  const [top, setTop] = useState('When the code works')
+  const [bottom, setBottom] = useState('and you do not know why')
+  const [font, setFont] = useState('impact')
+  const [size, setSize] = useState(44)
+  const [color, setColor] = useState('#ffffff')
+  const [problem, setProblem] = useState('')
+  const canvasRef = useRef(null)
+
+  const templates = data?.results ?? []
+  const url = picked ?? templates[0]?.url ?? null
+
+  // Betöltjük a képet, ha a címe változik.
+  useEffect(() => {
+    if (!url) return
+    let ignore = false
+    loadImage(url)
+      .then((loaded) => {
+        if (ignore) return
+        setImage(loaded)
+        setProblem('')
+      })
+      .catch(() => {
+        if (!ignore) setProblem('The picture could not be loaded.')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [url])
+
+  // Újrarajzolunk, ha valami változik.
+  useEffect(() => {
+    if (!image) return
+    const layers = [
+      { id: 'top', text: top, x: 0.5, y: 0.1, size, color },
+      { id: 'bottom', text: bottom, x: 0.5, y: 0.9, size, color },
+    ]
+    drawMeme(canvasRef.current, image, layers, FONTS[font])
+  }, [image, top, bottom, size, color, font])
+
+  const onFile = (event) => {
+    const file = event.target.files[0]
+    event.target.value = '' // hogy ugyanaz a fájl újra választható legyen
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setProblem('That is not an image file.')
+    const reader = new FileReader()
+    reader.onload = () => setPicked(reader.result)
+    reader.readAsDataURL(file)
+  }
+
+  const download = () => {
+    const link = document.createElement('a')
+    link.href = canvasRef.current.toDataURL('image/png')
+    link.download = 'meme.png'
+    link.click()
+  }
+
+  return (
+    <main className="meme">
+      <h1 className="meme__title">Meme Generator</h1>
+      {loading && <p className="meme__status">Sablonok betöltése…</p>}
+      {error && (
+        <p className="meme__error">
+          {error}{' '}
+          <button type="button" className="meme__button meme__button--ghost" onClick={reload}>
+            Újra
+          </button>
+        </p>
+      )}
+      <TemplatePicker templates={templates} selected={url} onPick={setPicked} />
+      <label className="meme__upload">
+        Saját kép feltöltése
+        <input type="file" accept="image/*" onChange={onFile} />
+      </label>
+      {problem && <p className="meme__error">{problem}</p>}
+      <canvas ref={canvasRef} className="meme__canvas" role="img" aria-label="Meme preview" />
+      <label className="meme__field">
+        Felső szöveg
+        <input className="meme__input" value={top} onChange={(event) => setTop(event.target.value)} />
+      </label>
+      <label className="meme__field">
+        Alsó szöveg
+        <input className="meme__input" value={bottom} onChange={(event) => setBottom(event.target.value)} />
+      </label>
+      <select className="meme__input" value={font} onChange={(event) => setFont(event.target.value)}>
+        {Object.keys(FONTS).map((key) => (
+          <option key={key} value={key}>{key}</option>
+        ))}
+      </select>
+      <input type="range" min="16" max="140" value={size} onChange={(event) => setSize(Number(event.target.value))} />
+      <input type="color" value={color} onChange={(event) => setColor(event.target.value)} />
+      <button type="button" className="meme__button" onClick={download}>Letöltés</button>
+    </main>
+  )
+}
+
+export default App
 ```
 
 :::check Ellenőrzés
@@ -524,6 +649,172 @@ const share = async () => {
 {typeof navigator.canShare === 'function' && (
   <button type="button" className="meme__button meme__button--ghost" onClick={share}>Megosztás</button>
 )}
+```
+
+### Az App.jsx egyben
+
+A `src/App.jsx` a lecke végén, minden résszel a helyén. A `top`, `bottom`, `size` és `color` állapot és a két régi felirat-mező eltűnt: a helyükre a `LayerEditor` került.
+
+```jsx file=src/App.jsx
+import { useEffect, useRef, useState } from 'react'
+import './App.css'
+import Gallery from './components/Gallery.jsx'
+import LayerEditor from './components/LayerEditor.jsx'
+import TemplatePicker from './components/TemplatePicker.jsx'
+import { FONTS, drawMeme, hitLayer, loadImage } from './drawMeme.js'
+import { useFetch } from './useFetch.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+const STICKERS = ['😀', '🔥', '💯', '🚀', '👍', '🎉']
+
+function App() {
+  const { data, loading, error, reload } = useFetch('/api/memes')
+  const [picked, setPicked] = useState(null) // a választott sablon vagy a feltöltött kép címe
+  const [image, setImage] = useState(null)
+  const [layers, setLayers] = useState([
+    { id: 'top', text: 'When the code works', x: 0.5, y: 0.1, size: 44, color: '#ffffff' },
+    { id: 'bottom', text: 'and you do not know why', x: 0.5, y: 0.9, size: 44, color: '#ffffff' },
+  ])
+  const [font, setFont] = useState('impact')
+  const [problem, setProblem] = useState('')
+  const [gallery, setGallery] = useLocalStorage('meme-gallery', [])
+  const canvasRef = useRef(null)
+  const dragging = useRef(null) // a húzott réteg azonosítója
+
+  const templates = data?.results ?? []
+  const url = picked ?? templates[0]?.url ?? null
+
+  // Betöltjük a képet, ha a címe változik.
+  useEffect(() => {
+    if (!url) return
+    let ignore = false
+    loadImage(url)
+      .then((loaded) => {
+        if (ignore) return
+        setImage(loaded)
+        setProblem('')
+      })
+      .catch(() => {
+        if (!ignore) setProblem('The picture could not be loaded.')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [url])
+
+  // Újrarajzolunk, ha valami változik.
+  useEffect(() => {
+    if (image) drawMeme(canvasRef.current, image, layers, FONTS[font])
+  }, [image, layers, font])
+
+  const updateLayer = (id, changes) => setLayers(layers.map((layer) => (layer.id === id ? { ...layer, ...changes } : layer)))
+  const removeLayer = (id) => setLayers(layers.filter((layer) => layer.id !== id))
+  const addLayer = (text, size) => setLayers([...layers, { id: crypto.randomUUID(), text, x: 0.5, y: 0.5, size, color: '#ffffff' }])
+
+  const onFile = (event) => {
+    const file = event.target.files[0]
+    event.target.value = '' // hogy ugyanaz a fájl újra választható legyen
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setProblem('That is not an image file.')
+    const reader = new FileReader()
+    reader.onload = () => setPicked(reader.result)
+    reader.readAsDataURL(file)
+  }
+
+  // Hol van a mutató a canvason, törtrészben (0-tól 1-ig)?
+  const fractions = (event) => {
+    const box = canvasRef.current.getBoundingClientRect()
+    return [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height]
+  }
+  const onPointerDown = (event) => {
+    const [fx, fy] = fractions(event)
+    const id = hitLayer(canvasRef.current, layers, FONTS[font], fx, fy)
+    if (!id) return
+    dragging.current = id
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const onPointerMove = (event) => {
+    if (!dragging.current) return
+    const [fx, fy] = fractions(event)
+    updateLayer(dragging.current, { x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)) })
+  }
+  const onPointerUp = () => {
+    dragging.current = null
+  }
+
+  const download = () => {
+    const link = document.createElement('a')
+    link.href = canvasRef.current.toDataURL('image/png')
+    link.download = 'meme.png'
+    link.click()
+  }
+  const save = () => {
+    const saved = { id: crypto.randomUUID(), url: canvasRef.current.toDataURL('image/jpeg', 0.8) }
+    setGallery([saved, ...gallery].slice(0, 12))
+  }
+  const share = async () => {
+    const blob = await new Promise((resolve) => canvasRef.current.toBlob(resolve, 'image/png'))
+    const file = new File([blob], 'meme.png', { type: 'image/png' })
+    if (!navigator.canShare({ files: [file] })) return setProblem('Sharing is not available on this device.')
+    navigator.share({ files: [file] }).catch(() => {}) // a megosztó ablak bezárása hibának számít: figyelmen kívül hagyjuk
+  }
+
+  return (
+    <main className="meme">
+      <h1 className="meme__title">Meme Generator</h1>
+      {loading && <p className="meme__status">Sablonok betöltése…</p>}
+      {error && (
+        <p className="meme__error">
+          {error}{' '}
+          <button type="button" className="meme__button meme__button--ghost" onClick={reload}>
+            Újra
+          </button>
+        </p>
+      )}
+      <TemplatePicker templates={templates} selected={url} onPick={setPicked} />
+      <label className="meme__upload">
+        Saját kép feltöltése
+        <input type="file" accept="image/*" onChange={onFile} />
+      </label>
+      {problem && <p className="meme__error">{problem}</p>}
+      <canvas
+        ref={canvasRef}
+        className="meme__canvas"
+        role="img"
+        aria-label="Meme preview"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+      />
+      <LayerEditor layers={layers} onChange={updateLayer} onRemove={removeLayer} />
+      <select className="meme__input" value={font} onChange={(event) => setFont(event.target.value)}>
+        {Object.keys(FONTS).map((key) => (
+          <option key={key} value={key}>{key}</option>
+        ))}
+      </select>
+      <div className="meme__row">
+        <button type="button" className="meme__button meme__button--ghost" onClick={() => addLayer('Új felirat', 44)}>
+          Új felirat
+        </button>
+        {STICKERS.map((sticker) => (
+          <button key={sticker} type="button" className="meme__sticker" onClick={() => addLayer(sticker, 90)}>
+            {sticker}
+          </button>
+        ))}
+      </div>
+      <div className="meme__row">
+        <button type="button" className="meme__button" onClick={download}>Letöltés</button>
+        <button type="button" className="meme__button meme__button--ghost" onClick={save}>Mentés a galériába</button>
+        {typeof navigator.canShare === 'function' && (
+          <button type="button" className="meme__button meme__button--ghost" onClick={share}>Megosztás</button>
+        )}
+      </div>
+      <Gallery items={gallery} onRemove={(id) => setGallery(gallery.filter((item) => item.id !== id))} />
+    </main>
+  )
+}
+
+export default App
 ```
 
 :::check Ellenőrzés

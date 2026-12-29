@@ -39,11 +39,14 @@ Open `src/seed.js`. The board is a sheet of a fixed size, `900 x 560` pixels, an
 
 In `App`, the whole thing lives in the saving hook: `useLocalStorage` works like `useState` (a value React remembers; setting it draws again), and it also keeps the value in the browser’s `localStorage`. One helper, `setItems`, changes the items of the current board; everything else is built on it:
 
+`pin` makes a new item at the next place of a cascade (`startSpot`, so a pile of new items does not hide each other), the top of the stack (`nextZ`), plus the fields of its type. `readPhoto` reads the chosen file and shrinks it to a small JPEG text, so a few pictures fit in `localStorage`. `event.target.value = ''` lets you choose the same file twice in a row. The "Upload image" button clicks a hidden `<input type="file">` through its [[ref]] (`useRef`: a box whose `.current` here holds the input element). Below it, the JSX has the buttons and the board. This is the whole `src/App.jsx`:
+
 ```jsx file=src/App.jsx
 import { useRef } from 'react'
 import './App.css'
 import { readPhoto } from './photo.js'
 import { BOARD_H, BOARD_W, nextZ, SEED, startSpot } from './seed.js'
+import Item from './components/Item.jsx'
 import { useLocalStorage } from './useLocalStorage.js'
 
 const App = () => {
@@ -63,38 +66,35 @@ const App = () => {
     event.target.value = ''
     if (file) pin({ type: 'image', src: await readPhoto(file) }, { w: 200, h: 200 })
   }
-  // …
-}
-```
 
-`pin` makes a new item at the next place of a cascade (`startSpot`, so a pile of new items does not hide each other), the top of the stack (`nextZ`), plus the fields of its type. `readPhoto` reads the chosen file and shrinks it to a small JPEG text, so a few pictures fit in `localStorage`. `event.target.value = ''` lets you choose the same file twice in a row. The "Upload image" button clicks a hidden `<input type="file">` through its [[ref]] (`useRef`: a box whose `.current` here holds the input element). Now the buttons and the board in the JSX:
-
-```jsx file=src/App.jsx
-return (
-  <main className="mood">
-    <h1 className="mood__title">Mood Board</h1>
-    <div className="mood__row">
-      <button type="button" className="mood__button" onClick={() => pin({ type: 'note', text: '' }, { w: 200, h: 130 })}>
-        Note
-      </button>
-      <button type="button" className="mood__button" onClick={() => pin({ type: 'color', color: '#01c5ac' }, { w: 110, h: 110 })}>
-        Color
-      </button>
-      <button type="button" className="mood__button" onClick={() => fileRef.current.click()}>
-        Upload image
-      </button>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-    </div>
-    <div className="mood__scroll">
-      <div className="mood__board" style={{ width: BOARD_W, height: BOARD_H }}>
-        {board.items.length === 0 && <p className="mood__empty">The board is empty. Pin a note, a color or a picture.</p>}
-        {board.items.map((item) => (
-          <Item key={item.id} item={item} onChange={change} onRemove={remove} />
-        ))}
+  return (
+    <main className="mood">
+      <h1 className="mood__title">Mood Board</h1>
+      <div className="mood__row">
+        <button type="button" className="mood__button" onClick={() => pin({ type: 'note', text: '' }, { w: 200, h: 130 })}>
+          Note
+        </button>
+        <button type="button" className="mood__button" onClick={() => pin({ type: 'color', color: '#01c5ac' }, { w: 110, h: 110 })}>
+          Color
+        </button>
+        <button type="button" className="mood__button" onClick={() => fileRef.current.click()}>
+          Upload image
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       </div>
-    </div>
-  </main>
-)
+      <div className="mood__scroll">
+        <div className="mood__board" style={{ width: BOARD_W, height: BOARD_H }}>
+          {board.items.length === 0 && <p className="mood__empty">The board is empty. Pin a note, a color or a picture.</p>}
+          {board.items.map((item) => (
+            <Item key={item.id} item={item} onChange={change} onRemove={remove} />
+          ))}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+export default App
 ```
 
 The board is `position: relative` in the CSS, and each item `position: absolute`, so `left` and `top` are measured from the board's corner: exactly our `x` and `y`. Now `src/components/Item.jsx`, for now without any dragging:
@@ -122,7 +122,7 @@ const Item = ({ item, onChange, onRemove }) => (
 export default Item
 ```
 
-(Add `import Item from './components/Item.jsx'` to `App`.) One component for three kinds of item: an `item.type === '…' && …` line for each. `<input type="color">` is the browser's own color picker. `const Item = ({ … }) => …` is a component written as an arrow function, and what is in the braces are its [[props]], passed in by the parent.
+One component for three kinds of item: an `item.type === '…' && …` line for each. `<input type="color">` is the browser's own color picker. `const Item = ({ … }) => …` is a component written as an arrow function, and what is in the braces are its [[props]], passed in by the parent.
 
 :::check Check
 The seed board shows three color squares and two notes on a dotted sheet. "Note" pins a new yellow note: type in it. "Color" pins a swatch: pick another color. "Upload image" pins your picture. The cross (when you hover an item) deletes. Reload: everything is still there. The beginner level is done: commit.
@@ -180,10 +180,36 @@ const Item = ({ item, onChange, onRemove }) => {
     setLive(null)
     start.current = null
   }
-  // …
+
+  return (
+    <div
+      className={`mood__item mood__item--${item.type}${live ? ' is-moving' : ''}`}
+      style={{ left: now.x, top: now.y, width: now.w, height: now.h, zIndex: item.z, background: item.type === 'color' ? item.color : undefined }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    >
+      {item.type === 'image' && <img className="mood__img" src={item.src} alt="" />}
+      {item.type === 'note' && <textarea data-nodrag className="mood__text" value={item.text} aria-label="Note text" placeholder="A new thought…" onChange={(event) => onChange(item.id, { text: event.target.value })} />}
+      {item.type === 'color' && (
+        <label data-nodrag className="mood__swatch">
+          <input type="color" value={item.color} aria-label="Color" onChange={(event) => onChange(item.id, { color: event.target.value })} />
+          <span>{item.color}</span>
+        </label>
+      )}
+      <button type="button" data-nodrag className="mood__remove" aria-label="Delete" onClick={() => onRemove(item.id)}>
+        ×
+      </button>
+      <span className="mood__grip" data-handle="resize" />
+    </div>
+  )
+}
+
+export default Item
 ```
 
-And on the root `div`: `onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}`, the position from `now` instead of `item` (`left: now.x, top: now.y, width: now.w, height: now.h`), the class `is-moving` while `live` is set, and a little corner grip as the last child: `<span className="mood__grip" data-handle="resize" />`. Mark the parts that must **not** start a drag with `data-nodrag`: the textarea, the color label and the delete button. Their clicks and typing then work as normal (`event.target.closest('[data-nodrag]')` looks at the clicked element and its parents).
+The `return` puts the changes on the root `div`: `onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}`, the position from `now` instead of `item` (`left: now.x, top: now.y, width: now.w, height: now.h`), the class `is-moving` while `live` is set, and a little corner grip as the last child: `<span className="mood__grip" data-handle="resize" />`. Mark the parts that must **not** start a drag with `data-nodrag`: the textarea, the color label and the delete button. Their clicks and typing then work as normal (`event.target.closest('[data-nodrag]')` looks at the clicked element and its parents).
 
 Dragging and resizing are the same code: the start copy remembers the size and the place; `move` changes `x, y` or `w, h`. `clamp` keeps the item on the sheet (and `MIN` stops it from shrinking to nothing). The CSS has `touch-action: none` on items, so a finger drags instead of scrolling.
 
@@ -251,6 +277,7 @@ const addBoard = (name) => {
   setSelected(null)
 }
 
+// …at the top of the file: import Tabs from './components/Tabs.jsx'
 // …in the JSX, under the title:
 <Tabs data={data} onSwitch={(id) => { setData({ ...data, current: id }); setSelected(null) }} onAdd={addBoard} />
 ```
@@ -307,7 +334,7 @@ const Pictures = ({ onPin }) => {
 export default Pictures
 ```
 
-Three states (loading, ready, error), and the `cancelled` guard against an answer that arrives too late: the effect runs after the component appears, and its cleanup sets `cancelled`, so a late answer is ignored. Show it under the board: `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
+Three states (loading, ready, error), and the `cancelled` guard against an answer that arrives too late: the effect runs after the component appears, and its cleanup sets `cancelled`, so a late answer is ignored. Import it in `App` (`import Pictures from './components/Pictures.jsx'`) and show it under the board (after the `mood__scroll` `div`): `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
 
 ### A palette from a picture
 
@@ -398,7 +425,7 @@ const Palette = ({ src, onAdd }) => {
 export default Palette
 ```
 
-In `App`, the picked picture is derived from the selection: `const picked = board.items.find((item) => item.id === selected && item.type === 'image')`, and `<Palette src={picked?.src} onAdd={(color) => pin({ type: 'color', color }, { w: 110, h: 110 })} />` goes under the shelf. A click on a chip pins that color as a new swatch.
+In `App`, the picked picture is derived from the selection: `const picked = board.items.find((item) => item.id === selected && item.type === 'image')`, and `<Palette src={picked?.src} onAdd={(color) => pin({ type: 'color', color }, { w: 110, h: 110 })} />` goes under the shelf (import it: `import Palette from './components/Palette.jsx'`). A click on a chip pins that color as a new swatch.
 
 ### Save the board as a picture
 

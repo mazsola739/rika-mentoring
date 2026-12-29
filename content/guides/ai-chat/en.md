@@ -154,7 +154,7 @@ export default App
 The `setMessages((old) => …)` function form matters here: the second call happens after an `await`, when the variable `messages` in this closure is already old; `old` is always the latest list. `useEffect` runs code after the screen is drawn, here whenever `messages` or `waiting` changes. The [[ref]] on the message box lets the effect scroll it to the bottom after every change.
 
 :::check Check
-Type "what is a component" and press ++Enter++: your bubble appears on the right, three dots pulse for a second, then the answer appears on the left. The answer shows symbols like `**`, `-` and backticks: it is Markdown that we draw as plain text for now. Ask for a "joke", then something odd ("pizza"): the fallback answer. Shift+Enter makes a new line. The beginner level is done: commit.
+Type "what is a component" and press ++Enter++: your bubble appears on the right, three dots pulse for a second, then the answer appears on the left. The answer shows symbols like `**` (some answers also `-` and backticks): it is Markdown that we draw as plain text for now. Ask for a "joke", then something odd ("pizza"): the fallback answer. Shift+Enter makes a new line. The beginner level is done: commit.
 :::
 
 ## Intermediate level {level=2}
@@ -233,6 +233,8 @@ const Message = ({ message, streaming }) => {
   }
   return <div className={`ai__message ai__message--${message.role}`}>{message.text}</div>
 }
+
+export default Message
 ```
 
 In `App` render `<Message … streaming={message.id === streamingId} />` and delete the old `waiting` bubble and state (the effect scrolls on `[messages]`).
@@ -351,10 +353,31 @@ const Markdown = ({ text }) =>
 export default Markdown
 ```
 
-`split` with a pattern in **parentheses** keeps the matched marks in the result, so the pieces alternate between plain text and marked text. The user's own messages stay plain text, because a person's message is not Markdown to be interpreted. In `Message.jsx`, the assistant's text goes through `<Markdown text={message.text} />` instead of `{message.text}`.
+`split` with a pattern in **parentheses** keeps the matched marks in the result, so the pieces alternate between plain text and marked text. The user's own messages stay plain text, because a person's message is not Markdown to be interpreted. In `Message.jsx`, the assistant's text goes through `<Markdown text={message.text} />` instead of `{message.text}`. The whole file:
+
+```jsx file=src/components/Message.jsx
+import Markdown from './Markdown.jsx'
+
+const Message = ({ message, streaming }) => {
+  if (message.role === 'assistant' && message.text === '' && streaming) {
+    return (
+      <div className="ai__message ai__message--assistant">
+        <span className="ai__dots" role="status" aria-label="The assistant is thinking">
+          <span />
+          <span />
+          <span />
+        </span>
+      </div>
+    )
+  }
+  return <div className={`ai__message ai__message--${message.role}`}>{message.role === 'assistant' ? <Markdown text={message.text} /> : message.text}</div>
+}
+
+export default Message
+```
 
 :::check Check
-Ask "what is state": the answer has a code block with a dark background and the language name at the top, `useState` shows as inline code, **Never** is bold. Ask "plan": a bulleted list. Watch a code block during streaming: it appears and grows line by line, even before the closing fence arrives.
+Ask "what is state": the answer has a code block with a dark background and the language name at the top, `useState` or `useEffect` shows as inline code, and one word is bold (one of two answers comes, at random). Ask "plan": a bulleted list. Watch a code block during streaming: it appears and grows line by line, even before the closing fence arrives.
 :::
 
 :::mistake Common mistake
@@ -583,20 +606,40 @@ Ask a question: the first 30 letters become the chat's name in the list. "+ New 
 
 ### Regenerate
 
-The last answer gets a "Regenerate" link (the `canRegenerate` flag in `Chat`; `regenerate` in `App` is already written). It empties the answer (`reset`) and streams again for the same question. `makeAnswer` picks randomly among a few answers for a topic, so a new one may come out. Show the link in `Message.jsx`, below the answer:
+The last answer gets a "Regenerate" link (the `canRegenerate` flag in `Chat`; `regenerate` in `App` is already written). It empties the answer (`reset`) and streams again for the same question. `makeAnswer` picks randomly among a few answers for a topic, so a new one may come out. Show the link in `Message.jsx`, below the answer. The assistant's bubble holds the Markdown with the link under it, so the two go into one `div`. The whole file:
 
 ```jsx file=src/components/Message.jsx
-// …Message now takes canRegenerate and onRegenerate; after the answer text:
-{canRegenerate && (
-  <div className="ai__tools">
-    <button type="button" className="ai__link" onClick={onRegenerate}>
-      ↻ Regenerate
-    </button>
-  </div>
-)}
-```
+import Markdown from './Markdown.jsx'
 
-The assistant's bubble now holds the Markdown and, under it, the link; wrap them in one `div` with the `ai__message ai__message--assistant` classes, and use `<Markdown text={message.text} />` for the text.
+const Message = ({ message, streaming, canRegenerate, onRegenerate }) => {
+  if (message.role === 'assistant' && message.text === '' && streaming) {
+    return (
+      <div className="ai__message ai__message--assistant">
+        <span className="ai__dots" role="status" aria-label="The assistant is thinking">
+          <span />
+          <span />
+          <span />
+        </span>
+      </div>
+    )
+  }
+  if (message.role === 'user') return <div className="ai__message ai__message--user">{message.text}</div>
+  return (
+    <div className="ai__message ai__message--assistant">
+      <Markdown text={message.text} />
+      {canRegenerate && (
+        <div className="ai__tools">
+          <button type="button" className="ai__link" onClick={onRegenerate}>
+            ↻ Regenerate
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default Message
+```
 
 ### Code highlighting and a copy button
 
@@ -669,10 +712,10 @@ const CodeBlock = ({ lang, text }) => {
 export default CodeBlock
 ```
 
-In `Markdown.jsx` the whole `code` branch becomes `return <CodeBlock key={index} lang={block.lang} text={block.text} />`. Copying uses the browser's clipboard, which only works on secure pages (`localhost` and `https`) and after a user action like this click, so it is inside a `try`.
+At the top of `Markdown.jsx` add `import CodeBlock from './CodeBlock.jsx'`; the whole `code` branch becomes `return <CodeBlock key={index} lang={block.lang} text={block.text} />`. Copying uses the browser's clipboard, which only works on secure pages (`localhost` and `https`) and after a user action like this click, so it is inside a `try`.
 
 :::check Check
-Ask "what is a component": the code block has colored words (keywords pink, strings green, comments grey) and a "Copy" button; press it and it says "Copied!" for two seconds; paste somewhere to check. Press "↻ Regenerate" under the last answer: it types a new answer (often a different one for the same question). The lesson is done: commit.
+Ask "show me a javascript function": the code block has colored words (the keyword pink, the comment grey, the numbers colored too) and a "Copy" button; press it and it says "Copied!" for two seconds; paste somewhere to check. Press "↻ Regenerate" under the last answer: it types a new answer (often a different one for the same question). The lesson is done: commit.
 :::
 
 :::mistake Common mistake

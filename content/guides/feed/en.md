@@ -196,8 +196,17 @@ const vote = async (post, value) => {
   }
 }
 
-// …and in the JSX: {voteError && <p className="fd__error" role="alert">{voteError}</p>} above the list,
-// and onVote={vote} on each PostCard.
+// …the return at the end of Feed becomes this (two elements side by side need a <> … </> wrapper):
+return (
+  <>
+    {voteError && <p className="fd__error" role="alert">{voteError}</p>}
+    <ul className="fd__list">
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} onVote={vote} />
+      ))}
+    </ul>
+  </>
+)
 ```
 
 `setPosts((list) => …)` is the function form: it works on the latest list even if two votes happen close together. To see the rollback, add `fakeApi.config({ failRate: 0.3 })` in `main.jsx` for a minute (import `fakeApi` from `./fakeApi.js`).
@@ -234,23 +243,21 @@ useEffect(() => {
     ignore = true
   }
 }, [sort])
-
-// …and above the list:
-<div className="fd__tabs">
-  {['new', 'top'].map((key) => (
-    <button key={key} type="button" className="fd__tab" aria-pressed={sort === key} onClick={() => setSort(key)}>
-      {key === 'new' ? 'Newest' : 'Top'}
-    </button>
-  ))}
-</div>
 ```
 
-The loading and error messages now sit **below** the tabs, so the tabs stay visible. Replace the two early `return`s of `Feed` with:
+The new `useEffect` replaces the old one. The loading and error messages now sit **under** the tabs, so the tabs stay visible. Replace the two early `return`s of `Feed` and the `return` at the end with this:
 
 ```jsx file=src/App.jsx
 return (
   <>
-    {/* the tabs from above */}
+    <div className="fd__tabs">
+      {['new', 'top'].map((key) => (
+        <button key={key} type="button" className="fd__tab" aria-pressed={sort === key} onClick={() => setSort(key)}>
+          {key === 'new' ? 'Newest' : 'Top'}
+        </button>
+      ))}
+    </div>
+    {voteError && <p className="fd__error" role="alert">{voteError}</p>}
     {status === 'loading' && <p className="fd__muted">Loading…</p>}
     {status === 'error' && <p className="fd__error">The feed could not be loaded.</p>}
     {status === 'ready' && (
@@ -270,13 +277,82 @@ return (
 
 ### Pages: the feed and a post
 
-A post needs its own page, so we add a **router**: it shows one component per address (`HashRouter` writes the address after a `#`), `Link` changes it without a reload, and `useParams` reads the `:id` part. In `App.jsx`, `Feed` moves to `src/pages/Feed.jsx` (with its imports) and `App` becomes the router:
+A post needs its own page, so we add a **router**: it shows one component per address (`HashRouter` writes the address after a `#`), `Link` changes it without a reload, and `useParams` reads the `:id` part. In `App.jsx`, `Feed` moves to `src/pages/Feed.jsx` (with its imports) and `App` becomes the router.
+
+The whole `src/pages/Feed.jsx` (note the `../` in the import paths):
+
+```jsx file=src/pages/Feed.jsx
+import { useEffect, useState } from 'react'
+import PostCard from '../components/PostCard.jsx'
+import { getPosts, votePost } from '../api.js'
+import { applyVote } from '../votes.js'
+
+const Feed = () => {
+  const [posts, setPosts] = useState([])
+  const [status, setStatus] = useState('loading') // loading | ready | error
+  const [voteError, setVoteError] = useState('')
+  const [sort, setSort] = useState('new')
+
+  useEffect(() => {
+    let ignore = false
+    setStatus('loading')
+    getPosts(sort, 1)
+      .then((data) => {
+        if (ignore) return
+        setPosts(data.results)
+        setStatus('ready')
+      })
+      .catch(() => !ignore && setStatus('error'))
+    return () => {
+      ignore = true
+    }
+  }, [sort])
+
+  // Optimistic update: the screen changes at once, and is put back if the server says no.
+  const vote = async (post, value) => {
+    const next = applyVote(post, value)
+    setVoteError('')
+    setPosts((list) => list.map((item) => (item.id === post.id ? next : item)))
+    try {
+      await votePost(post.id, next.myVote)
+    } catch {
+      setPosts((list) => list.map((item) => (item.id === post.id ? post : item)))
+      setVoteError('The vote did not go through, so we put it back.')
+    }
+  }
+
+  return (
+    <>
+      <div className="fd__tabs">
+        {['new', 'top'].map((key) => (
+          <button key={key} type="button" className="fd__tab" aria-pressed={sort === key} onClick={() => setSort(key)}>
+            {key === 'new' ? 'Newest' : 'Top'}
+          </button>
+        ))}
+      </div>
+      {voteError && <p className="fd__error" role="alert">{voteError}</p>}
+      {status === 'loading' && <p className="fd__muted">Loading…</p>}
+      {status === 'error' && <p className="fd__error">The feed could not be loaded.</p>}
+      {status === 'ready' && (
+        <ul className="fd__list">
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} onVote={vote} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default Feed
+```
+
+And the new `src/App.jsx`:
 
 ```jsx file=src/App.jsx
 import { HashRouter, Link, Route, Routes } from 'react-router-dom'
 import './App.css'
 import Feed from './pages/Feed.jsx'
-import NewPost from './pages/NewPost.jsx'
 import PostPage from './pages/PostPage.jsx'
 
 const App = () => {
@@ -287,14 +363,10 @@ const App = () => {
           <h1 className="fd__title">
             <Link to="/">Community feed</Link>
           </h1>
-          <Link to="/new" className="fd__button">
-            New post
-          </Link>
         </header>
         <Routes>
           <Route path="/" element={<Feed />} />
           <Route path="/post/:id" element={<PostPage />} />
-          <Route path="/new" element={<NewPost />} />
         </Routes>
       </main>
     </HashRouter>
@@ -305,6 +377,18 @@ export default App
 ```
 
 In `PostCard`, import `Link` from `react-router-dom` and make the title (inside the `<h2>`) and the comment count links: a `Link` whose `to` is the text `/post/` followed by the post's id.
+
+```jsx file=src/components/PostCard.jsx
+import { Link } from 'react-router-dom'
+
+// …in place of the title and the comment count:
+<h2 className="fd__post-title">
+  <Link to={`/post/${post.id}`}>{post.title}</Link>
+</h2>
+<Link to={`/post/${post.id}`} className="fd__link">
+  {post.commentCount} comments
+</Link>
+```
 
 Now `src/pages/PostPage.jsx`. It loads one post (which comes with its `comments`), shows it with the same `VoteBox`, and lists the top-level comments. A comment is `{ id, author, text, createdAt, replies }`; for now we show only the first level and leave the replies for later:
 
@@ -433,7 +517,7 @@ const CommentForm = ({ onSubmit, onCancel, label }) => {
 export default CommentForm
 ```
 
-The form does not know what a comment is: it only hands up a string. In `PostPage` the parent decides what to do with it: send it to the server, then load the post again so the new comment shows up where it belongs. The reload counter is a dependency of the loading effect:
+The form does not know what a comment is: it only hands up a string. In `PostPage` the parent decides what to do with it: send it to the server, then load the post again so the new comment shows up where it belongs. The reload counter is a dependency of the loading effect (the new `api.js` import replaces the old one):
 
 ```jsx file=src/pages/PostPage.jsx
 import CommentForm from '../components/CommentForm.jsx'
@@ -517,6 +601,20 @@ const NewPost = () => {
 }
 
 export default NewPost
+```
+
+Now that the page exists, wire it into `App.jsx`:
+
+```jsx file=src/App.jsx
+import NewPost from './pages/NewPost.jsx'
+
+// …in the header, after </h1>:
+<Link to="/new" className="fd__button">
+  New post
+</Link>
+
+// …inside Routes:
+<Route path="/new" element={<NewPost />} />
 ```
 
 `change('title')` returns the `onChange` function for one field, so the three fields share one handler. `navigate(...)` is how code (not a click on a link) changes the page.

@@ -233,6 +233,10 @@ const clear = () => {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
 }
+// …a JSX-ben, a Visszavonás mellett:
+<button type="button" className="paint__tool" onClick={clear}>
+  Törlés
+</button>
 ```
 
 ### A rajz mentése
@@ -285,7 +289,7 @@ const redo = () => {
   countSteps()
 }
 
-// …az onPointerDown-ban, ahol a pillanatfelvételt tesszük: redoStack.current = []
+// …az onPointerDown-ban, ahol a pillanatfelvételt tesszük, és a clear-ben is: redoStack.current = []
 ```
 
 Cseréld az `undoCount`-ot a `steps`-re (`disabled={steps.undo === 0}`, és egy második gomb az újrához `steps.redo === 0`-val), és hívd a `countSteps()`-et ott, ahol a `setUndoCount` volt.
@@ -328,7 +332,21 @@ const onPointerMove = (event) => {
 }
 ```
 
-Add a három nevet az eszközgombokhoz (`['brush', 'eraser', 'line', 'rect', 'ellipse']`). Az ellipszist a középpontjából (a két pont közepe) és két sugarából rajzoljuk (a szélesség és a magasság fele, sosem negatív: `Math.abs`). A `rect` egy sarkot és egy méretet kap,
+Az eszközgombok most öt eszközt kapnak, mindegyiket a saját feliratával:
+
+```jsx file=src/App.jsx
+// …az App fölött:
+const TOOLS = { brush: 'Ecset', eraser: 'Radír', line: 'Vonal', rect: 'Téglalap', ellipse: 'Ellipszis' }
+
+// …a JSX-ben, a két eszközgombot készítő ciklus helyett:
+{Object.entries(TOOLS).map(([name, label]) => (
+  <button key={name} type="button" className={tool === name ? 'paint__tool is-active' : 'paint__tool'} aria-pressed={tool === name} onClick={() => setTool(name)}>
+    {label}
+  </button>
+))}
+```
+
+Az ellipszist a középpontjából (a két pont közepe) és két sugarából rajzoljuk (a szélesség és a magasság fele, sosem negatív: `Math.abs`). A `rect` egy sarkot és egy méretet kap,
 ami lehet negatív, ha fel és balra húzol, és ez is működik.
 
 ### Tollnyomás

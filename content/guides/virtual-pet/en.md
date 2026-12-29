@@ -315,8 +315,18 @@ const size = [0, 46, 56, 66][stage]
 )}
 ```
 
-Show the stage under the pet, in `App`: `{STAGE_NAMES[stageOf(pet.age)]} · {pet.age} s`, with
-`const STAGE_NAMES = ['Egg', 'Baby', 'Kid', 'Grown-up']` above `App`.
+Show the stage and the age under the pet. For that, `App` needs `stageOf` too:
+
+```jsx file=src/App.jsx
+// …this replaces the old petReducer import:
+import { newPet, petReducer, stageOf } from './petReducer.js'
+
+// …above App:
+const STAGE_NAMES = ['Egg', 'Baby', 'Kid', 'Grown-up']
+
+// …in the JSX, inside <section className="pet__stage">, below <Creature />:
+<p className="pet__stage-name">{STAGE_NAMES[stageOf(pet.age)]} · {pet.age} s</p>
+```
 
 :::check Check
 A new pet is an egg. After 20 seconds it hatches into a baby, at 90 seconds it gets ears. (Your older saved pet may already be a grown-up: use

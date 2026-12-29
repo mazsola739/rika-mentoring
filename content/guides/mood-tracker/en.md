@@ -267,17 +267,28 @@ To find out what goes with a good mood, an entry needs two more facts: hours of 
 // …the defaults in set:
 const set = (changes) => onChange({ mood: null, note: '', sleep: 7, exercise: false, ...entry, ...changes })
 
-// …in the JSX, after the textarea (wrap the textarea and these in one <div className="mood__row">):
-<label>
-  Sleep (hours){' '}
-  <input className="mood__input mood__small" type="number" min="0" max="16" value={entry.sleep} onChange={(event) => set({ sleep: Number(event.target.value) })} />
-</label>
-<label>
-  <input type="checkbox" checked={entry.exercise} onChange={(event) => set({ exercise: event.target.checked })} /> I exercised
-</label>
+// …in the JSX, this replaces the whole {entry?.mood && (…)} part:
+{entry?.mood && (
+  <div className="mood__row">
+    <textarea
+      className="mood__input mood__textarea"
+      value={entry.note}
+      onChange={(event) => set({ note: event.target.value })}
+      placeholder="A short note about the day"
+      aria-label="A short note about the day"
+    />
+    <label>
+      Sleep (hours){' '}
+      <input className="mood__input mood__small" type="number" min="0" max="16" value={entry.sleep ?? 7} onChange={(event) => set({ sleep: Number(event.target.value) })} />
+    </label>
+    <label>
+      <input type="checkbox" checked={entry.exercise ?? false} onChange={(event) => set({ exercise: event.target.checked })} /> I exercised
+    </label>
+  </div>
+)}
 ```
 
-`{' '}` is a space written as JSX text, so that the label and the input are not glued together by the line break.
+The two controls sit **inside** the condition with the note, because without a mood there is no `entry`, and `entry.sleep` would throw an error. `??` supplies a default for days saved earlier, which have no sleep or exercise yet. `{' '}` is a space written as JSX text, so that the label and the input are not glued together by the line break.
 
 ### Sample data
 
@@ -346,7 +357,7 @@ const Insights = ({ entries }) => {
 export default Insights
 ```
 
-Use it in `App`, under the calendar: `<Insights entries={entries} />`.
+Import it in `App` (`import Insights from './components/Insights.jsx'`) and put it under the calendar: `<Insights entries={entries} />`.
 
 ### What goes with what, and a weekly summary
 

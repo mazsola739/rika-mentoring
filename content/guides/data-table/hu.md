@@ -170,11 +170,12 @@ export const filterUsers = (users, { query, role, status }) => {
 }
 ```
 
-Az e-mailek eleve kisbetűsek, ezért csak a névnél kell a `toLowerCase()`. Az `App`-ban a három választás egy [[object]]-ben él együtt, a táblázat pedig a szűrés, majd a rendezés eredményét mutatja. A `useMemo` (egy [[hook]], ami megjegyzi a kiszámolt értéket, amíg a bemenetei nem változnak) megőrzi az eredményt, így egy lapozás vagy egy sor kipipálása nem rendezi újra a 3000 sort:
+Az e-mailek eleve kisbetűsek, ezért csak a névnél kell a `toLowerCase()`. Az `App`-ban a három választás egy [[object]]-ben él együtt, a táblázat pedig a szűrés, majd a rendezés eredményét mutatja. A `useMemo` (egy [[hook]], ami megjegyzi a kiszámolt értéket, amíg a bemenetei nem változnak) megőrzi az eredményt, így egy lapozás vagy egy sor kipipálása nem rendezi újra a 3000 sort. A régi `const rows = …` sort töröld (a `filtered` veszi át a helyét, a táblázatnak egyelőre `rows={filtered.slice(0, 8)}`-at adsz):
 
 ```jsx file=src/App.jsx
 import { useMemo, useState } from 'react'
 import { filterUsers, sortUsers } from './tableLogic.js'
+import Toolbar from './components/Toolbar.jsx'
 
 // …az App-ban:
 const [filters, setFilters] = useState({ query: '', role: '', status: '' })
@@ -243,10 +244,11 @@ A szűrt lista átmásolása állapotba `useEffect`-tel („ha változik a szűr
 export const pageCount = (total, size) => Math.max(1, Math.ceil(total / size))
 ```
 
-A `Math.ceil` felfelé kerekít (25 sor 10-es oldalakon 3 oldal), a `Math.max(1, …)` pedig akkor is meghagy egy oldalt, ha semmi sem talál. Az oldalszám és az oldalméret az állapot, a szeletet az `App` számolja:
+A `Math.ceil` felfelé kerekít (25 sor 10-es oldalakon 3 oldal), a `Math.max(1, …)` pedig akkor is meghagy egy oldalt, ha semmi sem talál. Az oldalszám és az oldalméret az állapot, a szeletet az `App` számolja (az új `changeFilter` a régi helyére kerül):
 
 ```jsx file=src/App.jsx
 import { pageCount } from './tableLogic.js'
+import Pager from './components/Pager.jsx'
 
 // …az App-ban:
 const [page, setPage] = useState(1)
@@ -327,7 +329,7 @@ const filtered = useMemo(() => sortUsers(filterUsers(users, filters), sort), [us
 const setStatus = (id, status) => setUsers(users.map((user) => (user.id === id ? { ...user, status } : user)))
 ```
 
-A `Table`-ben a jelvényt cseréld egy választólistára, ami a jelvény színeit viseli (megkapja az `onStatus`-t; importáld a `STATUSES`-t és a `WORDS`-t, mint az eszköztárban):
+A `Table`-ben a jelvényt cseréld egy választólistára, ami a jelvény színeit viseli (a `Table` propjai közé vedd fel az `onStatus`-t, az `App`-ban pedig add át: `onStatus={setStatus}`; importáld a `STATUSES`-t és a `WORDS`-t, mint az eszköztárban):
 
 ```jsx file=src/components/Table.jsx
 <td>
@@ -368,7 +370,7 @@ const toggleAll = () => setSelected(allSelected ? new Set() : new Set(filtered.m
 const suspendSelected = () => setUsers(users.map((user) => (selected.has(user.id) ? { ...user, status: 'suspended' } : user)))
 ```
 
-A `useState(() => new Set())` függvényt ad át, így az üres `Set` csak egyszer készül el. A `Table`-ben egy jelölőnégyzet-oszlop kerül az elejére: a fejlécben az „összes kijelölése” négyzet, minden sorban pedig egy cella `checked={selected.has(user.id)}` és `onChange={() => onToggle(user.id)}` értékkel. A sor `is-selected` osztályt kap, ha ki van jelölve:
+Az `App`-ban a táblázat mostantól ezt is megkapja: `selected={selected} allSelected={allSelected} onToggle={toggle} onToggleAll={toggleAll}` (és vedd fel ezeket a `Table` propjai közé), az eszköztár pedig ezt: `selectedCount={selected.size} onSuspend={suspendSelected}`. A `useState(() => new Set())` függvényt ad át, így az üres `Set` csak egyszer készül el. A `Table`-ben egy jelölőnégyzet-oszlop kerül az elejére: a fejlécben az „összes kijelölése” négyzet, minden sorban pedig egy cella `checked={selected.has(user.id)}` és `onChange={() => onToggle(user.id)}` értékkel. A sor `is-selected` osztályt kap, ha ki van jelölve:
 
 ```jsx file=src/components/Table.jsx
 <th>
@@ -382,7 +384,13 @@ A `useState(() => new Set())` függvényt ad át, így az üres `Set` csak egysz
   </td>
 ```
 
-Az eszköztár kap egy „Kijelöltek felfüggesztése” gombot, ami le van tiltva, amíg semmi sincs kijelölve (`disabled={selectedCount === 0}`), a lábléc pedig a találatok száma mellett kiírja: `{selected.size} kijelölve`.
+Az eszköztár kap egy „Kijelöltek felfüggesztése” gombot, ami le van tiltva, amíg semmi sincs kijelölve (`disabled={selectedCount === 0}`), a lábléc pedig a találatok száma mellett kiírja: `{selected.size} kijelölve`. A `Toolbar` propjai közé vedd fel a `selectedCount`-ot és az `onSuspend`-et, a gomb pedig az utolsó `</select>` után jön:
+
+```jsx file=src/components/Toolbar.jsx
+<button type="button" className="dt__button dt__button--ghost" disabled={selectedCount === 0} onClick={onSuspend}>
+  Kijelöltek felfüggesztése
+</button>
+```
 
 :::check Ellenőrzés
 Pipálj ki két sort: zöldek lesznek, és a lábléc azt írja: „2 kijelölve”. Lapozz tovább, majd vissza: a pipák megvannak, mert a kijelölés azonosítókat tárol, nem sorokat. Pipáld a fejléc négyzetét: minden találat kijelölődik. Nyomd meg a „Kijelöltek felfüggesztése” gombot: az összes állapota megváltozik.
@@ -420,7 +428,13 @@ import { download, toCsv } from './csv.js'
 const exportCsv = () => download('users.csv', toCsv(selected.size > 0 ? users.filter((user) => selected.has(user.id)) : filtered))
 ```
 
-Tegyél az eszköztárba egy „CSV exportálás” gombot, ami ezt hívja.
+Az eszköztárnak add át: `onExport={exportCsv}`, vedd fel az `onExport`-ot a `Toolbar` propjai közé, és tedd be a gombot a másik mellé:
+
+```jsx file=src/components/Toolbar.jsx
+<button type="button" className="dt__button" onClick={onExport}>
+  CSV exportálás
+</button>
+```
 
 :::check Ellenőrzés
 Szűrj a „Felfüggesztett”-re és nyomd meg a „CSV exportálás” gombot: letöltődik egy `users.csv`, csak ezekkel a felhasználókkal. Nyisd meg táblázatkezelőben: az oszlopok külön vannak. Jelölj ki három felhasználót és exportálj: három sor és a fejléc.
@@ -428,7 +442,43 @@ Szűrj a „Felfüggesztett”-re és nyomd meg a „CSV exportálás” gombot:
 
 ### Több ezer sor: virtuális lista
 
-A „mind egyszerre” 3000 `<tr>`-t tenne az oldalra, és nehézzé tenné a görgetést. A **virtuális lista** trükkje: csak a látható sorokat rajzoljuk ki, a görgetősávot pedig üres hellyel tartjuk őszintén fent és lent. Egyszerű, ha minden sor egyforma magas (44 px, a CSS-ben van). Vegyél fel a lapozóba egy `0` méretet, ami „mindet” jelent (`const SIZES = [10, 25, 50, 0]`, a `0` felirata „Mind (görgethető)”, és ilyenkor rejtsd el az Előző/Következő gombokat). Az `App`-ban ilyenkor a sorok a teljes lista:
+A „mind egyszerre” 3000 `<tr>`-t tenne az oldalra, és nehézzé tenné a görgetést. A **virtuális lista** trükkje: csak a látható sorokat rajzoljuk ki, a görgetősávot pedig üres hellyel tartjuk őszintén fent és lent. Egyszerű, ha minden sor egyforma magas (44 px, a CSS-ben van). Vegyél fel a lapozóba egy `0` méretet, ami „mindet” jelent (`const SIZES = [10, 25, 50, 0]`, a `0` felirata „Mind (görgethető)”, és ilyenkor rejtsd el az Előző/Következő gombokat). A teljes `src/components/Pager.jsx`:
+
+```jsx file=src/components/Pager.jsx
+const SIZES = [10, 25, 50, 0] // a 0 azt jelenti: „minden sor”
+
+const Pager = ({ page, pages, size, onPage, onSize }) => (
+  <div className="dt__pager">
+    <label>
+      Sor oldalanként{' '}
+      <select className="dt__select" value={size} onChange={(event) => onSize(Number(event.target.value))}>
+        {SIZES.map((option) => (
+          <option key={option} value={option}>
+            {option === 0 ? 'Mind (görgethető)' : option}
+          </option>
+        ))}
+      </select>
+    </label>
+    {size !== 0 && (
+      <>
+        <button type="button" className="dt__button dt__button--ghost" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          Előző
+        </button>
+        <span>
+          Oldal {page} / {pages}
+        </span>
+        <button type="button" className="dt__button dt__button--ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          Következő
+        </button>
+      </>
+    )}
+  </div>
+)
+
+export default Pager
+```
+
+Az `App`-ban ilyenkor a sorok a teljes lista:
 
 ```jsx file=src/App.jsx
 const pages = size === 0 ? 1 : pageCount(filtered.length, size)
@@ -438,36 +488,81 @@ const rows = size === 0 ? filtered : filtered.slice((current - 1) * size, curren
 <Table key={size === 0 ? 'all' : 'pages'} virtual={size === 0} … />
 ```
 
-A `Table`-ben a görgetési pozíció állapot, és egy kis számolás ebből adja az első és az utolsó kirajzolandó sort:
+
+A `Table`-ben a görgetési pozíció állapot, és egy kis számolás ebből adja az első és az utolsó kirajzolandó sort. A `<tbody>`-ban egy térköz-sor, a látható sorok, majd még egy térköz-sor van. A teljes `src/components/Table.jsx`:
 
 ```jsx file=src/components/Table.jsx
 import { useState } from 'react'
+import { STATUSES, WORDS } from '../users.js'
 
+const COLUMNS = ['name', 'email', 'role', 'status', 'joined']
+const LABELS = { name: 'Név', email: 'E-mail', role: 'Szerep', status: 'Állapot', joined: 'Csatlakozott' }
 const ROW = 44 // minden sor 44 px magas: ettől egyszerű a virtuális lista
 const HEIGHT = 440
 
-// …a Table-ben, ami most már megkapja a `virtual`-t:
-const [top, setTop] = useState(0)
+const Table = ({ rows, sort, onSort, selected, allSelected, onToggle, onToggleAll, onStatus, virtual }) => {
+  const [top, setTop] = useState(0)
 
-const first = virtual ? Math.max(0, Math.floor(top / ROW) - 3) : 0
-const last = virtual ? first + Math.ceil(HEIGHT / ROW) + 6 : rows.length
-const visible = rows.slice(first, last)
+  const first = virtual ? Math.max(0, Math.floor(top / ROW) - 3) : 0
+  const last = virtual ? first + Math.ceil(HEIGHT / ROW) + 6 : rows.length
+  const visible = rows.slice(first, last)
 
-// …a görgethető doboz:
-<div className="dt__scroll" style={virtual ? { height: HEIGHT } : undefined} onScroll={virtual ? (event) => setTop(event.currentTarget.scrollTop) : undefined}>
+  return (
+    <div className="dt__scroll" style={virtual ? { height: HEIGHT } : undefined} onScroll={virtual ? (event) => setTop(event.currentTarget.scrollTop) : undefined}>
+      <table className="dt__table">
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label="Összes találat kijelölése" />
+            </th>
+            {COLUMNS.map((key) => (
+              <th key={key} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <button type="button" className="dt__sort" onClick={() => onSort(key)}>
+                  {LABELS[key]}
+                  {sort.key === key && (sort.dir === 'asc' ? ' ▲' : ' ▼')}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {first > 0 && (
+            <tr aria-hidden="true" style={{ height: first * ROW }}>
+              <td colSpan={6} />
+            </tr>
+          )}
+          {visible.map((user) => (
+            <tr key={user.id} className={selected.has(user.id) ? 'dt__row is-selected' : 'dt__row'}>
+              <td>
+                <input type="checkbox" checked={selected.has(user.id)} onChange={() => onToggle(user.id)} aria-label={`Kijelölés: ${user.name}`} />
+              </td>
+              <td>{user.name}</td>
+              <td>{user.email}</td>
+              <td>{WORDS[user.role]}</td>
+              <td>
+                <select className={`dt__select dt__badge--${user.status}`} value={user.status} onChange={(event) => onStatus(user.id, event.target.value)} aria-label={`Állapot: ${user.name}`}>
+                  {STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {WORDS[status]}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>{user.joined}</td>
+            </tr>
+          ))}
+          {last < rows.length && (
+            <tr aria-hidden="true" style={{ height: (rows.length - last) * ROW }}>
+              <td colSpan={6} />
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
-// …a <tbody>-ban: egy térköz-sor, a látható sorok, egy térköz-sor
-{first > 0 && (
-  <tr aria-hidden="true" style={{ height: first * ROW }}>
-    <td colSpan={6} />
-  </tr>
-)}
-{visible.map((user) => (/* ugyanaz a sor, mint eddig */))}
-{last < rows.length && (
-  <tr aria-hidden="true" style={{ height: (rows.length - last) * ROW }}>
-    <td colSpan={6} />
-  </tr>
-)}
+export default Table
 ```
 
 A `scrollTop` azt mondja meg, mennyire van legörgetve a doboz. A sormagassággal osztva megkapjuk az első látható sort; 3 sorral korábban kezdünk és 6 sorral később fejezzük be, hogy gyors görgetésnél se látsszon üres rés. A két térköz-sor annyi magas, amennyi a *ki nem rajzolt* sorok magassága, így a görgetősáv olyan hosszú, mint 3000 valódi soré. A fejléc `position: sticky`, ez már a CSS-ben van, így felül marad.

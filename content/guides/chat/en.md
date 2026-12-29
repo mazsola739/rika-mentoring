@@ -267,7 +267,54 @@ const App = () => {
 export default App
 ```
 
-In `Room` the "You" becomes `me`, and the sidebar gets a "Leave" button (`<button type="button" className="ct__pick ct__leave" onClick={onLeave}>Leave</button>` next to the name).
+In `Room` the "You" becomes `me`, and the sidebar gets a "Leave" button next to the name. The whole `src/components/Room.jsx`:
+
+```jsx file=src/components/Room.jsx
+import { useState } from 'react'
+import Avatar from './Avatar.jsx'
+import Composer from './Composer.jsx'
+import Messages from './Messages.jsx'
+
+const Room = ({ me, onLeave }) => {
+  const [messages, setMessages] = useState([])
+
+  const send = (text) => {
+    setMessages((old) => [...old, { id: crypto.randomUUID(), channel: 'general', author: me, text, time: Date.now() }])
+  }
+
+  return (
+    <div className="ct__app">
+      <nav className="ct__side">
+        <div className="ct__me">
+          <Avatar name={me} small />
+          <span className="ct__pick-name">{me}</span>
+          <button type="button" className="ct__pick ct__leave" onClick={onLeave}>
+            Leave
+          </button>
+        </div>
+        <h2 className="ct__heading">Channels</h2>
+        <ul className="ct__list">
+          <li>
+            <button type="button" className="ct__pick" aria-current="true">
+              <span className="ct__pick-name"># general</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <section className="ct__main" aria-label="# general">
+        <header className="ct__head">
+          <h2># general</h2>
+          <p>Talk about anything</p>
+        </header>
+        <Messages messages={messages} />
+        <Composer onSend={send} />
+      </section>
+    </div>
+  )
+}
+
+export default Room
+```
 
 ### The line between tabs
 
@@ -339,7 +386,50 @@ export const loadMessages = () => {
 export const saveMessages = (messages) => localStorage.setItem(KEY, JSON.stringify(messages))
 ```
 
-In `Room`: `const { messages, send } = useChat(me)` instead of the local state, and the message list is `messages.filter((message) => message.channel === 'general')`.
+In `Room`: `const { messages, send } = useChat(me)` instead of the local state, and the message list is `messages.filter((message) => message.channel === 'general')`. `Room.jsx` now looks like this:
+
+```jsx file=src/components/Room.jsx
+import { useChat } from '../useChat.js'
+import Avatar from './Avatar.jsx'
+import Composer from './Composer.jsx'
+import Messages from './Messages.jsx'
+
+const Room = ({ me, onLeave }) => {
+  const { messages, send } = useChat(me)
+
+  return (
+    <div className="ct__app">
+      <nav className="ct__side">
+        <div className="ct__me">
+          <Avatar name={me} small />
+          <span className="ct__pick-name">{me}</span>
+          <button type="button" className="ct__pick ct__leave" onClick={onLeave}>
+            Leave
+          </button>
+        </div>
+        <h2 className="ct__heading">Channels</h2>
+        <ul className="ct__list">
+          <li>
+            <button type="button" className="ct__pick" aria-current="true">
+              <span className="ct__pick-name"># general</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <section className="ct__main" aria-label="# general">
+        <header className="ct__head">
+          <h2># general</h2>
+          <p>Talk about anything</p>
+        </header>
+        <Messages messages={messages.filter((message) => message.channel === 'general')} />
+        <Composer onSend={send} />
+      </section>
+    </div>
+  )
+}
+
+export default Room
+```
 
 :::mistake Common mistake
 Forgetting the cleanup of the effect. Without `unsubscribe()` and `line.close()`, every time `Room` is shown again (leave, join; or React's double run in development) one more listener stays, and each incoming message would be added more than once. The `id` check would hide the doubles here, but it is still a leak.
@@ -585,11 +675,11 @@ const Room = ({ me, onLeave }) => {
           <h2>{title}</h2>
           <p>{dm ? 'A private chat (only simulated: there is no real encryption).' : TOPICS[current]}</p>
         </header>
-        <Messages key={current} messages={state.messages.filter((message) => message.channel === current)} />
+        <Messages key={`messages-${current}`} messages={state.messages.filter((message) => message.channel === current)} />
         <p className="ct__typing" role="status">
           {typers.length > 0 ? typingText : ''}
         </p>
-        <Composer key={current} onSend={send} onTyping={notifyTyping} />
+        <Composer key={`composer-${current}`} onSend={send} onTyping={notifyTyping} />
       </section>
     </div>
   )
@@ -598,7 +688,7 @@ const Room = ({ me, onLeave }) => {
 export default Room
 ```
 
-Two `key={current}` props: each room gets its own `Messages` (so it scrolls to the bottom when you open it) and its own `Composer` (so a half-typed text does not follow you into another room). In `Composer.jsx` add the `onTyping` prop and call it on every change:
+Two `key` props with the room id: each room gets its own `Messages` (so it scrolls to the bottom when you open it) and its own `Composer` (so a half-typed text does not follow you into another room). Two siblings must not share a key, hence the `messages-` and `composer-` in front. In `Composer.jsx` add the `onTyping` prop and call it on every change:
 
 ```jsx file=src/components/Composer.jsx
 const Composer = ({ onSend, onTyping }) => {
@@ -614,7 +704,7 @@ const Composer = ({ onSend, onTyping }) => {
 ```
 
 :::check Check
-Join as "Zoe", write in "# general": after a second "Mika is typing…" appears, then Mika's answer (not every time: bots skip about one message in three). Say "hello", then "tell me a joke": the answers fit. In "# help", Nova answers. Open a second tab, join as "Adam": "Adam" shows under Online in the first tab within a few seconds; close the second tab and he disappears after about 10 seconds. Click "Adam": a private room. Write "hi" there; in the other tab a red 1 appears next to "Zoe" until Adam opens it. Click "Mika" for a private chat in which the bot always answers. Type in one tab: the other shows "Zoe is typing…". The lesson is done: commit.
+Join as "Zoe", write in "# general": after a second "Mika is typing…" (or "Nova is typing…") appears, then the bot's answer (not every time: bots skip about one message in three). Say "hello", then "tell me a joke": the answers fit. In "# help", Nova answers. Open a second tab, join as "Adam": "Adam" shows under Online in the first tab within a few seconds; close the second tab and "Adam" disappears after about 10 seconds. Click "Adam": a private room. Write "hi" there; in the other tab a red 1 appears next to "Zoe" until Adam opens it. Click "Mika" for a private chat in which the bot always answers. Type in one tab: the other shows "Zoe is typing…". The lesson is done: commit.
 :::
 
 :::mistake Common mistake

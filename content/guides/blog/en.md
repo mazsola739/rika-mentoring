@@ -269,36 +269,71 @@ export default Editor
 
 (`useFetch(null)` loads nothing, so for `/new` it is not loading, and `post` is `null`.) Add the two routes in `App.jsx`, `/new` and `/edit/:id`, both with `<Editor />`, and a nav link `<NavLink to="/new">New post</NavLink>`.
 
+```jsx file=src/App.jsx
+// …at the top, next to the other imports:
+import Editor from './pages/Editor.jsx'
+
+// …inside <nav>:
+<NavLink to="/" end>Posts</NavLink>
+<NavLink to="/new">New post</NavLink>
+
+// …inside <Routes>, next to the other routes:
+<Route path="/new" element={<Editor />} />
+<Route path="/edit/:id" element={<Editor />} />
+```
+
 ### Delete, and the buttons on a post
 
-In `PostPage`, under the text: an Edit link (to `/edit/${id}`) and a Delete button. Deleting cannot be undone, so it asks first, with the browser's `window.confirm`, then sends the `DELETE` and goes back to the list:
+In `PostPage`, under the text: an Edit link (to `/edit/${id}`) and a Delete button. Deleting cannot be undone, so it asks first, with the browser's `window.confirm`, then sends the `DELETE` and goes back to the list. This is the whole `PostPage.jsx` at this point (`useState` and `useNavigate` are new imports, `navigate`, `problem` and `remove` go in the component, the buttons at the bottom of the article):
 
 ```jsx file=src/pages/PostPage.jsx
-// at the top of the file:
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { send } from '../api.js'
+import { useFetch } from '../useFetch.js'
 
-// …inside the component:
-const navigate = useNavigate()
-const [problem, setProblem] = useState('')
+function PostPage() {
+  const { id } = useParams()
+  const { data: post, loading, error } = useFetch(`/api/posts/${id}`)
+  const navigate = useNavigate()
+  const [problem, setProblem] = useState('')
 
-const remove = async () => {
-  if (!window.confirm('Delete this post for good?')) return
-  try {
-    await send('DELETE', `/api/posts/${id}`)
-    navigate('/')
-  } catch (failure) {
-    setProblem(failure.message)
+  const remove = async () => {
+    if (!window.confirm('Delete this post?')) return
+    try {
+      await send('DELETE', `/api/posts/${id}`)
+      navigate('/')
+    } catch (failure) {
+      setProblem(failure.message)
+    }
   }
+
+  return (
+    <>
+      <Link to="/">← Back to the posts</Link>
+      {loading && <p className="blog__status">Loading…</p>}
+      {error && <p className="blog__error">This post could not be found.</p>}
+      {post && (
+        <article className="blog__article">
+          <h2>{post.title}</h2>
+          <p className="blog__meta">
+            <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time>
+          </p>
+          {post.body.split('\n\n').map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
+          ))}
+          <div className="blog__actions">
+            <Link className="blog__button blog__button--ghost" to={`/edit/${id}`}>Edit</Link>
+            <button type="button" className="blog__button blog__button--ghost" onClick={remove}>Delete</button>
+          </div>
+          {problem && <p className="blog__error">{problem}</p>}
+        </article>
+      )}
+    </>
+  )
 }
 
-// …in the article:
-<div className="blog__actions">
-  <Link className="blog__button blog__button--ghost" to={`/edit/${id}`}>Edit</Link>
-  <button type="button" className="blog__button blog__button--ghost" onClick={remove}>Delete</button>
-</div>
-{problem && <p className="blog__error">{problem}</p>}
+export default PostPage
 ```
 
 :::check Check
@@ -487,37 +522,59 @@ function TagList({ tags }) {
 export default TagList
 ```
 
-Put `<TagList tags={post.tags} />` on each card (under the date) and on the post page (also under the date), and import it in both files. In `Home`, the search text and the tag come from the address; the **search is done by the server** (`/api/posts?q=...` looks in every field of a post), while the tag filter is a plain `filter` over what came back:
+Put `<TagList tags={post.tags} />` on each card (under the date) and on the post page (also under the date), and import it in both files (the whole of both files is shown below). In `Home`, the search text and the tag come from the address; the **search is done by the server** (`/api/posts?q=...` looks in every field of a post), while the tag filter is a plain `filter` over what came back. The whole `Home.jsx`:
 
 ```jsx file=src/pages/Home.jsx
-// at the top of the file:
 import { Link, useSearchParams } from 'react-router-dom'
 import TagList from '../components/TagList.jsx'
+import { useFetch } from '../useFetch.js'
 
-// …inside the component:
-const [params, setParams] = useSearchParams()
-const q = params.get('q') ?? ''
-const tag = params.get('tag') ?? ''
-const { data, loading, error, reload } = useFetch(`/api/posts?q=${encodeURIComponent(q)}`)
+function Home() {
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const tag = params.get('tag') ?? ''
+  const { data, loading, error, reload } = useFetch(`/api/posts?q=${encodeURIComponent(q)}`)
 
-const setParam = (name, value) => {
-  const next = new URLSearchParams(params)
-  if (value) next.set(name, value)
-  else next.delete(name)
-  setParams(next, { replace: true })
+  const setParam = (name, value) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setParams(next, { replace: true })
+  }
+
+  // Newest first, and only the posts with the chosen tag.
+  const posts = (data ?? [])
+    .filter((post) => !tag || post.tags?.includes(tag))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+  return (
+    <>
+      <input className="blog__input" type="search" value={q} placeholder="Search the posts…" aria-label="Search"
+        onChange={(event) => setParam('q', event.target.value)} />
+      {tag && <p className="blog__meta">Tag: {tag} <button type="button" onClick={() => setParam('tag', '')}>Clear filter</button></p>}
+      {loading && <p className="blog__status">Loading…</p>}
+      {error && (
+        <p className="blog__error">
+          {error} <button type="button" className="blog__button blog__button--ghost" onClick={reload}>Retry</button>
+        </p>
+      )}
+      {data && posts.length === 0 && <p className="blog__status">No results.</p>}
+      <ul className="blog__list">
+        {posts.map((post) => (
+          <li key={post.id} className="blog__card">
+            <h2><Link to={`/post/${post.id}`}>{post.title}</Link></h2>
+            <p className="blog__meta">
+              <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time>
+            </p>
+            <TagList tags={post.tags} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
 }
 
-// Newest first, and only the posts with the chosen tag.
-const posts = (data ?? [])
-  .filter((post) => !tag || post.tags?.includes(tag))
-  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-
-// …above the list:
-<input className="blog__input" type="search" value={q} placeholder="Search the posts…" aria-label="Search"
-  onChange={(event) => setParam('q', event.target.value)} />
-{tag && <p className="blog__meta">Tag: {tag} <button type="button" onClick={() => setParam('tag', '')}>Clear the filter</button></p>}
-// …under the search box and the filter:
-{data && posts.length === 0 && <p className="blog__status">Nothing found.</p>}
+export default Home
 ```
 
 `replace: true` makes typing replace the address instead of adding a history entry per letter. Each key press asks the server again; the `ignore` flag in `useFetch` keeps a slow old answer from overwriting a newer one. (Waiting until the typing pauses before asking, called *debouncing*, would cut the number of requests.) Also add "Nothing found." when
@@ -590,19 +647,61 @@ function Comments({ postId }) {
 export default Comments
 ```
 
-After a successful `POST` the form's text is cleared and `reload()` asks for the list again, so the new comment appears. The JSX under `submit` is a heading with the count, the list and a small form. Show `<Comments postId={id} />` under the article on the post page; two elements side by side need a wrapper, the empty `<>…</>`:
+After a successful `POST` the form's text is cleared and `reload()` asks for the list again, so the new comment appears. The JSX under `submit` is a heading with the count, the list and a small form. Show `<Comments postId={id} />` under the article on the post page; two elements side by side need a wrapper, the empty `<>…</>`. The whole `PostPage.jsx` with `TagList`, `Markdown` and the comments:
 
 ```jsx file=src/pages/PostPage.jsx
-// at the top of the file:
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { send } from '../api.js'
 import Comments from '../components/Comments.jsx'
+import Markdown from '../components/Markdown.jsx'
+import TagList from '../components/TagList.jsx'
+import { useFetch } from '../useFetch.js'
 
-// …in the return, instead of the old {post && …}:
-{post && (
-  <>
-    <article className="blog__article">…</article>
-    <Comments postId={id} />
-  </>
-)}
+function PostPage() {
+  const { id } = useParams()
+  const { data: post, loading, error } = useFetch(`/api/posts/${id}`)
+  const navigate = useNavigate()
+  const [problem, setProblem] = useState('')
+
+  const remove = async () => {
+    if (!window.confirm('Delete this post?')) return
+    try {
+      await send('DELETE', `/api/posts/${id}`)
+      navigate('/')
+    } catch (failure) {
+      setProblem(failure.message)
+    }
+  }
+
+  return (
+    <>
+      <Link to="/">← Back to the posts</Link>
+      {loading && <p className="blog__status">Loading…</p>}
+      {error && <p className="blog__error">This post could not be found.</p>}
+      {post && (
+        <>
+          <article className="blog__article">
+            <h2>{post.title}</h2>
+            <p className="blog__meta">
+              <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time>
+            </p>
+            <TagList tags={post.tags} />
+            <Markdown source={post.body} />
+            <div className="blog__actions">
+              <Link className="blog__button blog__button--ghost" to={`/edit/${id}`}>Edit</Link>
+              <button type="button" className="blog__button blog__button--ghost" onClick={remove}>Delete</button>
+            </div>
+            {problem && <p className="blog__error">{problem}</p>}
+          </article>
+          <Comments postId={id} />
+        </>
+      )}
+    </>
+  )
+}
+
+export default PostPage
 ```
 
 ### A title for every page
@@ -625,7 +724,7 @@ export function usePageTitle(title) {
 }
 ```
 
-Use it in the post page (`post` is not loaded yet in the first render, hence the `post ?` check), and with a plain `usePageTitle('Workshop Notes')` in the list and the editor:
+Use it in the post page (`post` is not loaded yet in the first render, hence the `post ?` check), and with a plain `usePageTitle('Workshop Notes')` in the list and the editor. In `Editor.jsx` put the call **above** the `if` lines, because a hook has to be called the same way on every render, never after an early `return`:
 
 ```jsx file=src/pages/PostPage.jsx
 // at the top of the file:

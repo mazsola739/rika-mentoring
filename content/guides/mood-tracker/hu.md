@@ -269,17 +269,28 @@ Hogy kiderüljön, mi jár együtt a jó hangulattal, a bejegyzésnek két újab
 // …az alapértékek a set-ben:
 const set = (changes) => onChange({ mood: null, note: '', sleep: 7, exercise: false, ...entry, ...changes })
 
-// …a JSX-ben, a textarea után (tedd a textarea-t és ezeket egy <div className="mood__row">-ba):
-<label>
-  Alvás (óra){' '}
-  <input className="mood__input mood__small" type="number" min="0" max="16" value={entry.sleep} onChange={(event) => set({ sleep: Number(event.target.value) })} />
-</label>
-<label>
-  <input type="checkbox" checked={entry.exercise} onChange={(event) => set({ exercise: event.target.checked })} /> Sportoltam
-</label>
+// …a JSX-ben ez váltja le a teljes {entry?.mood && (…)} részt:
+{entry?.mood && (
+  <div className="mood__row">
+    <textarea
+      className="mood__input mood__textarea"
+      value={entry.note}
+      onChange={(event) => set({ note: event.target.value })}
+      placeholder="Rövid jegyzet a napról"
+      aria-label="Rövid jegyzet a napról"
+    />
+    <label>
+      Alvás (óra){' '}
+      <input className="mood__input mood__small" type="number" min="0" max="16" value={entry.sleep ?? 7} onChange={(event) => set({ sleep: Number(event.target.value) })} />
+    </label>
+    <label>
+      <input type="checkbox" checked={entry.exercise ?? false} onChange={(event) => set({ exercise: event.target.checked })} /> Sportoltam
+    </label>
+  </div>
+)}
 ```
 
-A `{' '}` egy JSX-szövegként írt szóköz, hogy a sortörés ne ragassza össze a címkét és a mezőt.
+A két vezérlő a jegyzetmezővel együtt a feltételen **belül** van, mert hangulat nélkül nincs `entry`, és az `entry.sleep` hibát dobna. A `??` alapértéket ad azoknak a korábban mentett napoknak, amelyeknél még nincs alvás és sport. A `{' '}` egy JSX-szövegként írt szóköz, hogy a sortörés ne ragassza össze a címkét és a mezőt.
 
 ### Minta adatok
 
@@ -348,7 +359,7 @@ const Insights = ({ entries }) => {
 export default Insights
 ```
 
-Használd az `App`-ban, a naptár alatt: `<Insights entries={entries} />`.
+Importáld az `App`-ban (`import Insights from './components/Insights.jsx'`), és tedd a naptár alá: `<Insights entries={entries} />`.
 
 ### Mi jár együtt mivel, és heti összefoglaló
 

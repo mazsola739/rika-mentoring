@@ -11,7 +11,7 @@ const Scope = ({ playing }) => {
     const color = getComputedStyle(canvas).color
     let frame
     const draw = () => {
-      const bars = spectrum()
+      const bars = playing ? spectrum() : new Uint8Array(32)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = color
       const width = canvas.width / bars.length

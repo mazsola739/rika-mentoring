@@ -251,6 +251,9 @@ export const setVolume = (value) => {
 ```
 
 ```jsx file=src/App.jsx
+import { duration, play, position, setVolume, stop } from './engine.js'
+
+// …az App-ban:
 const [volume, setVolumeState] = useState(0.6)
 
 useEffect(() => {
@@ -395,7 +398,7 @@ const Scope = ({ playing }) => {
     const color = getComputedStyle(canvas).color // a skin színe
     let frame
     const draw = () => {
-      const bars = spectrum()
+      const bars = playing ? spectrum() : new Uint8Array(32)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = color
       const width = canvas.width / bars.length
@@ -415,7 +418,7 @@ const Scope = ({ playing }) => {
 export default Scope
 ```
 
-Amikor a `playing` hamis lesz, az effekt még egyszer lefut, megrajzol egy utolsó képet (a sávok addigra nullára halkultak), és nem kér újabbat. Tedd a `<Scope playing={playing} />`-t a kijelzőbe, az idő alá.
+Amikor a `playing` hamis lesz, az effekt még egyszer lefut, megrajzol egy utolsó, üres képet (a csupa nulla sávokkal), és nem kér újabbat. Az `App.jsx` tetején importáld (`import Scope from './components/Scope.jsx'`), és tedd a `<Scope playing={playing} />`-t a kijelzőbe, az idő alá.
 
 ### Skinek
 

@@ -216,30 +216,69 @@ Mindegyik kap egy `id`-t. A kártya id-ja a jelentkezés id-ja, az oszlopé a st
 
 ```jsx file=src/components/Card.jsx
 import { useDraggable } from '@dnd-kit/core'
+import { STATUSES } from '../seed.js'
 
-// …a Card-ban:
-const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: app.id })
-const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
+const Card = ({ app, onUpdate, onRemove }) => {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: app.id })
+  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
 
-return (
-  <li ref={setNodeRef} style={style} className={isDragging ? 'jobs__job is-dragging' : 'jobs__job'}>
-    <div className="jobs__job-top">
-      <button type="button" className="jobs__handle" aria-label="Húzd egy másik oszlopba" {...listeners} {...attributes}>
-        ⠿
-      </button>
-      {/* …a kártya többi része változatlanul */}
+  return (
+    <li ref={setNodeRef} style={style} className={isDragging ? 'jobs__job is-dragging' : 'jobs__job'}>
+      <div className="jobs__job-top">
+        <button type="button" className="jobs__handle" aria-label="Húzd egy másik oszlopba" {...listeners} {...attributes}>
+          ⠿
+        </button>
+        <div>
+          <strong>{app.company}</strong>
+          <div className="jobs__role">{app.role}</div>
+        </div>
+        <button type="button" className="jobs__icon" aria-label={`Törlés: ${app.company}`} onClick={() => onRemove(app.id)}>
+          ×
+        </button>
+      </div>
+      <div className="jobs__meta">Jelentkezés: {app.applied}</div>
+      <label className="jobs__field">
+        Státusz
+        <select className="jobs__input" value={app.status} onChange={(event) => onUpdate(app.id, { status: event.target.value })}>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
+      </label>
+    </li>
+  )
+}
+
+export default Card
 ```
 
 Csak a kis fogantyú-gomb indít húzást, így a legördülő és a törlés gomb a megszokott módon működik. (A `.jobs__handle` CSS-ében a `touch-action: none` teszi lehetővé, hogy egy ujj húzzon a görgetés helyett.) Most az oszlopból célterület lesz:
 
 ```jsx file=src/components/Column.jsx
 import { useDroppable } from '@dnd-kit/core'
+import Card from './Card.jsx'
 
-// …a Column-ban:
-const { setNodeRef, isOver } = useDroppable({ id: status })
+const Column = ({ status, apps, onUpdate, onRemove }) => {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
 
-// …és a section megkapja a refet és egy kiemelést, amíg egy kártya fölötte van:
-<section ref={setNodeRef} className={isOver ? 'jobs__column is-over' : 'jobs__column'} aria-label={status}>
+  return (
+    <section ref={setNodeRef} className={isOver ? 'jobs__column is-over' : 'jobs__column'} aria-label={status}>
+      <h2 className="jobs__column-title">
+        {status} <span className="jobs__count">{apps.length}</span>
+      </h2>
+      <ul className="jobs__jobs">
+        {apps.map((app) => (
+          <Card key={app.id} app={app} onUpdate={onUpdate} onRemove={onRemove} />
+        ))}
+      </ul>
+      {apps.length === 0 && <p className="jobs__empty">Nincs itt jelentkezés.</p>}
+    </section>
+  )
+}
+
+export default Column
 ```
 
 Az utolsó darab a tábla: egy `Board` komponens, ami a `DndContext`-be csomagolja az oszlopokat, és eldönti, mit **jelent** egy elengedés. Add át neki a jelentkezéseket és az `onUpdate`-et, és vidd át az oszlopciklust az `App`-ból a `src/components/Board.jsx`-be:
@@ -272,7 +311,7 @@ const Board = ({ apps, onUpdate, onRemove }) => {
 export default Board
 ```
 
-Nézd, milyen kicsi az „elengedés” logikája: ugyanaz az `update` függvény a kezdő szintről, az oszlop id-jával mint új státusszal. A könyvtár a pixeleket mozgatja; **az állapotod dönti el, hol lakik a kártya**. Az `App`-ban használd a `<Board apps={apps} onUpdate={update} onRemove={remove} />`-t.
+Nézd, milyen kicsi az „elengedés” logikája: ugyanaz az `update` függvény a kezdő szintről, az oszlop id-jával mint új státusszal. A könyvtár a pixeleket mozgatja; **az állapotod dönti el, hol lakik a kártya**. Az `App`-ban importáld (`import Board from './components/Board.jsx'`, a `Column` importja törölhető), és a négy oszlop helyett használd a `<Board apps={apps} onUpdate={update} onRemove={remove} />`-t.
 
 :::check Ellenőrzés
 Fogd meg egy kártya pontozott fogantyúját, és húzd egy másik oszlop fölé: az oszlop kivilágosodik; engedd el, és a kártya az új oszlopban van, a számlálók változnak, és frissítés után is így marad. Ha oszlopon kívül engeded el, visszaugrik. A legördülő is mozgat kártyát. A törlés gombra vagy a legördülőre kattintás nem indít húzást.
@@ -375,7 +414,7 @@ const Upcoming = ({ apps }) => {
 export default Upcoming
 ```
 
-A dátumok `localeCompare`-ral rendeződnek, mert az `ÉÉÉÉ-HH-NN` szöveg dátumsorrendben rendeződik. Mutasd a tábla alatt: `<Upcoming apps={apps} />` (az összes jelentkezést, nem csak a láthatókat).
+A dátumok `localeCompare`-ral rendeződnek, mert az `ÉÉÉÉ-HH-NN` szöveg dátumsorrendben rendeződik. Az `App`-ban importáld (`import Upcoming from './components/Upcoming.jsx'`), és mutasd a tábla alatt: `<Upcoming apps={apps} />` (az összes jelentkezést, nem csak a láthatókat).
 
 ### Önéletrajz-verziók és statisztika
 
@@ -442,7 +481,14 @@ const Stats = ({ apps }) => {
 export default Stats
 ```
 
-Tedd a `<Stats apps={apps} />`-t a `<Upcoming />` mellé (a feladat CSS-ében van egy `jobs__side` burkoló, ami egymás mellé teszi őket). A statisztika a kártyák húzásával együtt változik, külön kód nélkül: ugyanabból a tömbből számolódik.
+Az `App`-ban importáld (`import Stats from './components/Stats.jsx'`), és tedd az `<Upcoming />` mellé: a feladat CSS-ében van egy `jobs__side` burkoló, ami egymás mellé teszi őket. A statisztika a kártyák húzásával együtt változik, külön kód nélkül: ugyanabból a tömbből számolódik.
+
+```jsx file=src/App.jsx
+<div className="jobs__side">
+  <Upcoming apps={apps} />
+  <Stats apps={apps} />
+</div>
+```
 
 :::check Ellenőrzés
 Állíts be egy holnapi interjúdátumot: a kártyán sárga „holnap” emlékeztető jelenik meg, a közelgő lista pedig kap egy sort. A seeddel a válaszarány 60% (öt közül három válaszolt). Húzd a „Paper Kite Studio” kártyát az Interjúba, és 80% lesz. Válts önéletrajzot egy kártyán, és a verziónkénti sorok követik. A lecke kész: commitold.

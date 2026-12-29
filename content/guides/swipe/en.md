@@ -70,9 +70,11 @@ const App = () => {
   const swipe = (card, isLike) => setSeen([...seen, { id: card.id, liked: isLike }])
   // …
 }
+
+export default App
 ```
 
-`attempt` is a number that only exists to be changed: bumping it re-runs the effect, which is how the "Try again" button works. In the JSX, one card with the two buttons:
+`attempt` is a number that only exists to be changed: bumping it re-runs the effect, which is how the "Try again" button works. The next part goes inside `App`, where the `// …` line is (`export default App` stays at the end of the file). In the JSX, one card with the two buttons:
 
 ```jsx file=src/App.jsx
 return (
@@ -119,7 +121,7 @@ return (
 )
 ```
 
-Add a favorites list under it: for each card in `liked`, a row `<li className="swipe__item">` with a small `<img className="swipe__thumb">` and the title.
+Add a favorites list under it (a `<ul className="swipe__list">` right before `</main>`): for each card in `liked`, a row `<li key={card.id} className="swipe__item">` with a small `<img className="swipe__thumb">` and the title.
 
 :::check Check
 After a moment the first movie card shows with a poster, the year and the rating. "Like" and "Nope" bring the next card; liked ones collect in the favorites list. After the last card "No more cards." appears and both buttons are disabled. The beginner level is done: commit.
@@ -169,7 +171,7 @@ const SwipeCard = ({ card, leaving, onLeave }) => {
   // …
 ```
 
-The `leaving` prop is `0` normally, and `1` or `-1` while the card is flying off to the right or left. The card draws itself from one of two sources, which is the heart of the effect:
+The `leaving` prop is `0` normally, and `1` or `-1` while the card is flying off to the right or left. The card draws itself from one of two sources, which is the heart of the effect. This part goes where the `// …` line is, and finishes the file:
 
 ```jsx file=src/components/SwipeCard.jsx
 // While it leaves (a drag, a button or a key) it flies off to the side; otherwise it follows the pointer.
@@ -188,9 +190,16 @@ return (
     <img className="swipe__image" src={card.image} alt="" draggable={false} />
     <span className="swipe__stamp swipe__stamp--like" style={{ opacity: likeOpacity }}>YES</span>
     <span className="swipe__stamp swipe__stamp--nope" style={{ opacity: nopeOpacity }}>NOPE</span>
-    {/* …the body with the title, line and text, as before */}
+    <div className="swipe__body">
+      <h2 className="swipe__name">{card.title}</h2>
+      <p className="swipe__line">{card.line}</p>
+      <p className="swipe__text">{card.text}</p>
+    </div>
   </article>
 )
+}
+
+export default SwipeCard
 ```
 
 Look at the `transition`. While you drag it is `none`, so the card sticks to the pointer with no delay. As soon as you let go (`active` is false) it is `transform 0.22s`: if you did not pass the line, the card eases back to the middle, and if you did, it eases off to the side. The **same CSS transition** does both, because we only change the target. The YES stamp's opacity is the distance in pixels divided by the threshold, cut to 0..1: it fades in as you approach the line and is full at the line. `leaving * 100` makes the stamp full on a button press too.
@@ -259,11 +268,11 @@ export default Deck
 
 Three details. **The stack:** the two cards behind the top are the next ones of the list, a little lower and smaller (`translateY` and `scale`, growing with `i`); `.reverse()` draws the farthest first, so the nearer one lies on top of it. When the top card is gone, the first of these simply becomes the new top and the others shift. **The `key={top.id}`:** a new key makes React build a fresh `SwipeCard` for the next card, with a clean drag state, instead of reusing the old one in mid-flight. **The timer:** it is kept in a ref and cleared when the deck goes away, so a card cannot be reported after the page is closed. `tabIndex={0}` lets the deck take the keyboard focus, so the arrow keys work after one Tab.
 
-In `App`, replace the card markup with `<Deck cards={remaining} onSwipe={swipe} onUndo={undo} canUndo={seen.length > 0} />`, and add `const undo = () => setSeen(seen.slice(0, -1))`: undo is only "forget the last decision", and since the cards left are calculated, that card is back on top. This is what one source of truth gives you for free.
+In `App`, import the deck (`import Deck from './components/Deck.jsx'`), replace the whole `<div className="swipe__deck">…</div>` element (with its buttons) with `<Deck cards={remaining} onSwipe={swipe} onUndo={undo} canUndo={seen.length > 0} />`, and add `const undo = () => setSeen(seen.slice(0, -1))`: undo is only "forget the last decision", and since the cards left are calculated, that card is back on top. This is what one source of truth gives you for free.
 
 ### Movies or dishes, and saving
 
-Two small changes in `App`. `useLocalStorage` (ready in the exercise) is a [[custom hook]]: it works like `useState`, but also keeps the value in `localStorage`, the browser’s small text store that survives a reload. First, the kind is a state (and it is saved), and the effect reloads when it changes; `loadDeck(kind)` and `[kind, attempt]`:
+Two small changes in `App`. The `seen` / `setSeen` lines below **replace** the old `const [seen, setSeen] = useState([])` line. `useLocalStorage` (ready in the exercise) is a [[custom hook]]: it works like `useState`, but also keeps the value in `localStorage`, the browser’s small text store that survives a reload. First, the kind is a state (and it is saved), and the effect reloads when it changes; `loadDeck(kind)` and `[kind, attempt]`:
 
 ```jsx file=src/App.jsx
 import { KINDS, loadDeck } from './cards.js'
@@ -299,7 +308,7 @@ Calling `onSwipe` right away at the release. The new top card then appears insta
 
 ### Filtering the deck
 
-Every card has a `tag`: the decade for movies (`2010s`), the cuisine for dishes (`Italian`). A filter is a **view** of the deck, never a change to it: the tags to choose from are the distinct tags of the loaded cards, and the remaining cards are narrowed by the chosen one:
+Every card has a `tag`: the decade for movies (`2010s`), the cuisine for dishes (`Italian`). A filter is a **view** of the deck, never a change to it: the tags to choose from are the distinct tags of the loaded cards, and the remaining cards are narrowed by the chosen one (the new `remaining` line replaces the old one):
 
 ```jsx file=src/App.jsx
 const [tag, setTag] = useState('all')
@@ -383,7 +392,7 @@ export const useRoom = (room) => {
 
 The record in storage looks like `{ 'movies:3': ['k2fz', 'p9qa'] }`: for each card, who liked it. A tab is one "person" (its random name lives in `sessionStorage`, which is private to the tab, unlike `localStorage`). `like` reads the latest record, **adds** this person (a `Set` keeps one entry per person), and writes it back. A match is a card with two or more names. The `storage` event listener is the live part: when the other tab writes, this one re-reads. (The event never fires in the tab that did the writing, which is why `like` also calls `setVotes` itself.)
 
-Wire it into `App`: a text field for the room name (saved, so it is there after a reload), the hook with the cleaned-up name, a call to `shared.like(card.id)` when a swipe is a like, and the matches as a list:
+Wire it into `App`: a text field for the room name (saved, so it is there after a reload), the hook with the cleaned-up name, a call to `shared.like(card.id)` when a swipe is a like, and the matches as a list (the new `swipe` replaces the old one):
 
 ```jsx file=src/App.jsx
 import { useRoom } from './useRoom.js'
@@ -403,7 +412,36 @@ const swipe = (card, isLike) => {
 {room.trim() && <CardList title="Matches" cards={matches} empty="No matches yet." />}
 ```
 
-`CardList` is a small component you write once and use twice: a heading with a count, and either the empty text or a list of rows (thumbnail, title, line). Use it for the favorites as well.
+`CardList` is a small component you write once and use twice: a heading with a count, and either the empty text or a list of rows (thumbnail, title, line):
+
+```jsx file=src/components/CardList.jsx
+const CardList = ({ title, cards, empty }) => (
+  <section className="swipe__panel">
+    <h2 className="swipe__heading">
+      {title} <span className="swipe__count">{cards.length}</span>
+    </h2>
+    {cards.length === 0 ? (
+      <p className="swipe__meta">{empty}</p>
+    ) : (
+      <ul className="swipe__list">
+        {cards.map((card) => (
+          <li key={card.id} className="swipe__item">
+            <img className="swipe__thumb" src={card.image} alt="" />
+            <span>
+              <strong>{card.title}</strong>
+              <span className="swipe__line"> {card.line}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+)
+
+export default CardList
+```
+
+In `App`, import it (`import CardList from './components/CardList.jsx'`), and replace the earlier favorites list with `<CardList title="Favorites" cards={liked} empty="No favorites yet." />`.
 
 :::check Check
 Pick dishes, choose "Italian" in the filter: only those cards are left. Switch back to "All". Now type the room name `friday` and, in a second tab of the same page, type `friday` as well. Like a movie in each tab: the "Matches" list in both tabs shows it as soon as the second like happens, without a reload. Liking different movies makes no match. The lesson is done: commit.

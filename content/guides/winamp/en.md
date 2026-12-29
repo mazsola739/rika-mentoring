@@ -252,6 +252,9 @@ export const setVolume = (value) => {
 ```
 
 ```jsx file=src/App.jsx
+import { duration, play, position, setVolume, stop } from './engine.js'
+
+// …in App:
 const [volume, setVolumeState] = useState(0.6)
 
 useEffect(() => {
@@ -397,7 +400,7 @@ const Scope = ({ playing }) => {
     const color = getComputedStyle(canvas).color // the skin's colour
     let frame
     const draw = () => {
-      const bars = spectrum()
+      const bars = playing ? spectrum() : new Uint8Array(32)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = color
       const width = canvas.width / bars.length
@@ -417,7 +420,7 @@ const Scope = ({ playing }) => {
 export default Scope
 ```
 
-When `playing` turns false, the effect runs once more, draws a last frame (the bars have faded to zero by then) and does not ask for another. Put `<Scope playing={playing} />` in the display, under the time.
+When `playing` turns false, the effect runs once more, draws a last, empty frame (all bars zero) and does not ask for another. Import it at the top of `App.jsx` (`import Scope from './components/Scope.jsx'`) and put `<Scope playing={playing} />` in the display, under the time.
 
 ### Skins
 

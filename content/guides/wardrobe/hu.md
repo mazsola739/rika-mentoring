@@ -221,6 +221,10 @@ const filterSelect = (field, options) => (
   {filterSelect('season', SEASONS)}
   {filterSelect('occasion', OCCASIONS)}
 </div>
+{items.length > 0 && visible.length === 0 && <p className="wardrobe__empty">Erre a szűrésre nincs ruhadarab.</p>}
+
+// …a rácsban az items.map( sor helyett ez áll:
+// {visible.map((item) => (
 ```
 
 A `filterSelect` nem komponens, hanem egy sima függvény, ami **JSX-et ad vissza**, és közvetlenül a jelölésben hívjuk: jól jön egy kis ismétléshez, aminek nincs saját állapota. A rács a `visible`-t járja be, egy
@@ -229,13 +233,14 @@ második üres üzenettel a „semmi sem egyezik” esetre (`visible.length === 
 ```jsx file=src/App.jsx
 import { sampleItems } from './sample.js'
 
+// …a JSX-ben, a wardrobe__filters divben, a három választó után:
 <button type="button" className="wardrobe__button wardrobe__button--ghost" onClick={() => setItems([...items, ...sampleItems.map((item) => ({ id: crypto.randomUUID(), ...item }))])}>
   Példák betöltése
 </button>
 ```
 
 :::check Ellenőrzés
-Töltsd be a példákat. Válaszd a „blue” színt: két darab. Add hozzá az évszakot, „warm”: egy. Add hozzá az alkalmat, „work”: nulla, és megjelenik a „Erre a szűrésre nincs ruhadarab” sor. Állítsd a szűrőket vissza „mind”-re: mind a nyolc visszatér.
+Töltsd be a példákat. Válaszd a „blue” színt: két darab. Add hozzá az évszakot, „warm”: mindkettő marad, mert mindkettő meleg időre való. Add hozzá az alkalmat, „work”: nulla, és megjelenik a „Erre a szűrésre nincs ruhadarab” sor. Állítsd a szűrőket vissza „mind”-re: minden darab visszatér.
 :::
 
 ### Szettek
@@ -387,55 +392,79 @@ Egy üres lista `pick`-je `undefined`-ot ad, a `chosen.includes(undefined)` pedi
 pedig **másikat** kér (a véletlen minden alkalommal más választ ad):
 
 ```jsx file=src/components/TodayIdea.jsx
+import { useEffect, useState } from 'react'
+import { fakeFetch } from '../fakeApi.js'
 import { suggest } from '../suggest.js'
 import { Picture } from './Piece.jsx'
 
-// …a TodayIdea-ban, a betöltő effekt után:
-const [idea, setIdea] = useState(null)
+const CITIES = ['Budapest', 'London', 'Tokyo', 'New York', 'Sydney', 'Oslo']
 
-useEffect(() => {
-  setIdea(weather ? suggest(items, weather) : null)
-}, [weather, items])
+const TodayIdea = ({ items, onWear }) => {
+  const [city, setCity] = useState('Budapest')
+  const [weather, setWeather] = useState(null)
+  const [error, setError] = useState(false)
 
-return (
-  <section className="wardrobe__card">
-    <h2 className="wardrobe__heading">Mit vegyek fel ma?</h2>
-    <div className="wardrobe__idea-bar">
-      <select className="wardrobe__select" value={city} onChange={(event) => setCity(event.target.value)} aria-label="Város">
-        {CITIES.map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
-      {weather && <p className="wardrobe__weather">Most {weather.current.temp} °C, {weather.current.sky}.</p>}
-      {!weather && !error && <p className="wardrobe__weather">Időjárás betöltése…</p>}
-      {error && <p className="wardrobe__error">Az időjárás nem érhető el.</p>}
-    </div>
-    {weather && !idea && <p className="wardrobe__meta">Ehhez az időjáráshoz nincs megfelelő darabod.</p>}
-    {idea && (
-      <>
-        <ul className="wardrobe__grid">
-          {idea.map((item) => (
-            <li key={item.id} className="wardrobe__piece">
-              <Picture item={item} />
-              <span className="wardrobe__label">{item.name}</span>
-            </li>
+  useEffect(() => {
+    let ignore = false
+    setWeather(null)
+    setError(false)
+    fakeFetch(`/api/weather?city=${encodeURIComponent(city)}`)
+      .then((res) => res.json())
+      .then((data) => !ignore && setWeather(data))
+      .catch(() => !ignore && setError(true))
+    return () => {
+      ignore = true
+    }
+  }, [city])
+
+  const [idea, setIdea] = useState(null)
+
+  useEffect(() => {
+    setIdea(weather ? suggest(items, weather) : null)
+  }, [weather, items])
+
+  return (
+    <section className="wardrobe__card">
+      <h2 className="wardrobe__heading">Mit vegyek fel ma?</h2>
+      <div className="wardrobe__idea-bar">
+        <select className="wardrobe__select" value={city} onChange={(event) => setCity(event.target.value)} aria-label="Város">
+          {CITIES.map((name) => (
+            <option key={name}>{name}</option>
           ))}
-        </ul>
-        <div className="wardrobe__idea-bar">
-          <button type="button" className="wardrobe__button wardrobe__button--ghost" onClick={() => setIdea(suggest(items, weather))}>
-            Másik ötlet
-          </button>
-          <button type="button" className="wardrobe__button" onClick={() => onWear(idea.map((item) => item.id))}>
-            Ezt veszem fel
-          </button>
-        </div>
-      </>
-    )}
-  </section>
-)
+        </select>
+        {weather && <p className="wardrobe__weather">Most {weather.current.temp} °C, {weather.current.sky}.</p>}
+        {!weather && !error && <p className="wardrobe__weather">Időjárás betöltése…</p>}
+        {error && <p className="wardrobe__error">Az időjárás nem érhető el.</p>}
+      </div>
+      {weather && !idea && <p className="wardrobe__meta">Ehhez az időjáráshoz nincs megfelelő darabod.</p>}
+      {idea && (
+        <>
+          <ul className="wardrobe__grid">
+            {idea.map((item) => (
+              <li key={item.id} className="wardrobe__piece">
+                <Picture item={item} />
+                <span className="wardrobe__label">{item.name}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="wardrobe__idea-bar">
+            <button type="button" className="wardrobe__button wardrobe__button--ghost" onClick={() => setIdea(suggest(items, weather))}>
+              Másik ötlet
+            </button>
+            <button type="button" className="wardrobe__button" onClick={() => onWear(idea.map((item) => item.id))}>
+              Ezt veszem fel
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default TodayIdea
 ```
 
-Exportáld az `export default TodayIdea`-val, és tedd a `<TodayIdea items={items} onWear={…} />`-t az űrlap alá az `App`-ban (az `onWear` a következő).
+Ez a teljes fájl: a betöltés alá került az ötlet és a kirajzolás. Az `App`-ba a következő lépésben tesszük be, az `onWear`-rel együtt.
 
 ### Viselési napló
 
@@ -443,20 +472,23 @@ Az „Ezt veszem fel” egy sort ír egy naplóba: a napot és a darabok azonos�
 azonosítóin, az összeg pedig egy `{ id: darab }` objektum:
 
 ```jsx file=src/App.jsx
+import TodayIdea from './components/TodayIdea.jsx'
+
+// …az App-ban:
 const [log, setLog] = useLocalStorage('wardrobe-log', [])
 
 // Hányszor viselték az egyes darabokat? A napló napok listája, mindegyikben a darabok azonosítóival.
 const wornCount = log.reduce((counts, day) => day.ids.reduce((all, id) => ({ ...all, [id]: (all[id] ?? 0) + 1 }), counts), {})
 
-// …az ötlet gombja: onWear={(ids) => setLog([...log, { date: new Date().toLocaleDateString('sv-SE'), ids }])}
+// …a JSX-ben, az űrlap alatt:
+<TodayIdea items={items} onWear={(ids) => setLog([...log, { date: new Date().toLocaleDateString('sv-SE'), ids }])} />
 
 // …a rácsban, minden darab részletei alatt:
 {wornCount[item.id] ? ` · ${wornCount[item.id]}× viselve` : ''}
 ```
 
 :::check Ellenőrzés
-Töltsd be a példákat. Az ötlet a budapesti felhős 11 fokhoz illő darabokat mutatja: egy felsőt, nadrágot, tornacipőt és egy kabátot. Válaszd a „Tokyo”-t (16 fok, napos): a kabát eltűnik. Az „Oslo” 3 fok és havas: a téli kabát
-és a gyapjúpulóver kerül be. A „Másik ötlet” cseréli a darabokat, ha van miből választani. Kattints kétszer az „Ezt veszem fel”-re ugyanarra az ötletre: minden darabja „2× viselve”-t mutat. Ha az összes cipődet törlöd, az ötlet azt
+Töltsd be a példákat. Az ötlet a budapesti felhős 11 fokhoz illő darabokat mutatja: egy felsőt, egy alsót, tornacipőt és egy kabátot. Válaszd a „Tokyo”-t (16 fok, napos): a kabát eltűnik. Az „Oslo” 3 fok és havas: kabát is kerül be, a nyári darabok (a csíkos póló és a farmersort) pedig kimaradnak. A „Másik ötlet” cseréli a darabokat, ha van miből választani. Kattints kétszer az „Ezt veszem fel”-re ugyanarra az ötletre: minden darabja „2× viselve”-t mutat. Ha az összes cipődet törlöd, az ötlet azt
 mondja, nincs megfelelő darabod. A lecke kész: commitold.
 :::
 

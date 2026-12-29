@@ -190,6 +190,7 @@ Each entry is a row: the note, the amount with its sign, and a delete button. Sh
 nothing yet. (The `key` on each row is a unique id that lets React tell the rows apart)
 
 ```jsx file=src/App.jsx
+// …in the JSX, under the form:
 {entries.length === 0 ? (
   <p className="wallet__empty">No entries yet. Drop in your first coin!</p>
 ) : (
@@ -228,8 +229,11 @@ object. If it returns the same one, React sees no change and the page stays as i
 Money has a reason: food, games, a gift. Every entry gets a `category`. The categories are a constant list at the top of
 `EntryForm.jsx`, and the form gets a `<select>` for them (a controlled one, like the inputs):
 
+A category has two names: a short **id** (`food`), which the entry stores (the sample data uses these too), and a **label**, which you see on screen.
+
 ```jsx file=src/components/EntryForm.jsx
-export const CATEGORIES = ['Allowance', 'Gift', 'Food', 'Games', 'Other']
+export const CATEGORIES = ['allowance', 'gift', 'food', 'games', 'other']
+export const LABELS = { allowance: 'Allowance', gift: 'Gift', food: 'Food', games: 'Games', other: 'Other' }
 
 // …inside EntryForm, with the other states:
 const [category, setCategory] = useState(CATEGORIES[0])
@@ -241,7 +245,7 @@ onAdd({ type, amount: value, category, note: note.trim() })
 <select className="wallet__select" value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Category">
   {CATEGORIES.map((name) => (
     <option key={name} value={name}>
-      {name}
+      {LABELS[name]}
     </option>
   ))}
 </select>
@@ -251,13 +255,15 @@ In the list in `App`, show the category and the date under the note. The row's t
 
 ```jsx file=src/App.jsx
 <span className="wallet__note">
-  {entry.note || entry.category}
+  {entry.note || LABELS[entry.category]}
   <br />
   <span className="wallet__category">
-    {entry.category} · {entry.date.slice(0, 10)}
+    {LABELS[entry.category]} · {entry.date.slice(0, 10)}
   </span>
 </span>
 ```
+
+Import the labels at the top of `App` (this line grows at the filter step): `import { LABELS } from './components/EntryForm.jsx'`.
 
 `entry.date` is a text like `2026-03-14T12:00:00.000Z`; `slice(0, 10)` keeps the first ten characters, the day.
 
@@ -268,7 +274,7 @@ Filter buttons show one category at a time. The filter is state and the shown li
 
 ```jsx file=src/App.jsx
 import { useReducer, useState } from 'react'
-import { CATEGORIES } from './components/EntryForm.jsx'
+import { CATEGORIES, LABELS } from './components/EntryForm.jsx'
 
 // …inside App:
 const [filter, setFilter] = useState('All')
@@ -284,7 +290,7 @@ const visible = filter === 'All' ? entries : entries.filter((entry) => entry.cat
       aria-pressed={filter === name}
       onClick={() => setFilter(name)}
     >
-      {name}
+      {name === 'All' ? name : LABELS[name]}
     </button>
   ))}
 </div>
@@ -313,8 +319,9 @@ Then in `App`: the percent is the balance divided by the goal, rounded and kept 
 percent:
 
 ```jsx file=src/App.jsx
-// …inside App, next to balance:
+// …inside App: this line replaces the old `const { entries } = wallet`
 const { entries, goal } = wallet
+// …and this one goes under the `const balance` line
 const percent = goal > 0 ? Math.min(100, Math.max(0, Math.round((balance / goal) * 100))) : 0
 
 // …in the JSX, under the balance:

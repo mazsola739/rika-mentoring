@@ -278,7 +278,19 @@ const onFile = (event) => {
 
 ### Font, size and color
 
-Add the other three fonts to `FONTS` in `drawMeme.js` (`sans`, `serif`, `mono`; the finished file has them), and three pieces of state in `App`: `font` (`'impact'`), `size` (44) and `color` (`'#ffffff'`). The `layers` in the drawing effect use them, and the effect's dependency list grows:
+Add the other three fonts to `FONTS` in `drawMeme.js`:
+
+```js file=src/drawMeme.js
+// System fonts only: no font files to load.
+export const FONTS = {
+  impact: 'Impact, "Arial Black", sans-serif',
+  sans: 'system-ui, sans-serif',
+  serif: 'Georgia, serif',
+  mono: 'ui-monospace, Consolas, monospace',
+}
+```
+
+Then add three pieces of state in `App`: `font` (`'impact'`), `size` (44) and `color` (`'#ffffff'`). The `layers` in the drawing effect use them, and the effect's dependency list grows:
 
 ```jsx file=src/App.jsx
 useEffect(() => {
@@ -314,6 +326,119 @@ const download = () => {
 
 // …in the JSX:
 <button type="button" className="meme__button" onClick={download}>Download</button>
+```
+
+### The whole App.jsx
+
+This is `src/App.jsx` at the end of this level, with all the pieces above in place. If you got lost on the way, replace the whole file with it. You can delete `src/templates.js` now.
+
+```jsx file=src/App.jsx
+import { useEffect, useRef, useState } from 'react'
+import './App.css'
+import TemplatePicker from './components/TemplatePicker.jsx'
+import { FONTS, drawMeme, loadImage } from './drawMeme.js'
+import { useFetch } from './useFetch.js'
+
+function App() {
+  const { data, loading, error, reload } = useFetch('/api/memes')
+  const [picked, setPicked] = useState(null) // address of the chosen template or uploaded picture
+  const [image, setImage] = useState(null)
+  const [top, setTop] = useState('When the code works')
+  const [bottom, setBottom] = useState('and you do not know why')
+  const [font, setFont] = useState('impact')
+  const [size, setSize] = useState(44)
+  const [color, setColor] = useState('#ffffff')
+  const [problem, setProblem] = useState('')
+  const canvasRef = useRef(null)
+
+  const templates = data?.results ?? []
+  const url = picked ?? templates[0]?.url ?? null
+
+  // Load the picture whenever its address changes.
+  useEffect(() => {
+    if (!url) return
+    let ignore = false
+    loadImage(url)
+      .then((loaded) => {
+        if (ignore) return
+        setImage(loaded)
+        setProblem('')
+      })
+      .catch(() => {
+        if (!ignore) setProblem('The picture could not be loaded.')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [url])
+
+  // Draw again whenever something changes.
+  useEffect(() => {
+    if (!image) return
+    const layers = [
+      { id: 'top', text: top, x: 0.5, y: 0.1, size, color },
+      { id: 'bottom', text: bottom, x: 0.5, y: 0.9, size, color },
+    ]
+    drawMeme(canvasRef.current, image, layers, FONTS[font])
+  }, [image, top, bottom, size, color, font])
+
+  const onFile = (event) => {
+    const file = event.target.files[0]
+    event.target.value = '' // so the same file can be chosen again
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setProblem('That is not an image file.')
+    const reader = new FileReader()
+    reader.onload = () => setPicked(reader.result)
+    reader.readAsDataURL(file)
+  }
+
+  const download = () => {
+    const link = document.createElement('a')
+    link.href = canvasRef.current.toDataURL('image/png')
+    link.download = 'meme.png'
+    link.click()
+  }
+
+  return (
+    <main className="meme">
+      <h1 className="meme__title">Meme Generator</h1>
+      {loading && <p className="meme__status">Loading templates…</p>}
+      {error && (
+        <p className="meme__error">
+          {error}{' '}
+          <button type="button" className="meme__button meme__button--ghost" onClick={reload}>
+            Retry
+          </button>
+        </p>
+      )}
+      <TemplatePicker templates={templates} selected={url} onPick={setPicked} />
+      <label className="meme__upload">
+        Upload your own picture
+        <input type="file" accept="image/*" onChange={onFile} />
+      </label>
+      {problem && <p className="meme__error">{problem}</p>}
+      <canvas ref={canvasRef} className="meme__canvas" role="img" aria-label="Meme preview" />
+      <label className="meme__field">
+        Top text
+        <input className="meme__input" value={top} onChange={(event) => setTop(event.target.value)} />
+      </label>
+      <label className="meme__field">
+        Bottom text
+        <input className="meme__input" value={bottom} onChange={(event) => setBottom(event.target.value)} />
+      </label>
+      <select className="meme__input" value={font} onChange={(event) => setFont(event.target.value)}>
+        {Object.keys(FONTS).map((key) => (
+          <option key={key} value={key}>{key}</option>
+        ))}
+      </select>
+      <input type="range" min="16" max="140" value={size} onChange={(event) => setSize(Number(event.target.value))} />
+      <input type="color" value={color} onChange={(event) => setColor(event.target.value)} />
+      <button type="button" className="meme__button" onClick={download}>Download</button>
+    </main>
+  )
+}
+
+export default App
 ```
 
 :::check Check
@@ -524,6 +649,172 @@ const share = async () => {
 {typeof navigator.canShare === 'function' && (
   <button type="button" className="meme__button meme__button--ghost" onClick={share}>Share</button>
 )}
+```
+
+### The whole App.jsx
+
+`src/App.jsx` at the end of the lesson, with every piece in place. The `top`, `bottom`, `size` and `color` state and the two old caption fields are gone: `LayerEditor` took their place.
+
+```jsx file=src/App.jsx
+import { useEffect, useRef, useState } from 'react'
+import './App.css'
+import Gallery from './components/Gallery.jsx'
+import LayerEditor from './components/LayerEditor.jsx'
+import TemplatePicker from './components/TemplatePicker.jsx'
+import { FONTS, drawMeme, hitLayer, loadImage } from './drawMeme.js'
+import { useFetch } from './useFetch.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+const STICKERS = ['😀', '🔥', '💯', '🚀', '👍', '🎉']
+
+function App() {
+  const { data, loading, error, reload } = useFetch('/api/memes')
+  const [picked, setPicked] = useState(null) // address of the chosen template or uploaded picture
+  const [image, setImage] = useState(null)
+  const [layers, setLayers] = useState([
+    { id: 'top', text: 'When the code works', x: 0.5, y: 0.1, size: 44, color: '#ffffff' },
+    { id: 'bottom', text: 'and you do not know why', x: 0.5, y: 0.9, size: 44, color: '#ffffff' },
+  ])
+  const [font, setFont] = useState('impact')
+  const [problem, setProblem] = useState('')
+  const [gallery, setGallery] = useLocalStorage('meme-gallery', [])
+  const canvasRef = useRef(null)
+  const dragging = useRef(null) // id of the layer being dragged
+
+  const templates = data?.results ?? []
+  const url = picked ?? templates[0]?.url ?? null
+
+  // Load the picture whenever its address changes.
+  useEffect(() => {
+    if (!url) return
+    let ignore = false
+    loadImage(url)
+      .then((loaded) => {
+        if (ignore) return
+        setImage(loaded)
+        setProblem('')
+      })
+      .catch(() => {
+        if (!ignore) setProblem('The picture could not be loaded.')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [url])
+
+  // Draw again whenever something changes.
+  useEffect(() => {
+    if (image) drawMeme(canvasRef.current, image, layers, FONTS[font])
+  }, [image, layers, font])
+
+  const updateLayer = (id, changes) => setLayers(layers.map((layer) => (layer.id === id ? { ...layer, ...changes } : layer)))
+  const removeLayer = (id) => setLayers(layers.filter((layer) => layer.id !== id))
+  const addLayer = (text, size) => setLayers([...layers, { id: crypto.randomUUID(), text, x: 0.5, y: 0.5, size, color: '#ffffff' }])
+
+  const onFile = (event) => {
+    const file = event.target.files[0]
+    event.target.value = '' // so the same file can be chosen again
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setProblem('That is not an image file.')
+    const reader = new FileReader()
+    reader.onload = () => setPicked(reader.result)
+    reader.readAsDataURL(file)
+  }
+
+  // Where is the pointer on the canvas, as fractions (0 to 1)?
+  const fractions = (event) => {
+    const box = canvasRef.current.getBoundingClientRect()
+    return [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height]
+  }
+  const onPointerDown = (event) => {
+    const [fx, fy] = fractions(event)
+    const id = hitLayer(canvasRef.current, layers, FONTS[font], fx, fy)
+    if (!id) return
+    dragging.current = id
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const onPointerMove = (event) => {
+    if (!dragging.current) return
+    const [fx, fy] = fractions(event)
+    updateLayer(dragging.current, { x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)) })
+  }
+  const onPointerUp = () => {
+    dragging.current = null
+  }
+
+  const download = () => {
+    const link = document.createElement('a')
+    link.href = canvasRef.current.toDataURL('image/png')
+    link.download = 'meme.png'
+    link.click()
+  }
+  const save = () => {
+    const saved = { id: crypto.randomUUID(), url: canvasRef.current.toDataURL('image/jpeg', 0.8) }
+    setGallery([saved, ...gallery].slice(0, 12))
+  }
+  const share = async () => {
+    const blob = await new Promise((resolve) => canvasRef.current.toBlob(resolve, 'image/png'))
+    const file = new File([blob], 'meme.png', { type: 'image/png' })
+    if (!navigator.canShare({ files: [file] })) return setProblem('Sharing is not available on this device.')
+    navigator.share({ files: [file] }).catch(() => {}) // closing the share sheet counts as an error: ignore it
+  }
+
+  return (
+    <main className="meme">
+      <h1 className="meme__title">Meme Generator</h1>
+      {loading && <p className="meme__status">Loading templates…</p>}
+      {error && (
+        <p className="meme__error">
+          {error}{' '}
+          <button type="button" className="meme__button meme__button--ghost" onClick={reload}>
+            Retry
+          </button>
+        </p>
+      )}
+      <TemplatePicker templates={templates} selected={url} onPick={setPicked} />
+      <label className="meme__upload">
+        Upload your own picture
+        <input type="file" accept="image/*" onChange={onFile} />
+      </label>
+      {problem && <p className="meme__error">{problem}</p>}
+      <canvas
+        ref={canvasRef}
+        className="meme__canvas"
+        role="img"
+        aria-label="Meme preview"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+      />
+      <LayerEditor layers={layers} onChange={updateLayer} onRemove={removeLayer} />
+      <select className="meme__input" value={font} onChange={(event) => setFont(event.target.value)}>
+        {Object.keys(FONTS).map((key) => (
+          <option key={key} value={key}>{key}</option>
+        ))}
+      </select>
+      <div className="meme__row">
+        <button type="button" className="meme__button meme__button--ghost" onClick={() => addLayer('Add text', 44)}>
+          Add text
+        </button>
+        {STICKERS.map((sticker) => (
+          <button key={sticker} type="button" className="meme__sticker" onClick={() => addLayer(sticker, 90)}>
+            {sticker}
+          </button>
+        ))}
+      </div>
+      <div className="meme__row">
+        <button type="button" className="meme__button" onClick={download}>Download</button>
+        <button type="button" className="meme__button meme__button--ghost" onClick={save}>Save to gallery</button>
+        {typeof navigator.canShare === 'function' && (
+          <button type="button" className="meme__button meme__button--ghost" onClick={share}>Share</button>
+        )}
+      </div>
+      <Gallery items={gallery} onRemove={(id) => setGallery(gallery.filter((item) => item.id !== id))} />
+    </main>
+  )
+}
+
+export default App
 ```
 
 :::check Check

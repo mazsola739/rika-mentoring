@@ -163,7 +163,7 @@ const monthly = (sub) => (sub.cycle === 'year' ? sub.price / 12 : sub.price)
 The total uses it, and a view switch (monthly or yearly) multiplies by 12. The shown price of a row follows the view too:
 
 ```jsx file=src/App.jsx
-// …inside App:
+// …inside App (the `total` line replaces the old one):
 const [view, setView] = useState('month')
 const total = subs.reduce((sum, sub) => sum + monthly(sub), 0) * (view === 'year' ? 12 : 1)
 const shown = (sub) => (view === 'year' ? monthly(sub) * 12 : monthly(sub))
@@ -326,6 +326,100 @@ const addExamples = () => setSubs([...subs, ...sampleSubscriptions.map((sub) => 
 </button>
 ```
 
+### The whole App.jsx
+
+This is `src/App.jsx` at the end of this level, with the pieces above in place (the list now maps `rows`, each row with its logo, date and remove button):
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import Logo from './components/Logo.jsx'
+import SubForm from './components/SubForm.jsx'
+import { daysUntil, nextRenewal } from './dates.js'
+import { money } from './money.js'
+import { sampleSubscriptions } from './sample.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+// What a subscription costs for one month, however you pay for it.
+const monthly = (sub) => (sub.cycle === 'year' ? sub.price / 12 : sub.price)
+
+const App = () => {
+  const [subs, setSubs] = useLocalStorage('subs', [])
+  const [view, setView] = useState('month')
+
+  const addSub = (sub) => setSubs([...subs, { id: crypto.randomUUID(), ...sub }])
+  const removeSub = (id) => setSubs(subs.filter((sub) => sub.id !== id))
+  const addExamples = () => setSubs([...subs, ...sampleSubscriptions.map((sub) => ({ id: crypto.randomUUID(), ...sub }))])
+  const total = subs.reduce((sum, sub) => sum + monthly(sub), 0) * (view === 'year' ? 12 : 1)
+  const shown = (sub) => (view === 'year' ? monthly(sub) * 12 : monthly(sub))
+
+  const rows = subs
+    .map((sub) => {
+      const next = nextRenewal(sub.start, sub.cycle)
+      return { ...sub, next, days: daysUntil(next) }
+    })
+    .sort((a, b) => a.next - b.next)
+  const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+
+  return (
+    <main className="subs">
+      <h1 className="subs__title">Subscription Tracker</h1>
+
+      <section className="subs__summary">
+        <span className="subs__summary-label">{view === 'year' ? 'Total per year' : 'Total per month'}</span>
+        <span className="subs__summary-value">{money(total)}</span>
+      </section>
+
+      <div className="subs__toggle" role="group">
+        {['month', 'year'].map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={view === name ? 'subs__choice is-active' : 'subs__choice'}
+            aria-pressed={view === name}
+            onClick={() => setView(name)}
+          >
+            {name === 'month' ? 'Monthly view' : 'Yearly view'}
+          </button>
+        ))}
+      </div>
+
+      <SubForm onAdd={addSub} />
+
+      {rows.length === 0 ? (
+        <p className="subs__empty">No subscriptions yet. Add one!</p>
+      ) : (
+        <ul className="subs__list">
+          {rows.map((row) => (
+            <li key={row.id} className="subs__item">
+              <Logo name={row.name} />
+              <span className="subs__info">
+                <strong>{row.name}</strong>
+                <span className={row.days <= 3 ? 'subs__meta subs__soon' : 'subs__meta'}>
+                  {row.category} · {dateFormat.format(row.next)} · {row.days === 0 ? 'renews today' : `in ${row.days} days`}
+                </span>
+              </span>
+              <span className="subs__price">
+                {money(shown(row))} {view === 'year' ? 'a year' : 'a month'}
+              </span>
+              <button type="button" className="subs__icon" aria-label={`Remove: ${row.name}`} onClick={() => removeSub(row.id)}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <button type="button" className="subs__button subs__button--ghost" onClick={addExamples}>
+        Load examples
+      </button>
+    </main>
+  )
+}
+
+export default App
+```
+
 :::check Check
 Click "Load examples": six services appear, sorted by their next renewal, and the totals update. Refresh the page: all still
 there. The intermediate level is done: commit it.
@@ -338,6 +432,7 @@ there. The intermediate level is done: commit it.
 Pick out the rows that renew in three days or less and say so on top of the list. They are **derived** from `rows`:
 
 ```jsx file=src/App.jsx
+// …inside App, under the `rows` lines:
 const soon = rows.filter((row) => row.days <= 3)
 
 // …in the JSX, above the form:
@@ -428,7 +523,7 @@ export default SpendingChart
 
 `monthly` comes in as a prop: the same small function `App` uses, so there is one definition of "what it costs in a month".
 `Cell` gives each slice its own colour; `index % COLORS.length` starts again from the first colour if there are more slices
-than colours. Show it in `App` when there are subscriptions: `{subs.length > 0 && <SpendingChart subs={subs} monthly={monthly} />}`.
+than colours. Import it in `App.jsx` (`import SpendingChart from './components/SpendingChart.jsx'`) and show it when there are subscriptions: `{subs.length > 0 && <SpendingChart subs={subs} monthly={monthly} />}`.
 
 ### Which one should I cancel?
 
@@ -436,6 +531,7 @@ A plain, honest tip: the two most expensive subscriptions and what cancelling ea
 sort (`sort` changes the array it is called on), then take two with `slice`:
 
 ```jsx file=src/App.jsx
+// …inside App, above the `return`:
 const expensive = [...subs].sort((a, b) => monthly(b) - monthly(a)).slice(0, 2)
 
 // …in the JSX, at the end:

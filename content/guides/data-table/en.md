@@ -170,11 +170,12 @@ export const filterUsers = (users, { query, role, status }) => {
 }
 ```
 
-The emails are already lower case, so only the name needs `toLowerCase()`. In `App` the three choices live together in one [[object]], and the table shows the result of filtering and then sorting. `useMemo` (a [[hook]] that remembers a calculated value until its inputs change) keeps the result, so turning a page or ticking a row does not sort 3000 rows again:
+The emails are already lower case, so only the name needs `toLowerCase()`. In `App` the three choices live together in one [[object]], and the table shows the result of filtering and then sorting. `useMemo` (a [[hook]] that remembers a calculated value until its inputs change) keeps the result, so turning a page or ticking a row does not sort 3000 rows again. Delete the old `const rows = …` line (`filtered` takes its place; for now pass the table `rows={filtered.slice(0, 8)}`):
 
 ```jsx file=src/App.jsx
 import { useMemo, useState } from 'react'
 import { filterUsers, sortUsers } from './tableLogic.js'
+import Toolbar from './components/Toolbar.jsx'
 
 // …in App:
 const [filters, setFilters] = useState({ query: '', role: '', status: '' })
@@ -243,10 +244,11 @@ Showing 3000 rows at once is too much, so we cut the sorted list into pages. The
 export const pageCount = (total, size) => Math.max(1, Math.ceil(total / size))
 ```
 
-`Math.ceil` rounds up (25 rows in pages of 10 make 3 pages) and `Math.max(1, …)` keeps one page even when nothing matches. The page number and the page size are state, and `App` calculates the slice:
+`Math.ceil` rounds up (25 rows in pages of 10 make 3 pages) and `Math.max(1, …)` keeps one page even when nothing matches. The page number and the page size are state, and `App` calculates the slice (the new `changeFilter` replaces the old one):
 
 ```jsx file=src/App.jsx
 import { pageCount } from './tableLogic.js'
+import Pager from './components/Pager.jsx'
 
 // …in App:
 const [page, setPage] = useState(1)
@@ -327,7 +329,7 @@ const filtered = useMemo(() => sortUsers(filterUsers(users, filters), sort), [us
 const setStatus = (id, status) => setUsers(users.map((user) => (user.id === id ? { ...user, status } : user)))
 ```
 
-In `Table`, replace the badge with a select that wears the badge colors (it gets `onStatus`; import `STATUSES` and `WORDS` as in the toolbar):
+In `Table`, replace the badge with a select that wears the badge colors (it gets `onStatus`; import `STATUSES` and `WORDS` as in the toolbar). Add `onStatus` to the props of `Table`, and pass it in `App`: `onStatus={setStatus}`:
 
 ```jsx file=src/components/Table.jsx
 <td>
@@ -368,7 +370,7 @@ const toggleAll = () => setSelected(allSelected ? new Set() : new Set(filtered.m
 const suspendSelected = () => setUsers(users.map((user) => (selected.has(user.id) ? { ...user, status: 'suspended' } : user)))
 ```
 
-`useState(() => new Set())` passes a function so the empty `Set` is made only once. In `Table`, a checkbox column goes first: a header cell with the "select all" checkbox, and in each row a cell with `checked={selected.has(user.id)}` and `onChange={() => onToggle(user.id)}`. The row gets the class `is-selected` when it is selected:
+In `App` the table now also gets `selected={selected} allSelected={allSelected} onToggle={toggle} onToggleAll={toggleAll}` (add them to the props of `Table`), and the toolbar gets `selectedCount={selected.size} onSuspend={suspendSelected}`. `useState(() => new Set())` passes a function so the empty `Set` is made only once. In `Table`, a checkbox column goes first: a header cell with the "select all" checkbox, and in each row a cell with `checked={selected.has(user.id)}` and `onChange={() => onToggle(user.id)}`. The row gets the class `is-selected` when it is selected:
 
 ```jsx file=src/components/Table.jsx
 <th>
@@ -382,7 +384,13 @@ const suspendSelected = () => setUsers(users.map((user) => (selected.has(user.id
   </td>
 ```
 
-The toolbar gets a "Suspend selected" button, disabled while nothing is selected (`disabled={selectedCount === 0}`), and the footer shows `{selected.size} selected` next to the number of matches.
+The toolbar gets a "Suspend selected" button, disabled while nothing is selected (`disabled={selectedCount === 0}`), and the footer shows `{selected.size} selected` next to the number of matches. Add `selectedCount` and `onSuspend` to the props of `Toolbar`; the button goes after the last `</select>`:
+
+```jsx file=src/components/Toolbar.jsx
+<button type="button" className="dt__button dt__button--ghost" disabled={selectedCount === 0} onClick={onSuspend}>
+  Suspend selected
+</button>
+```
 
 :::check Check
 Tick two rows: they turn green and the footer says "2 selected". Go to the next page and back: the ticks are still there, because the selection holds ids, not rows. Tick the header box: everything that matches is selected. Press "Suspend selected": all their statuses change.
@@ -420,7 +428,13 @@ import { download, toCsv } from './csv.js'
 const exportCsv = () => download('users.csv', toCsv(selected.size > 0 ? users.filter((user) => selected.has(user.id)) : filtered))
 ```
 
-Add an "Export CSV" button to the toolbar that calls it.
+Pass the toolbar `onExport={exportCsv}`, add `onExport` to the props of `Toolbar`, and put the button next to the other one:
+
+```jsx file=src/components/Toolbar.jsx
+<button type="button" className="dt__button" onClick={onExport}>
+  Export CSV
+</button>
+```
 
 :::check Check
 Filter for "Suspended" and press "Export CSV": a `users.csv` file downloads with only those users. Open it in a spreadsheet: the columns are separated. Tick three users and export: three lines plus the header.
@@ -428,7 +442,43 @@ Filter for "Suspended" and press "Export CSV": a `users.csv` file downloads with
 
 ### Thousands of rows: a virtual list
 
-"All rows at once" would put 3000 `<tr>` into the page and make scrolling heavy. The trick of a **virtual list**: draw only the rows that are visible, and keep the scrollbar honest with empty space above and below. It is easy when every row is the same height (44px, set in the CSS). Add a size of `0` meaning "all" to the pager (`const SIZES = [10, 25, 50, 0]`, the label for `0` is "All (scrolling)", and hide the Previous/Next buttons then). In `App` the rows for that case are the whole list:
+"All rows at once" would put 3000 `<tr>` into the page and make scrolling heavy. The trick of a **virtual list**: draw only the rows that are visible, and keep the scrollbar honest with empty space above and below. It is easy when every row is the same height (44px, set in the CSS). Add a size of `0` meaning "all" to the pager (`const SIZES = [10, 25, 50, 0]`, the label for `0` is "All (scrolling)", and hide the Previous/Next buttons then). The whole `src/components/Pager.jsx`:
+
+```jsx file=src/components/Pager.jsx
+const SIZES = [10, 25, 50, 0] // 0 means "all rows"
+
+const Pager = ({ page, pages, size, onPage, onSize }) => (
+  <div className="dt__pager">
+    <label>
+      Rows per page{' '}
+      <select className="dt__select" value={size} onChange={(event) => onSize(Number(event.target.value))}>
+        {SIZES.map((option) => (
+          <option key={option} value={option}>
+            {option === 0 ? 'All (scrolling)' : option}
+          </option>
+        ))}
+      </select>
+    </label>
+    {size !== 0 && (
+      <>
+        <button type="button" className="dt__button dt__button--ghost" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          Previous
+        </button>
+        <span>
+          Page {page} / {pages}
+        </span>
+        <button type="button" className="dt__button dt__button--ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          Next
+        </button>
+      </>
+    )}
+  </div>
+)
+
+export default Pager
+```
+
+In `App` the rows for that case are the whole list:
 
 ```jsx file=src/App.jsx
 const pages = size === 0 ? 1 : pageCount(filtered.length, size)
@@ -438,36 +488,81 @@ const rows = size === 0 ? filtered : filtered.slice((current - 1) * size, curren
 <Table key={size === 0 ? 'all' : 'pages'} virtual={size === 0} … />
 ```
 
-In `Table` the scroll position is state, and a little maths turns it into the first and last row to draw:
+
+In `Table` the scroll position is state, and a little maths turns it into the first and last row to draw. In the `<tbody>` there is a spacer row, the visible rows, then another spacer row. The whole `src/components/Table.jsx`:
 
 ```jsx file=src/components/Table.jsx
 import { useState } from 'react'
+import { STATUSES, WORDS } from '../users.js'
 
+const COLUMNS = ['name', 'email', 'role', 'status', 'joined']
+const LABELS = { name: 'Name', email: 'E-mail', role: 'Role', status: 'Status', joined: 'Joined' }
 const ROW = 44 // every row is 44px tall: that is what makes the virtual list simple
 const HEIGHT = 440
 
-// …in Table, which now takes `virtual`:
-const [top, setTop] = useState(0)
+const Table = ({ rows, sort, onSort, selected, allSelected, onToggle, onToggleAll, onStatus, virtual }) => {
+  const [top, setTop] = useState(0)
 
-const first = virtual ? Math.max(0, Math.floor(top / ROW) - 3) : 0
-const last = virtual ? first + Math.ceil(HEIGHT / ROW) + 6 : rows.length
-const visible = rows.slice(first, last)
+  const first = virtual ? Math.max(0, Math.floor(top / ROW) - 3) : 0
+  const last = virtual ? first + Math.ceil(HEIGHT / ROW) + 6 : rows.length
+  const visible = rows.slice(first, last)
 
-// …the scrolling box:
-<div className="dt__scroll" style={virtual ? { height: HEIGHT } : undefined} onScroll={virtual ? (event) => setTop(event.currentTarget.scrollTop) : undefined}>
+  return (
+    <div className="dt__scroll" style={virtual ? { height: HEIGHT } : undefined} onScroll={virtual ? (event) => setTop(event.currentTarget.scrollTop) : undefined}>
+      <table className="dt__table">
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label="Select all matches" />
+            </th>
+            {COLUMNS.map((key) => (
+              <th key={key} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <button type="button" className="dt__sort" onClick={() => onSort(key)}>
+                  {LABELS[key]}
+                  {sort.key === key && (sort.dir === 'asc' ? ' ▲' : ' ▼')}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {first > 0 && (
+            <tr aria-hidden="true" style={{ height: first * ROW }}>
+              <td colSpan={6} />
+            </tr>
+          )}
+          {visible.map((user) => (
+            <tr key={user.id} className={selected.has(user.id) ? 'dt__row is-selected' : 'dt__row'}>
+              <td>
+                <input type="checkbox" checked={selected.has(user.id)} onChange={() => onToggle(user.id)} aria-label={`Select: ${user.name}`} />
+              </td>
+              <td>{user.name}</td>
+              <td>{user.email}</td>
+              <td>{WORDS[user.role]}</td>
+              <td>
+                <select className={`dt__select dt__badge--${user.status}`} value={user.status} onChange={(event) => onStatus(user.id, event.target.value)} aria-label={`Status: ${user.name}`}>
+                  {STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {WORDS[status]}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>{user.joined}</td>
+            </tr>
+          ))}
+          {last < rows.length && (
+            <tr aria-hidden="true" style={{ height: (rows.length - last) * ROW }}>
+              <td colSpan={6} />
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
-// …in <tbody>: a spacer row, the visible rows, a spacer row
-{first > 0 && (
-  <tr aria-hidden="true" style={{ height: first * ROW }}>
-    <td colSpan={6} />
-  </tr>
-)}
-{visible.map((user) => (/* the same row as before */))}
-{last < rows.length && (
-  <tr aria-hidden="true" style={{ height: (rows.length - last) * ROW }}>
-    <td colSpan={6} />
-  </tr>
-)}
+export default Table
 ```
 
 `scrollTop` is how far the box is scrolled. Dividing by the row height gives the first visible row; we start 3 rows earlier and end 6 rows later so a fast scroll never shows a blank gap. The two spacers have the height of all the rows that are *not* drawn, so the scrollbar is as long as 3000 real rows. The header is `position: sticky`, already in the CSS, so it stays on top.

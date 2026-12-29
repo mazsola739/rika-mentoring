@@ -510,7 +510,7 @@ export const cancelBooking = (id) => {
 }
 ```
 
-The same `isOverlap` function runs here and in the page: one rule, written once. `loadBookings` makes the made-up bookings the very first time, and saves them so they stay. In `App` start from it (`useState(loadBookings)`), and in `Booking` the `book` function now waits for the back end and handles the "someone was faster" case:
+The same `isOverlap` function runs here and in the page: one rule, written once. `loadBookings` makes the made-up bookings the very first time, and saves them so they stay. In `App` start from it (`useState(loadBookings)`, the whole file is below), and in `Booking` the `book` function now waits for the back end and handles the "someone was faster" case:
 
 ```jsx file=src/components/Booking.jsx
 import { createBooking, loadBookings } from '../bookingApi.js'
@@ -541,6 +541,29 @@ const book = async (person) => {
 <SlotGrid slots={slots} value={start} onChange={(value) => { setStart(value); setNotice('') }} />
 ```
 
+`App.jsx` now starts from the saved list (`loadBookings` instead of `makeBookings`):
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import { loadBookings } from './bookingApi.js'
+import Booking from './components/Booking.jsx'
+import { DEFAULT_HOURS } from './slots.js'
+
+const App = () => {
+  const [bookings, setBookings] = useState(loadBookings)
+
+  return (
+    <main className="bk">
+      <h1 className="bk__title">Moonlight Studio</h1>
+      <Booking bookings={bookings} setBookings={setBookings} hours={DEFAULT_HOURS} />
+    </main>
+  )
+}
+
+export default App
+```
+
 An error that is not a conflict is thrown again, on purpose: the form catches it and shows the message under its button.
 
 :::check Check
@@ -549,30 +572,47 @@ Book something and reload: your booking is still there, and its time is greyed o
 
 ### The owner's tab: opening hours and cancelling
 
-The opening hours become state in `App`, saved on every change, with a second tab that edits them. In `App.jsx`:
+The opening hours become state in `App`, saved on every change, with a second tab that edits them. The new `App.jsx` (two tab buttons under the title, `aria-pressed` tells which one is on, then the chosen tab):
 
 `useEffect` runs code after the screen is drawn, and again when a value in its list changes: here it saves the hours whenever `hours` changes.
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
-import Admin from './components/Admin.jsx'
+import './App.css'
 import { loadBookings, loadHours, saveHours } from './bookingApi.js'
+import Admin from './components/Admin.jsx'
+import Booking from './components/Booking.jsx'
 
-// …in App:
-const [tab, setTab] = useState('book')
-const [bookings, setBookings] = useState(loadBookings)
-const [hours, setHours] = useState(loadHours)
+const App = () => {
+  const [tab, setTab] = useState('book')
+  const [bookings, setBookings] = useState(loadBookings)
+  const [hours, setHours] = useState(loadHours)
 
-useEffect(() => {
-  saveHours(hours)
-}, [hours])
+  useEffect(() => {
+    saveHours(hours)
+  }, [hours])
 
-// …and in the JSX, under the title, the two tab buttons (aria-pressed tells which one is on), then the chosen tab:
-<div className="bk__tabs">
-  <button type="button" className="bk__tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>Book</button>
-  <button type="button" className="bk__tab" aria-pressed={tab === 'manage'} onClick={() => setTab('manage')}>Manage</button>
-</div>
-{tab === 'book' ? <Booking bookings={bookings} setBookings={setBookings} hours={hours} /> : <Admin bookings={bookings} setBookings={setBookings} hours={hours} setHours={setHours} />}
+  return (
+    <main className="bk">
+      <h1 className="bk__title">Moonlight Studio</h1>
+      <div className="bk__tabs">
+        <button type="button" className="bk__tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>
+          Book
+        </button>
+        <button type="button" className="bk__tab" aria-pressed={tab === 'manage'} onClick={() => setTab('manage')}>
+          Manage
+        </button>
+      </div>
+      {tab === 'book' ? (
+        <Booking bookings={bookings} setBookings={setBookings} hours={hours} />
+      ) : (
+        <Admin bookings={bookings} setBookings={setBookings} hours={hours} setHours={setHours} />
+      )}
+    </main>
+  )
+}
+
+export default App
 ```
 
 `src/components/Admin.jsx` lists the weekdays (Monday first) with a checkbox for open/closed and two time fields, and below it all the bookings with a cancel button:

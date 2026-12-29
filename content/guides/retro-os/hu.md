@@ -280,7 +280,29 @@ export const DesktopProvider = ({ children }) => {
 export const useDesktop = () => useContext(DesktopContext)
 ```
 
-Az `App.jsx`-ben csomagold be a képernyőt: `<DesktopProvider><Screen /></DesktopProvider>`. Most az elemek a desktopot olvassák, nem propokat kapnak. A `Taskbar.jsx`-ben vedd ki az `onOpen` propot, és használd a contextet:
+Az `App.jsx`-ben csomagold be a képernyőt a `DesktopProvider`-be:
+
+```jsx file=src/App.jsx
+import './App.css'
+import Screen from './components/Screen.jsx'
+import { DesktopProvider } from './desktop.jsx'
+
+const App = () => {
+  return (
+    <main className="os">
+      <h1 className="os__title">Retro asztal</h1>
+      <p className="os__notice">Egy játékos, általános retró asztal: nincs mögötte operációs rendszer. Kattints duplán egy ikonra, vagy használd a Start menüt.</p>
+      <DesktopProvider>
+        <Screen />
+      </DesktopProvider>
+    </main>
+  )
+}
+
+export default App
+```
+
+Most az elemek a desktopot olvassák, nem propokat kapnak. A `Taskbar.jsx`-ben vedd ki az `onOpen` propot, és használd a contextet:
 
 ```jsx file=src/components/Taskbar.jsx
 import { useDesktop } from '../desktop.jsx'
@@ -449,38 +471,51 @@ export const activeId = (state) => state.windows.filter((win) => !win.minimized)
 A kis méretre tétel nem törli a rekordot, csak megjelöli: az ablak eltűnik a képernyőről, de a tálcán marad, az appja pedig megtartja az állapotát. A `filter` új tömböt csinál, így az utána következő `sort` nem nyúl a state-hez. A `Window.jsx`-ben a fogantyú ugyanazt a hookot használja, mint a címsor, a gombok az új actionöket küldik, az elrejtést és a nagyítást pedig az osztálynevek végzik (a CSS-ben van `os__window--min` `display: none`-nal, és `os__window--max`, ami kitölti a képernyőt):
 
 ```jsx file=src/components/Window.jsx
-// …in Window:
-const resize = useDrag(
-  () => ({ w: win.w, h: win.h }),
-  (dx, dy, start) => dispatch({ type: 'resize', id: win.id, w: start.w + dx, h: start.h + dy }),
-)
+import { useDesktop } from '../desktop.jsx'
+import { ICONS } from '../icons.jsx'
+import { useDrag } from '../useDrag.js'
 
-const className = ['os__window', active && 'os__window--active', win.maximized && 'os__window--max', win.minimized && 'os__window--min'].filter(Boolean).join(' ')
+// Egy ablak: címsor három gombbal, a törzs és az átméretező fogantyú.
+const Window = ({ win, app, active }) => {
+  const { dispatch } = useDesktop()
+  const Icon = ICONS[app.id]
 
-return (
-  <section className={className} style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }} aria-label={app.title} onPointerDown={() => !active && dispatch({ type: 'focus', id: win.id })}>
-    <div className="os__bar" {...move} onDoubleClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
-      <Icon />
-      <span className="os__bar-title">{app.title}</span>
-      <button type="button" className="os__btn" aria-label="Kis méret" onClick={() => dispatch({ type: 'minimize', id: win.id })}>
-        _
-      </button>
-      <button type="button" className="os__btn" aria-label={win.maximized ? 'Visszaállítás' : 'Teljes méret'} onClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
-        {win.maximized ? '❐' : '□'}
-      </button>
-      <button type="button" className="os__btn" aria-label="Bezárás" onClick={() => dispatch({ type: 'close', id: win.id })}>
-        ×
-      </button>
-    </div>
-    <div className="os__body">
-      <app.Component />
-    </div>
-    {!win.maximized && <div className="os__grip" {...resize} />}
-  </section>
-)
+  const move = useDrag(
+    () => ({ x: win.x, y: win.y }),
+    (dx, dy, start) => dispatch({ type: 'move', id: win.id, x: start.x + dx, y: Math.max(0, start.y + dy) }),
+  )
+  const resize = useDrag(
+    () => ({ w: win.w, h: win.h }),
+    (dx, dy, start) => dispatch({ type: 'resize', id: win.id, w: start.w + dx, h: start.h + dy }),
+  )
+
+  const className = ['os__window', active && 'os__window--active', win.maximized && 'os__window--max', win.minimized && 'os__window--min'].filter(Boolean).join(' ')
+
+  return (
+    <section className={className} style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }} aria-label={app.title} onPointerDown={() => !active && dispatch({ type: 'focus', id: win.id })}>
+      <div className="os__bar" {...move} onDoubleClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
+        <Icon />
+        <span className="os__bar-title">{app.title}</span>
+        <button type="button" className="os__btn" aria-label="Kis méret" onClick={() => dispatch({ type: 'minimize', id: win.id })}>
+          _
+        </button>
+        <button type="button" className="os__btn" aria-label={win.maximized ? 'Visszaállítás' : 'Teljes méret'} onClick={() => dispatch({ type: 'toggleMax', id: win.id })}>
+          {win.maximized ? '❐' : '□'}
+        </button>
+        <button type="button" className="os__btn" aria-label="Bezárás" onClick={() => dispatch({ type: 'close', id: win.id })}>
+          ×
+        </button>
+      </div>
+      <div className="os__body">Itt lesz a(z) {app.title} app.</div>
+      {!win.maximized && <div className="os__grip" {...resize} />}
+    </section>
+  )
+}
+
+export default Window
 ```
 
-Add hozzá a `const Icon = ICONS[app.id]` sort és az `ICONS` importját a tetejére. Az `<app.Component />` a következő lépés miatt kell; a címsorra duplán kattintás nagyít és visszaállít, mint minden asztalon. Egy kis méretre tett ablak megtartja a helyét a listában, így a visszaállítása oda teszi vissza, ahol volt.
+Egyelőre az ablak törzsében a régi mondat marad: az appok a „A mini appok” lépésben kerülnek bele. A címsorra duplán kattintás nagyít és visszaállít, mint minden asztalon. Egy kis méretre tett ablak megtartja a helyét a listában, így a visszaállítása oda teszi vissza, ahol volt.
 
 ### Tálcagombok
 
@@ -512,7 +547,7 @@ Húzd meg egy ablak sarokfogantyúját: átméreteződik, de a minimum alá nem.
 
 ### A mini appok
 
-Minden app egy sima komponens, ami nem tud az ablakokról. Told be őket a listába, `apps.jsx`: importáld a négy komponenst, és adj minden bejegyzésnek `Component`-et (`{ id: 'notepad', title: 'Jegyzettömb', Component: Notepad, w: 380, h: 300 }`, és így tovább). A jegyzettömb a legkisebb: egy szövegdoboz, ami megjegyzi a szövegét. `src/apps/Notepad.jsx`:
+Minden app egy sima komponens, ami nem tud az ablakokról. Minden app a `src/apps/` mappába kerül; ha mind a négy megvan, betesszük őket a listába. A jegyzettömb a legkisebb: egy szövegdoboz, ami megjegyzi a szövegét. `src/apps/Notepad.jsx`:
 
 ```jsx file=src/apps/Notepad.jsx
 import { useEffect, useState } from 'react'
@@ -671,7 +706,45 @@ const Player = () => {
 export default Player
 ```
 
-A `setTime((seconds) => seconds + 1)` a függvényes formát használja, mert az időzítő closure-je különben örökre az első `time`-ot tartaná. Tedd kis méretre a lejátszót, miközben szól: tovább játszik, mert az ablaka csak el van rejtve, soha nincs lecsatolva. A Névjegy app egy cím és egy mondat egy `os__about` osztályú `div`-ben: írd meg magad.
+A `setTime((seconds) => seconds + 1)` a függvényes formát használja, mert az időzítő closure-je különben örökre az első `time`-ot tartaná. Tedd kis méretre a lejátszót, miközben szól: tovább játszik, mert az ablaka csak el van rejtve, soha nincs lecsatolva. A Névjegy app csak egy cím és egy mondat, `src/apps/About.jsx`:
+
+```jsx file=src/apps/About.jsx
+const About = () => (
+  <div className="os__about">
+    <h2>Retro asztal</h2>
+    <p>Ablakok és mini appok, Reactben megírva.</p>
+  </div>
+)
+
+export default About
+```
+
+Most, hogy mind a négy app kész, írd át a listát (`apps.jsx`):
+
+```jsx file=src/apps.jsx
+import About from './apps/About.jsx'
+import Minesweeper from './apps/Minesweeper.jsx'
+import Notepad from './apps/Notepad.jsx'
+import Player from './apps/Player.jsx'
+
+// The list of mini apps. `w` and `h` are the size of the window when it opens.
+export const APPS = [
+  { id: 'notepad', title: 'Jegyzettömb', Component: Notepad, w: 380, h: 300 },
+  { id: 'mines', title: 'Aknakereső', Component: Minesweeper, w: 320, h: 400 },
+  { id: 'player', title: 'Lejátszó', Component: Player, w: 340, h: 380 },
+  { id: 'about', title: 'Névjegy', Component: About, w: 320, h: 200 },
+]
+
+export const findApp = (id) => APPS.find((app) => app.id === id)
+```
+
+Végül a `Window.jsx`-ben a `<div className="os__body">…</div>` sort cseréld erre, hogy az ablak a saját appját rajzolja ki:
+
+```jsx file=src/components/Window.jsx
+<div className="os__body">
+  <app.Component />
+</div>
+```
 
 :::check Ellenőrzés
 Jegyzettömb: írj, zárd be az ablakot, nyisd meg újra: a szöveged ott van (újratöltés után is). Aknakereső: az első kattintás mindig biztonságos és egy területet nyit; a jobb gomb zászlót tesz; aknára lépve minden akna látszik; ha kitisztítod a táblát, "Nyertél!" jelenik meg. Lejátszó: a Lejátszás táncoltatja az oszlopokat és futtatja az időt; válassz számot a listából.

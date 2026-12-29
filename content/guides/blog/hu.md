@@ -269,36 +269,71 @@ export default Editor
 
 (A `useFetch(null)` nem tölt be semmit, így a `/new`-nál nem tölt, és a `post` `null`.) Vedd fel a két útvonalat az `App.jsx`-ben, a `/new`-t és az `/edit/:id`-t, mindkettő `<Editor />`-ral, és egy menülinket: `<NavLink to="/new">Új bejegyzés</NavLink>`.
 
+```jsx file=src/App.jsx
+// …a fájl tetejére, a többi import mellé:
+import Editor from './pages/Editor.jsx'
+
+// …a <nav>-ban:
+<NavLink to="/" end>Bejegyzések</NavLink>
+<NavLink to="/new">Új bejegyzés</NavLink>
+
+// …a <Routes>-ban, a többi útvonal mellé:
+<Route path="/new" element={<Editor />} />
+<Route path="/edit/:id" element={<Editor />} />
+```
+
 ### Törlés, és a gombok egy bejegyzésen
 
-A `PostPage`-ben, a szöveg alatt: egy Szerkesztés link (az `/edit/${id}`-ra) és egy Törlés gomb. A törlés nem vonható vissza, ezért előbb rákérdez a böngésző `window.confirm`-jével, aztán elküldi a `DELETE`-et, és visszamegy a listához:
+A `PostPage`-ben, a szöveg alatt: egy Szerkesztés link (az `/edit/${id}`-ra) és egy Törlés gomb. A törlés nem vonható vissza, ezért előbb rákérdez a böngésző `window.confirm`-jével, aztán elküldi a `DELETE`-et, és visszamegy a listához. Így néz ki ekkor a teljes `PostPage.jsx` (a `useState` és a `useNavigate` az új import, a `navigate`, a `problem` és a `remove` a komponensben, a gombok a cikk alján):
 
 ```jsx file=src/pages/PostPage.jsx
-// a fájl tetejére:
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { send } from '../api.js'
+import { useFetch } from '../useFetch.js'
 
-// …a komponensen belül:
-const navigate = useNavigate()
-const [problem, setProblem] = useState('')
+function PostPage() {
+  const { id } = useParams()
+  const { data: post, loading, error } = useFetch(`/api/posts/${id}`)
+  const navigate = useNavigate()
+  const [problem, setProblem] = useState('')
 
-const remove = async () => {
-  if (!window.confirm('Biztosan törlöd ezt a bejegyzést?')) return
-  try {
-    await send('DELETE', `/api/posts/${id}`)
-    navigate('/')
-  } catch (failure) {
-    setProblem(failure.message)
+  const remove = async () => {
+    if (!window.confirm('Biztosan törlöd ezt a bejegyzést?')) return
+    try {
+      await send('DELETE', `/api/posts/${id}`)
+      navigate('/')
+    } catch (failure) {
+      setProblem(failure.message)
+    }
   }
+
+  return (
+    <>
+      <Link to="/">← Vissza a bejegyzésekhez</Link>
+      {loading && <p className="blog__status">Betöltés…</p>}
+      {error && <p className="blog__error">Ez a bejegyzés nem található.</p>}
+      {post && (
+        <article className="blog__article">
+          <h2>{post.title}</h2>
+          <p className="blog__meta">
+            <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time>
+          </p>
+          {post.body.split('\n\n').map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
+          ))}
+          <div className="blog__actions">
+            <Link className="blog__button blog__button--ghost" to={`/edit/${id}`}>Szerkesztés</Link>
+            <button type="button" className="blog__button blog__button--ghost" onClick={remove}>Törlés</button>
+          </div>
+          {problem && <p className="blog__error">{problem}</p>}
+        </article>
+      )}
+    </>
+  )
 }
 
-// …a cikkben:
-<div className="blog__actions">
-  <Link className="blog__button blog__button--ghost" to={`/edit/${id}`}>Szerkesztés</Link>
-  <button type="button" className="blog__button blog__button--ghost" onClick={remove}>Törlés</button>
-</div>
-{problem && <p className="blog__error">{problem}</p>}
+export default PostPage
 ```
 
 :::check Ellenőrzés
@@ -487,37 +522,59 @@ function TagList({ tags }) {
 export default TagList
 ```
 
-Tedd a `<TagList tags={post.tags} />`-t minden kártyára (a dátum alá) és a bejegyzés oldalára (szintén a dátum alá), és mindkét fájlban importáld. A `Home`-ban a keresett szöveg és a címke a címből jön; a **keresést a szerver végzi** (a `/api/posts?q=...` a bejegyzés minden mezőjében keres), a címkeszűrő pedig egy sima `filter` azon, ami visszajött:
+Tedd a `<TagList tags={post.tags} />`-t minden kártyára (a dátum alá) és a bejegyzés oldalára (szintén a dátum alá), és mindkét fájlban importáld (mindkét fájl teljes változata lejjebb látható). A `Home`-ban a keresett szöveg és a címke a címből jön; a **keresést a szerver végzi** (a `/api/posts?q=...` a bejegyzés minden mezőjében keres), a címkeszűrő pedig egy sima `filter` azon, ami visszajött. A teljes `Home.jsx`:
 
 ```jsx file=src/pages/Home.jsx
-// a fájl tetejére:
 import { Link, useSearchParams } from 'react-router-dom'
 import TagList from '../components/TagList.jsx'
+import { useFetch } from '../useFetch.js'
 
-// …a komponensen belül:
-const [params, setParams] = useSearchParams()
-const q = params.get('q') ?? ''
-const tag = params.get('tag') ?? ''
-const { data, loading, error, reload } = useFetch(`/api/posts?q=${encodeURIComponent(q)}`)
+function Home() {
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const tag = params.get('tag') ?? ''
+  const { data, loading, error, reload } = useFetch(`/api/posts?q=${encodeURIComponent(q)}`)
 
-const setParam = (name, value) => {
-  const next = new URLSearchParams(params)
-  if (value) next.set(name, value)
-  else next.delete(name)
-  setParams(next, { replace: true })
+  const setParam = (name, value) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setParams(next, { replace: true })
+  }
+
+  // A legújabb elöl, és csak a választott címkéjű bejegyzések.
+  const posts = (data ?? [])
+    .filter((post) => !tag || post.tags?.includes(tag))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+  return (
+    <>
+      <input className="blog__input" type="search" value={q} placeholder="Keress a bejegyzésekben…" aria-label="Keresés"
+        onChange={(event) => setParam('q', event.target.value)} />
+      {tag && <p className="blog__meta">Címke: {tag} <button type="button" onClick={() => setParam('tag', '')}>Szűrő törlése</button></p>}
+      {loading && <p className="blog__status">Betöltés…</p>}
+      {error && (
+        <p className="blog__error">
+          {error} <button type="button" className="blog__button blog__button--ghost" onClick={reload}>Újra</button>
+        </p>
+      )}
+      {data && posts.length === 0 && <p className="blog__status">Nincs találat.</p>}
+      <ul className="blog__list">
+        {posts.map((post) => (
+          <li key={post.id} className="blog__card">
+            <h2><Link to={`/post/${post.id}`}>{post.title}</Link></h2>
+            <p className="blog__meta">
+              <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time>
+            </p>
+            <TagList tags={post.tags} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
 }
 
-// A legújabb elöl, és csak a választott címkéjű bejegyzések.
-const posts = (data ?? [])
-  .filter((post) => !tag || post.tags?.includes(tag))
-  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-
-// …a lista fölött:
-<input className="blog__input" type="search" value={q} placeholder="Keress a bejegyzésekben…" aria-label="Keresés"
-  onChange={(event) => setParam('q', event.target.value)} />
-{tag && <p className="blog__meta">Címke: {tag} <button type="button" onClick={() => setParam('tag', '')}>Szűrő törlése</button></p>}
-// …a keresőmező és a szűrő alatt:
-{data && posts.length === 0 && <p className="blog__status">Nincs találat.</p>}
+export default Home
 ```
 
 A `replace: true` miatt a gépelés lecseréli a címet ahelyett, hogy betűnként új előzményt adna. Minden leütés újra kérdez a szervertől; a `useFetch` `ignore` jelzője megakadályozza, hogy egy lassú régi válasz felülírjon egy újabbat. (Ha a kérdéssel megvárnánk, amíg a gépelés megáll, ez a *debounce*, kevesebb kérés menne.) Add hozzá még a "Nincs találat." üzenetet,
@@ -590,19 +647,61 @@ function Comments({ postId }) {
 export default Comments
 ```
 
-Sikeres `POST` után az űrlap szövege törlődik, a `reload()` pedig újra elkéri a listát, így megjelenik az új hozzászólás. A `submit` alatti JSX egy címsor a darabszámmal, a lista és egy kis űrlap. Mutasd a `<Comments postId={id} />`-t a cikk alatt a bejegyzés oldalán; két egymás melletti elemnek burkoló kell, az üres `<>…</>`:
+Sikeres `POST` után az űrlap szövege törlődik, a `reload()` pedig újra elkéri a listát, így megjelenik az új hozzászólás. A `submit` alatti JSX egy címsor a darabszámmal, a lista és egy kis űrlap. Mutasd a `<Comments postId={id} />`-t a cikk alatt a bejegyzés oldalán; két egymás melletti elemnek burkoló kell, az üres `<>…</>`. A teljes `PostPage.jsx` a `TagList`-tel, a `Markdown`-nal és a hozzászólásokkal:
 
 ```jsx file=src/pages/PostPage.jsx
-// a fájl tetejére:
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { send } from '../api.js'
 import Comments from '../components/Comments.jsx'
+import Markdown from '../components/Markdown.jsx'
+import TagList from '../components/TagList.jsx'
+import { useFetch } from '../useFetch.js'
 
-// …a return-ben, a régi {post && …} helyére:
-{post && (
-  <>
-    <article className="blog__article">…</article>
-    <Comments postId={id} />
-  </>
-)}
+function PostPage() {
+  const { id } = useParams()
+  const { data: post, loading, error } = useFetch(`/api/posts/${id}`)
+  const navigate = useNavigate()
+  const [problem, setProblem] = useState('')
+
+  const remove = async () => {
+    if (!window.confirm('Biztosan törlöd ezt a bejegyzést?')) return
+    try {
+      await send('DELETE', `/api/posts/${id}`)
+      navigate('/')
+    } catch (failure) {
+      setProblem(failure.message)
+    }
+  }
+
+  return (
+    <>
+      <Link to="/">← Vissza a bejegyzésekhez</Link>
+      {loading && <p className="blog__status">Betöltés…</p>}
+      {error && <p className="blog__error">Ez a bejegyzés nem található.</p>}
+      {post && (
+        <>
+          <article className="blog__article">
+            <h2>{post.title}</h2>
+            <p className="blog__meta">
+              <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString()}</time>
+            </p>
+            <TagList tags={post.tags} />
+            <Markdown source={post.body} />
+            <div className="blog__actions">
+              <Link className="blog__button blog__button--ghost" to={`/edit/${id}`}>Szerkesztés</Link>
+              <button type="button" className="blog__button blog__button--ghost" onClick={remove}>Törlés</button>
+            </div>
+            {problem && <p className="blog__error">{problem}</p>}
+          </article>
+          <Comments postId={id} />
+        </>
+      )}
+    </>
+  )
+}
+
+export default PostPage
 ```
 
 ### Cím minden oldalnak
@@ -625,7 +724,7 @@ export function usePageTitle(title) {
 }
 ```
 
-Használd a bejegyzés oldalán (a `post` az első renderelésnél még nincs betöltve, ezért a `post ?` ellenőrzés), a listában és a szerkesztőben pedig egy sima `usePageTitle('Workshop Notes')`-szel:
+Használd a bejegyzés oldalán (a `post` az első renderelésnél még nincs betöltve, ezért a `post ?` ellenőrzés), a listában és a szerkesztőben pedig egy sima `usePageTitle('Workshop Notes')`-szel. Az `Editor.jsx`-ben a hívás az `if` sorok **fölé** kerüljön, mert egy hookot minden rajzoláskor ugyanúgy meg kell hívni, egy korai `return` után nem lehet:
 
 ```jsx file=src/pages/PostPage.jsx
 // a fájl tetejére:

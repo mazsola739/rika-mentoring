@@ -234,7 +234,11 @@ Olvasd darabonként. Az állapot csak `{ id, qty }` párokat tárol: az ár és 
 Vedd körül az appot a szolgáltatóval, és tedd a darabszámot a fejlécbe. Az `App.jsx`-ben:
 
 ```jsx file=src/App.jsx
+import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import './App.css'
 import { CartProvider, useCart } from './cart.jsx'
+import Product from './pages/Product.jsx'
+import Shop from './pages/Shop.jsx'
 
 // Külön komponens, mert csak a szolgáltatón *belüli* komponens használhatja a kosarat.
 const Header = () => {
@@ -258,11 +262,59 @@ const Header = () => {
   )
 }
 
-// …az App-ban: <HashRouter><CartProvider><main className="ws"><Header /> <Routes>…</Routes></main></CartProvider></HashRouter>
-// és még egy útvonal: <Route path="/cart" element={<Cart />} />
+const App = () => {
+  return (
+    <HashRouter>
+      <CartProvider>
+        <main className="ws">
+          <Header />
+          <Routes>
+            <Route path="/" element={<Shop />} />
+            <Route path="/product/:id" element={<Product />} />
+          </Routes>
+        </main>
+      </CartProvider>
+    </HashRouter>
+  )
+}
+
+export default App
 ```
 
-Adj egy „Kosárba” gombot a `ProductCard`-hoz (`const { dispatch } = useCart()`, majd `onClick={() => dispatch({ type: 'add', id: product.id })}`, `ws__button` osztállyal). A termékoldalon a gomb azt is tudja, mennyi van már ebből a termékből a kosárban, és megáll, ha elfogyott a készlet:
+Most egy „Kosárba” gomb a kártyákra. A `useCart()` hívása miatt a kártya törzse `{ … return (…) }` alakot kap, ezért itt a teljes `src/components/ProductCard.jsx`:
+
+```jsx file=src/components/ProductCard.jsx
+import { Link } from 'react-router-dom'
+import ProductArt from '../ProductArt.jsx'
+import { useCart } from '../cart.jsx'
+import { money } from '../money.js'
+
+const ProductCard = ({ product }) => {
+  const { dispatch } = useCart()
+
+  return (
+    <li className="ws__card">
+      <Link to={`/product/${product.id}`}>
+        <ProductArt product={product} />
+      </Link>
+      <div className="ws__body">
+        <Link to={`/product/${product.id}`} className="ws__name">
+          {product.name}
+        </Link>
+        <span className="ws__muted">{product.category}</span>
+        <span className="ws__price">{money(product.price)}</span>
+        <button type="button" className="ws__button" onClick={() => dispatch({ type: 'add', id: product.id })}>
+          Kosárba
+        </button>
+      </div>
+    </li>
+  )
+}
+
+export default ProductCard
+```
+
+A termékoldalon a gomb azt is tudja, mennyi van már ebből a termékből a kosárban, és megáll, ha elfogyott a készlet:
 
 ```jsx file=src/pages/Product.jsx
 import { useCart } from '../cart.jsx'
@@ -343,6 +395,15 @@ const Cart = () => {
 export default Cart
 ```
 
+Az `App.jsx`-ben importáld az oldalt, és vedd fel az útvonalát a `<Routes>`-ba:
+
+```jsx file=src/App.jsx
+import Cart from './pages/Cart.jsx'
+
+// …a többi Route mellé:
+<Route path="/cart" element={<Cart />} />
+```
+
 Minden sor már tartalmazza a `price`, `name` és `stock` mezőt, mert a `lines` összekapcsolta a kosarat a katalógussal. A végösszeg a contextből jön, így az oldal, a fejléc és később a pénztár is ugyanazt a számot mutatja.
 
 :::check Ellenőrzés
@@ -355,6 +416,7 @@ A `Shop`-ban három választás (a szöveg, a kategória, a sorrend) dönti el, 
 
 ```jsx file=src/pages/Shop.jsx
 import { useState } from 'react'
+import ProductCard from '../components/ProductCard.jsx'
 import { CATEGORIES, PRODUCTS } from '../products.js'
 
 const SORTS = {
@@ -404,12 +466,14 @@ const Shop = () => {
     </>
   )
 }
+
+export default Shop
 ```
 
-(Tartsd meg a `ProductCard` importját.) A `filter` már új tömböt ad, így a `.sort()` hívása az eredményén nem nyúl a `PRODUCTS`-hoz. A rendező függvények egy objektumban vannak, így a választólista értéke kiválasztja az egyiket: `SORTS[sort]`. A szűrőgombok listája elején egy `''` áll a „Mind”-nek, az `aria-pressed` pedig a segítő technológiának mondja meg, melyik van bekapcsolva.
+A `filter` már új tömböt ad, így a `.sort()` hívása az eredményén nem nyúl a `PRODUCTS`-hoz. A rendező függvények egy objektumban vannak, így a választólista értéke kiválasztja az egyiket: `SORTS[sort]`. A szűrőgombok listája elején egy `''` áll a „Mind”-nek, az `aria-pressed` pedig a segítő technológiának mondja meg, melyik van bekapcsolva.
 
 :::check Ellenőrzés
-Írd be: „pot”: az agyagcserép és a cserepes páfrány. Kattints a „paper” gombra: csak papíráruk. Rendezz „Ár: csökkenő” szerint: elöl az öntözőkanna. Találat nélküli keresésnél megjelenik az üzenet. A közép szint kész: commitolj.
+Írd be: „pot”: az agyagcserép és a cserepes páfrány. Töröld a keresőt, és kattints a „paper” gombra: csak papíráruk. Válts vissza a „Mind”-re, és rendezz „Ár: csökkenő” szerint: elöl az öntözőkanna. Találat nélküli keresésnél megjelenik az üzenet. A közép szint kész: commitolj.
 :::
 
 :::mistake Gyakori hiba
@@ -492,7 +556,7 @@ const Checkout = () => {
 export default Checkout
 ```
 
-A `<Navigate>` rajzolás közben irányít át; a `replace` kicseréli az előzményt, így a vissza gomb nem dob ide újra. A `noValidate` kikapcsolja a böngésző saját buborékjait, hogy a mi üzeneteink látszódjanak. A `field` egy kis segéd, ami a címkét, a mezőt és az üzenetét adja vissza, így a három mező nem ismétli a jelölést. Vedd fel az útvonalat (`<Route path="/checkout" element={<Checkout />} />`), és tegyél egy hivatkozást a `Cart` aljára:
+A `<Navigate>` rajzolás közben irányít át; a `replace` kicseréli az előzményt, így a vissza gomb nem dob ide újra. A `noValidate` kikapcsolja a böngésző saját buborékjait, hogy a mi üzeneteink látszódjanak. A `field` egy kis segéd, ami a címkét, a mezőt és az üzenetét adja vissza, így a három mező nem ismétli a jelölést. Az `App`-ban importáld (`import Checkout from './pages/Checkout.jsx'`) és vedd fel az útvonalat (`<Route path="/checkout" element={<Checkout />} />`). Aztán tegyél egy hivatkozást a `Cart` aljára, a végösszeg `</div>`-je után:
 
 ```jsx file=src/pages/Cart.jsx
 <Link to="/checkout" className="ws__button">
@@ -529,55 +593,102 @@ export const pretendPay = (cents, outcome) =>
   })
 ```
 
-A `pretendPay` egy ígéretet (promise) ad vissza: egy várakozást, ami 1,2 másodperc múlva jól vagy rosszul ér véget, pont úgy, mint egy valódi szolgáltatóhoz intézett kérés: annak is kell idő, és néha nemet mond. Ezért van egy fizetési képernyőnek **három** állapota, nem kettő: üres, fizetés alatt, sikertelen. Add hozzá a `Checkout`-hoz, világos felirattal és egy választóval a bank válaszához, hogy mindkét kimenetelt gyakorolhasd:
+A `pretendPay` egy ígéretet (promise) ad vissza: egy várakozást, ami 1,2 másodperc múlva jól vagy rosszul ér véget, pont úgy, mint egy valódi szolgáltatóhoz intézett kérés: annak is kell idő, és néha nemet mond. Ezért van egy fizetési képernyőnek **három** állapota, nem kettő: üres, fizetés alatt, sikertelen. Add hozzá a `Checkout`-hoz, világos felirattal és egy választóval a bank válaszához, hogy mindkét kimenetelt gyakorolhasd. A teljes `src/pages/Checkout.jsx` most ez:
 
 ```jsx file=src/pages/Checkout.jsx
+import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { useCart } from '../cart.jsx'
+import { money } from '../money.js'
 import { pretendPay, saveOrder } from '../orders.js'
 
-// …a Checkout-ban:
-const navigate = useNavigate()
-const { lines, total, dispatch } = useCart()
-const [outcome, setOutcome] = useState('approve')
-const [status, setStatus] = useState('idle') // idle | paying | declined
+const Checkout = () => {
+  const navigate = useNavigate()
+  const { lines, total, dispatch } = useCart()
+  const [form, setForm] = useState({ name: '', email: '', address: '' })
+  const [errors, setErrors] = useState({})
+  const [outcome, setOutcome] = useState('approve')
+  const [status, setStatus] = useState('idle') // idle | paying | declined
 
-// Fizetés közben a kosár kiürül: ilyenkor ne ugorjunk a kosár oldalára.
-if (lines.length === 0 && status !== 'paying') return <Navigate to="/cart" replace />
+  // Fizetés közben a kosár kiürül: ilyenkor ne ugorjunk a kosár oldalára.
+  if (lines.length === 0 && status !== 'paying') return <Navigate to="/cart" replace />
 
-const submit = async (event) => {
-  event.preventDefault()
-  const found = validate()
-  setErrors(found)
-  if (Object.keys(found).length > 0) return
-  setStatus('paying')
-  try {
-    await pretendPay(total, outcome)
-    const order = { id: `A${Date.now().toString(36).toUpperCase()}`, date: new Date().toISOString(), name: form.name.trim(), total, lines: lines.map(({ id, name, price, qty }) => ({ id, name, price, qty })) }
-    saveOrder(order)
-    dispatch({ type: 'clear' })
-    navigate(`/orders/${order.id}`, { replace: true })
-  } catch {
-    setStatus('declined')
+  const validate = () => {
+    const found = {}
+    if (!form.name.trim()) found.name = 'Ez a mező kötelező.'
+    if (!form.address.trim()) found.address = 'Ez a mező kötelező.'
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) found.email = 'Adj meg egy e-mail-címet.'
+    return found
   }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    const found = validate()
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+    setStatus('paying')
+    try {
+      await pretendPay(total, outcome)
+      const order = { id: `A${Date.now().toString(36).toUpperCase()}`, date: new Date().toISOString(), name: form.name.trim(), total, lines: lines.map(({ id, name, price, qty }) => ({ id, name, price, qty })) }
+      saveOrder(order)
+      dispatch({ type: 'clear' })
+      navigate(`/orders/${order.id}`, { replace: true })
+    } catch {
+      setStatus('declined')
+    }
+  }
+
+  const field = (name, label, type = 'text') => (
+    <label className="ws__field">
+      {label}
+      <input className="ws__input" type={type} value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} aria-invalid={Boolean(errors[name])} />
+      {errors[name] && <p className="ws__error">{errors[name]}</p>}
+    </label>
+  )
+
+  return (
+    <div className="ws__checkout">
+      <form className="ws__form" onSubmit={submit} noValidate>
+        <h2>Szállítási adatok</h2>
+        {field('name', 'Név')}
+        {field('email', 'E-mail', 'email')}
+        {field('address', 'Cím')}
+        <p className="ws__notice">Ez egy bemutató bolt: itt nem fizetsz igazi pénzt, és semmilyen kártyaadatot nem kérünk. A fizetés csak színjáték.</p>
+        <label className="ws__field">
+          Mit válaszoljon a kitalált bank?
+          <select className="ws__select" value={outcome} onChange={(event) => setOutcome(event.target.value)}>
+            <option value="approve">Elfogadja</option>
+            <option value="decline">Elutasítja</option>
+          </select>
+        </label>
+        {status === 'declined' && (
+          <p className="ws__error" role="alert">
+            A kitalált bank elutasította a fizetést. Próbáld újra, vagy válts a fenti választáson.
+          </p>
+        )}
+        <button type="submit" className="ws__button" disabled={status === 'paying'}>
+          {status === 'paying' ? 'A kitalált bank dolgozik…' : 'Fizetés (színjáték)'}
+        </button>
+      </form>
+      <div className="ws__summary">
+        {lines.map((line) => (
+          <div key={line.id} className="ws__row">
+            <span>
+              {line.qty} × {line.name}
+            </span>
+            <span>{money(line.qty * line.price)}</span>
+          </div>
+        ))}
+        <div className="ws__total">
+          <span>Végösszeg</span>
+          <span>{money(total)}</span>
+        </div>
+      </div>
+    </div>
+  )
 }
 
-// …az űrlapban, a gomb fölött:
-<p className="ws__notice">Ez egy bemutató bolt: itt nem fizetsz igazi pénzt, és semmilyen kártyaadatot nem kérünk. A fizetés csak színjáték.</p>
-<label className="ws__field">
-  Mit válaszoljon a kitalált bank?
-  <select className="ws__select" value={outcome} onChange={(event) => setOutcome(event.target.value)}>
-    <option value="approve">Elfogadja</option>
-    <option value="decline">Elutasítja</option>
-  </select>
-</label>
-{status === 'declined' && (
-  <p className="ws__error" role="alert">
-    A kitalált bank elutasította a fizetést. Próbáld újra, vagy válts a fenti választáson.
-  </p>
-)}
-<button type="submit" className="ws__button" disabled={status === 'paying'}>
-  {status === 'paying' ? 'A kitalált bank dolgozik…' : 'Fizetés (színjáték)'}
-</button>
+export default Checkout
 ```
 
 A rendelés elmentése és a kosár ürítése **csak a sikeres fizetés után** történik; egy elutasított fizetés mindent úgy hagy, ahogy volt, hogy a vásárló újra próbálkozhasson. A gomb le van tiltva fizetés közben: enélkül egy ideges dupla kattintás kétszer fizetne. A rendelés a nevek és árak másolatát őrzi (nem csak azonosítókat), mert egy rendelés annak a feljegyzése, ami megtörtént: nem változhat, ha a katalógus változik.
@@ -627,7 +738,7 @@ const Orders = () => {
 export default Orders
 ```
 
-Vedd fel az útvonalat `<Route path="/orders/:id?" element={<Orders />} />`, és egy harmadik hivatkozást a fejlécbe: `<NavLink to="/orders">Rendelések</NavLink>`.
+Az `App`-ban importáld (`import Orders from './pages/Orders.jsx'`), vedd fel az útvonalat `<Route path="/orders/:id?" element={<Orders />} />`, és egy harmadik hivatkozást a fejlécbe: `<NavLink to="/orders">Rendelések</NavLink>`.
 
 :::check Ellenőrzés
 Töltsd ki az űrlapot, hagyd a bankot „Elfogadja” értéken, és nyomd meg a „Fizetés (színjáték)” gombot: a gomb egy másodpercig azt írja, hogy a bank dolgozik, aztán megnyílik a rendelések oldala köszönettel és a kiemelt rendeléseddel; a kosár jelvénye eltűnt. Tegyél be újra valamit, válaszd az „Elutasítja” értéket és fizess: piros üzenet jelenik meg, a kosár még tele van, és az „Elfogadja”-ra váltva be tudod fejezni. Töltsd újra a rendelések oldalát: a rendelések megvannak. A lecke kész: commitolj.

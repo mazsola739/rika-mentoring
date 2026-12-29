@@ -385,6 +385,7 @@ export default Mixer
 In `App`, the volumes are state (the sliders need to show them), and each change also tells the engine; the cleanup stops all the sounds:
 
 ```jsx file=src/App.jsx
+// …this replaces the old engine import:
 import { setAmbient, startMusic, stopAllAmbient, stopMusic } from './audio/engine.js'
 import Mixer from './components/Mixer.jsx'
 
@@ -494,7 +495,16 @@ export default FocusTimer
 ```
 
 `endsAt` is the whole state of "running": `null` means stopped, a time means running until then. The effect starts a check four times a second **only while running**; pausing sets `endsAt` back
-to `null`, and the cleanup stops the check. Pause keeps `left`, and "Start" again computes a new end time from it. In `App`: `<FocusTimer onDone={() => chime()} />` (import `chime`).
+to `null`, and the cleanup stops the check. Pause keeps `left`, and "Start" again computes a new end time from it. In `App`:
+
+```jsx file=src/App.jsx
+// …this replaces the engine import:
+import { chime, setAmbient, startMusic, stopAllAmbient, stopMusic } from './audio/engine.js'
+import FocusTimer from './components/FocusTimer.jsx'
+
+// …in the JSX, below the mixer:
+<FocusTimer onDone={() => chime()} />
+```
 
 :::check Check
 Set the minutes to 1 and press "Start": the clock counts down in seconds, "Pause" stops it, "Start" continues from the same second. At 00:00 a two-note chime plays. Change the tab for a while and
@@ -605,13 +615,16 @@ const Todos = () => {
 export default Todos
 ```
 
-Add `<Todos />` to `App`. Adding, ticking (with `map`) and deleting (with `filter`) all fit in one short file.
+In `App`, import it (`import Todos from './components/Todos.jsx'`) and put `<Todos />` below the timer. Adding, ticking (with `map`) and deleting (with `filter`) all fit in one short file.
 
 ### Study statistics
 
 Every finished focus block is a **session**: a date and the minutes. They are saved, and a small component shows the last 7 days as bars, with today's and the total minutes. In `App`:
 
 ```jsx file=src/App.jsx
+import Stats from './components/Stats.jsx'
+
+// …in App:
 const [sessions, setSessions] = useLocalStorage('room-sessions', [])
 
 const focusDone = (minutes) => {

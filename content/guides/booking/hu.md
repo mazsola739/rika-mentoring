@@ -510,7 +510,7 @@ export const cancelBooking = (id) => {
 }
 ```
 
-Ugyanaz az `isOverlap` függvény fut itt és az oldalban: egy szabály, egyszer megírva. A `loadBookings` a kitalált foglalásokat az első alkalommal készíti el, és elmenti, hogy maradjanak. Az `App`-ban ebből indulj (`useState(loadBookings)`), a `Booking`-ban pedig a `book` függvény most megvárja a háttérrendszert, és kezeli azt az esetet, amikor „valaki gyorsabb volt”:
+Ugyanaz az `isOverlap` függvény fut itt és az oldalban: egy szabály, egyszer megírva. A `loadBookings` a kitalált foglalásokat az első alkalommal készíti el, és elmenti, hogy maradjanak. Az `App`-ban ebből indulj (`useState(loadBookings)`, a teljes fájl lent), a `Booking`-ban pedig a `book` függvény most megvárja a háttérrendszert, és kezeli azt az esetet, amikor „valaki gyorsabb volt”:
 
 ```jsx file=src/components/Booking.jsx
 import { createBooking, loadBookings } from '../bookingApi.js'
@@ -541,6 +541,29 @@ const book = async (person) => {
 <SlotGrid slots={slots} value={start} onChange={(value) => { setStart(value); setNotice('') }} />
 ```
 
+Az `App.jsx` most a mentett listából indul (a `makeBookings` helyett a `loadBookings`):
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import { loadBookings } from './bookingApi.js'
+import Booking from './components/Booking.jsx'
+import { DEFAULT_HOURS } from './slots.js'
+
+const App = () => {
+  const [bookings, setBookings] = useState(loadBookings)
+
+  return (
+    <main className="bk">
+      <h1 className="bk__title">Holdfény Stúdió</h1>
+      <Booking bookings={bookings} setBookings={setBookings} hours={DEFAULT_HOURS} />
+    </main>
+  )
+}
+
+export default App
+```
+
 Azt a hibát, ami nem ütközés, szándékosan újra eldobjuk: az űrlap elkapja, és a gombja alatt megjeleníti az üzenetet.
 
 :::check Ellenőrzés
@@ -549,30 +572,47 @@ Foglalj valamit, és töltsd újra az oldalt: a foglalásod megvan, és az időp
 
 ### A tulajdonos füle: nyitvatartás és lemondás
 
-A nyitvatartás az `App` állapota lesz, minden változásnál mentve, egy második füllel, ami szerkeszti. Az `App.jsx`-ben:
+A nyitvatartás az `App` állapota lesz, minden változásnál mentve, egy második füllel, ami szerkeszti. Az új `App.jsx` (a cím alatt két fülgomb, az `aria-pressed` mondja meg, melyik aktív, alatta a kiválasztott fül):
 
 A `useEffect` a képernyő kirajzolása után futtat kódot, és újra, ha a listájában lévő érték változik: itt elmenti a nyitvatartást, valahányszor a `hours` változik.
 
 ```jsx file=src/App.jsx
 import { useEffect, useState } from 'react'
-import Admin from './components/Admin.jsx'
+import './App.css'
 import { loadBookings, loadHours, saveHours } from './bookingApi.js'
+import Admin from './components/Admin.jsx'
+import Booking from './components/Booking.jsx'
 
-// …az App-ban:
-const [tab, setTab] = useState('book')
-const [bookings, setBookings] = useState(loadBookings)
-const [hours, setHours] = useState(loadHours)
+const App = () => {
+  const [tab, setTab] = useState('book')
+  const [bookings, setBookings] = useState(loadBookings)
+  const [hours, setHours] = useState(loadHours)
 
-useEffect(() => {
-  saveHours(hours)
-}, [hours])
+  useEffect(() => {
+    saveHours(hours)
+  }, [hours])
 
-// …és a JSX-ben, a cím alatt a két fülgomb (az aria-pressed mondja meg, melyik aktív), aztán a kiválasztott fül:
-<div className="bk__tabs">
-  <button type="button" className="bk__tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>Foglalás</button>
-  <button type="button" className="bk__tab" aria-pressed={tab === 'manage'} onClick={() => setTab('manage')}>Kezelő</button>
-</div>
-{tab === 'book' ? <Booking bookings={bookings} setBookings={setBookings} hours={hours} /> : <Admin bookings={bookings} setBookings={setBookings} hours={hours} setHours={setHours} />}
+  return (
+    <main className="bk">
+      <h1 className="bk__title">Holdfény Stúdió</h1>
+      <div className="bk__tabs">
+        <button type="button" className="bk__tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>
+          Foglalás
+        </button>
+        <button type="button" className="bk__tab" aria-pressed={tab === 'manage'} onClick={() => setTab('manage')}>
+          Kezelő
+        </button>
+      </div>
+      {tab === 'book' ? (
+        <Booking bookings={bookings} setBookings={setBookings} hours={hours} />
+      ) : (
+        <Admin bookings={bookings} setBookings={setBookings} hours={hours} setHours={setHours} />
+      )}
+    </main>
+  )
+}
+
+export default App
 ```
 
 A `src/components/Admin.jsx` felsorolja a hétköznapokat (hétfővel kezdve) egy nyitva/zárva jelölőnégyzettel és két időmezővel, alatta pedig az összes foglalást lemondás gombbal:
@@ -643,7 +683,7 @@ const Admin = ({ bookings, setBookings, hours, setHours }) => {
 export default Admin
 ```
 
-Add a `formatTime` párját a `dates.js`-hez:
+Add hozzá a `dates.js`-hez a `formatTime` párját:
 
 ```js file=src/dates.js
 // "09:30" -> éjfél óta eltelt percek

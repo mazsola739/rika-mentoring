@@ -187,64 +187,288 @@ export default WorldMap
 
 Read the pieces. The sea is a rectangle with a **gradient** fill (`url(#sea)` points at the `linearGradient` in `defs`). Each island is a `<path>`: `blobPath` turns a centre, a radius and a seed number (so every island has its own wobble) into the path text `d`. A pin is a `<g>` (a group) moved to the place with `transform="translate(x y)"`; inside it the teardrop path and a white dot are drawn **relative to the pin's tip**, so the tip sits exactly on the point. The pin is a `role="button"` with `tabIndex={0}`, so you can Tab to it and press Enter, not only click.
 
-In `App` hold a `selected` id and show the map above the list. Make the list rows clickable the same way (a button that selects), and add `trip__row` / `is-selected` classes from the CSS. Selecting from the list or the map is the same state.
+We wire the map into `App` at the end of the next two steps: the id of the chosen place (`selected`) is a state, and choosing from the list or from the map means the same thing.
 
 ### Click the map to pin
 
 Now the real thing: replace the island select with **pointing**. The form changes from "add a place" to "start adding one": it only asks for the name and status, and then the page waits for a click on the map. That waiting is a small state: `pending`, either `null` or `{ name, status }`.
 
-```jsx file=src/App.jsx
-import { islandAt } from './world.js'
+`AddPlace` loses the island select and `onAdd`: on submit it calls `onStart({ name, status })`, and while `pending` is set it shows a message and a Cancel button instead of the form. Replace the whole file:
 
-// …in App:
-const [pending, setPending] = useState(null) // a place waiting to be pinned: { name, status }
-const [hint, setHint] = useState('')
+```jsx file=src/components/AddPlace.jsx
+import { useState } from 'react'
 
-// The map was clicked at (x, y): is it on an island?
-const pick = (x, y) => {
-  const island = islandAt(x, y)
-  if (!island) {
-    setHint('That is the sea. Click an island.')
-    return
+const AddPlace = ({ pending, onStart, onCancel }) => {
+  const [name, setName] = useState('')
+  const [status, setStatus] = useState('want')
+
+  const submit = (event) => {
+    event.preventDefault()
+    if (!name.trim()) return
+    onStart({ name: name.trim(), status })
+    setName('')
   }
-  const id = `p${Date.now()}`
-  setPlaces([...places, { id, name: pending.name, island: island.id, x, y, status: pending.status, note: '', photo: '' }])
-  setPending(null)
-  setHint('')
-  setSelected(id)
+
+  if (pending) {
+    return (
+      <p className="trip__pick">
+        <strong>{pending.name}</strong>: Now click an island on the map to pin it.{' '}
+        <button type="button" className="trip__button trip__button--ghost" onClick={onCancel}>
+          Cancel
+        </button>
+      </p>
+    )
+  }
+
+  return (
+    <form className="trip__form" onSubmit={submit}>
+      <input className="trip__input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Name of the new place" aria-label="Name of the new place" />
+      <select className="trip__input trip__select" value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Status">
+        <option value="want">Want to go</option>
+        <option value="been">Been there</option>
+      </select>
+      <button type="submit" className="trip__button">
+        Add
+      </button>
+    </form>
+  )
 }
+
+export default AddPlace
 ```
 
-`AddPlace` loses its island select and its `onAdd`: on submit it calls `onStart({ name, status })`; while `pending` is set it shows "Now click an island on the map to pin it." and a Cancel button instead of the form. The last question: the map gives us a click in **screen pixels**, but `islandAt` wants **map units**. The browser can convert, because it knows how it scaled the `viewBox`. In `WorldMap` keep a ref to the `svg` (`useRef` gives a box that holds a value, here the element itself, without drawing anything again), and on a click:
+The last question: the map gets a click in **screen pixels**, but `islandAt` wants **map units**. The browser can convert, because it knows how it scaled the `viewBox`. In `WorldMap` we keep a ref to the `svg` (`useRef` is a box that keeps a value without drawing again, here the element itself). It also gets the `picking`, `onPick` and, for zooming, `scale` props. The whole `src/components/WorldMap.jsx` is now:
 
 ```jsx file=src/components/WorldMap.jsx
 import { useRef } from 'react'
+import { ISLANDS, MAP_H, MAP_W, blobPath, regionById } from '../world.js'
 
-// …in WorldMap (it now also gets `picking` and `onPick` as props):
-const svgRef = useRef(null)
+// The shapes never change, so draw their outlines once.
+const PATHS = Object.fromEntries(ISLANDS.map((island, i) => [island.id, blobPath(island.cx, island.cy, island.r, i + 1)]))
+const PIN = 'M0 0C-10-12-14-18-14-24a14 14 0 1 1 28 0c0 6-4 12-14 24z'
 
-// Turn a click on the screen into a point on the map: the browser knows how the map was scaled to fit.
-const click = (event) => {
-  if (!picking) return
-  const svg = svgRef.current
-  const point = svg.createSVGPoint()
-  point.x = event.clientX
-  point.y = event.clientY
-  const spot = point.matrixTransform(svg.getScreenCTM().inverse())
-  onPick(spot.x, spot.y)
+const WorldMap = ({ places, selected, picking, scale, onSelect, onPick }) => {
+  const svgRef = useRef(null)
+
+  // Turn a click on the screen into a point on the map: the browser knows how the map was scaled.
+  const click = (event) => {
+    if (!picking) return
+    const svg = svgRef.current
+    const point = svg.createSVGPoint()
+    point.x = event.clientX
+    point.y = event.clientY
+    const spot = point.matrixTransform(svg.getScreenCTM().inverse())
+    onPick(spot.x, spot.y)
+  }
+
+  return (
+    <div className="trip__scroll">
+      <svg
+        ref={svgRef}
+        className={picking ? 'trip__map is-picking' : 'trip__map'}
+        style={{ width: `${scale * 100}%` }}
+        viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+        role="img"
+        aria-label="Map of Cloudreach"
+        onClick={click}
+      >
+        <defs>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#cfe8f3" />
+            <stop offset="1" stopColor="#a9d3e6" />
+          </linearGradient>
+        </defs>
+        <rect width={MAP_W} height={MAP_H} fill="url(#sea)" />
+
+        {ISLANDS.map((island) => (
+          <g key={island.id}>
+            <path d={PATHS[island.id]} fill="#e3ebe4" stroke="#b8c6bb" strokeWidth="1.5" />
+            <text x={island.cx} y={island.cy + island.r + 14} textAnchor="middle" className="trip__label">
+              {island.name}
+            </text>
+          </g>
+        ))}
+
+        {places.map((place) => (
+          <g
+            key={place.id}
+            transform={`translate(${place.x} ${place.y})`}
+            className={place.id === selected ? 'trip__pin is-selected' : 'trip__pin'}
+            role="button"
+            tabIndex={0}
+            aria-label={place.name}
+            onClick={(event) => {
+              event.stopPropagation() // a click on a pin must not count as a click on the sea too
+              onSelect(place.id)
+            }}
+            onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && onSelect(place.id)}
+          >
+            <path d={PIN} fill={place.status === 'been' ? '#017b6b' : '#f70677'} stroke="#fff" strokeWidth="2" />
+            <circle cx="0" cy="-24" r="5" fill="#fff" />
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
 }
 
-// …and on the <svg>: ref={svgRef} onClick={click} className={picking ? 'trip__map is-picking' : 'trip__map'}
-// …on each pin's onClick, first call event.stopPropagation(), so a click on a pin is not also a click on the sea.
+export default WorldMap
 ```
 
-`getScreenCTM()` is the matrix that maps map units to screen pixels; its **inverse** goes the other way. That one line is the whole secret of putting things on an SVG with the mouse. In `App`, pass `picking={Boolean(pending)}` and `onPick={pick}` to the map.
+`getScreenCTM()` is the matrix that turns map units into screen pixels; its **inverse** goes back. This one line is the whole secret of placing things on an SVG with the mouse.
 
 ### Zoom, a note and a photo
 
 Zoom is the width: the SVG is `width: ${scale * 100}%` inside a scrolling box, and the `viewBox` keeps everything in proportion (including the click conversion, which still works at any zoom). Two buttons change a `scale` state between 1 and 2.5, in steps of 0.5.
 
-The selected place gets a detail card (`src/components/Detail.jsx`): its island and region, a status select, a `textarea` for the note, and a photo with an upload and a remove button, all through `change(id, { … })`. The photo uses `readPhoto(file)` from `photo.js`, which gives back a small copy of the picture as text, so it can be saved with the place; the note is saved on every keystroke, because each change updates `places`. A "Delete place" button closes the card by also clearing `selected`.
+The chosen place gets a detail card: its island and region, a status select, a `textarea` for the note and a photo with upload and remove, all through `change(id, { … })`. The photo uses `readPhoto(file)` from `photo.js`, which returns a shrunk copy of the picture as text, so it can be saved with the place; the note is saved on every key press. The `readOnly` prop is for the last level. Create `src/components/Detail.jsx`:
+
+```jsx file=src/components/Detail.jsx
+import { useRef } from 'react'
+import { readPhoto } from '../photo.js'
+import { islandById, regionById } from '../world.js'
+
+const Detail = ({ place, readOnly, onChange, onRemove }) => {
+  const fileRef = useRef(null)
+
+  if (!place) {
+    return (
+      <section className="trip__card">
+        <p className="trip__meta">Choose a place on the map or in the list.</p>
+      </section>
+    )
+  }
+
+  const island = islandById(place.island)
+  const onFile = async (event) => {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (file) onChange(place.id, { photo: await readPhoto(file) })
+  }
+
+  return (
+    <section className="trip__card trip__detail">
+      <h2 className="trip__heading">{place.name}</h2>
+      <p className="trip__meta">
+        {island?.name} · {regionById(island?.region)?.name}
+      </p>
+      {!readOnly && (
+        <>
+          <label className="trip__field">
+            Status
+            <select className="trip__input" value={place.status} onChange={(event) => onChange(place.id, { status: event.target.value })}>
+              <option value="want">Want to go</option>
+              <option value="been">Been there</option>
+            </select>
+          </label>
+          <label className="trip__field">
+            Note
+            <textarea className="trip__input trip__textarea" value={place.note} onChange={(event) => onChange(place.id, { note: event.target.value })} />
+          </label>
+          {place.photo && <img className="trip__photo" src={place.photo} alt="" />}
+          <div className="trip__row-buttons">
+            <button type="button" className="trip__button trip__button--ghost" onClick={() => fileRef.current.click()}>
+              Add a photo
+            </button>
+            {place.photo && (
+              <button type="button" className="trip__button trip__button--ghost" onClick={() => onChange(place.id, { photo: '' })}>
+                Remove the photo
+              </button>
+            )}
+            <button type="button" className="trip__button trip__button--danger" onClick={() => onRemove(place.id)}>
+              Delete the place
+            </button>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+        </>
+      )}
+    </section>
+  )
+}
+
+export default Detail
+```
+
+Finally, wire it all up. The list rows are now buttons that choose a place (`trip__row` / `is-selected`), and editing moved to the detail card. The `pick` function gets the clicked spot: for the sea it shows a hint, for an island it adds the place. The whole `src/App.jsx`:
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import AddPlace from './components/AddPlace.jsx'
+import Detail from './components/Detail.jsx'
+import WorldMap from './components/WorldMap.jsx'
+import { SEED } from './seed.js'
+import { useLocalStorage } from './useLocalStorage.js'
+import { islandAt, islandById } from './world.js'
+
+const App = () => {
+  const [places, setPlaces] = useLocalStorage('travel-places', SEED)
+  const [selected, setSelected] = useState(null)
+  const [pending, setPending] = useState(null) // a place waiting to be pinned: { name, status }
+  const [hint, setHint] = useState('')
+  const [scale, setScale] = useState(1)
+
+  const place = places.find((item) => item.id === selected)
+  const change = (id, changes) => setPlaces(places.map((item) => (item.id === id ? { ...item, ...changes } : item)))
+  const remove = (id) => {
+    setPlaces(places.filter((item) => item.id !== id))
+    setSelected(null)
+  }
+
+  // The map was clicked at (x, y): is it on an island?
+  const pick = (x, y) => {
+    const island = islandAt(x, y)
+    if (!island) {
+      setHint('That is the sea. Click on an island.')
+      return
+    }
+    const id = `p${Date.now()}`
+    setPlaces([...places, { id, name: pending.name, island: island.id, x, y, status: pending.status, note: '', photo: '' }])
+    setPending(null)
+    setHint('')
+    setSelected(id)
+  }
+
+  const cancel = () => {
+    setPending(null)
+    setHint('')
+  }
+
+  return (
+    <main className="trip">
+      <h1 className="trip__title">Travel list</h1>
+      <p className="trip__meta">Cloudreach: a made-up world of sky islands</p>
+      <AddPlace pending={pending} onStart={setPending} onCancel={cancel} />
+      {hint && <p className="trip__hint" role="status">{hint}</p>}
+      <div className="trip__zoom">
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Zoom out" disabled={scale <= 1} onClick={() => setScale(scale - 0.5)}>
+          −
+        </button>
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Zoom in" disabled={scale >= 2.5} onClick={() => setScale(scale + 0.5)}>
+          +
+        </button>
+      </div>
+      <WorldMap places={places} selected={selected} picking={Boolean(pending)} scale={scale} onSelect={setSelected} onPick={pick} />
+      <ul className="trip__list">
+        {places.map((item) => (
+          <li key={item.id}>
+            <button type="button" className={item.id === selected ? 'trip__row is-selected' : 'trip__row'} aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>
+              <span className={item.status === 'been' ? 'trip__dot trip__dot--been' : 'trip__dot'} aria-hidden="true" />
+              <span>
+                <strong>{item.name}</strong> <span className="trip__meta">{islandById(item.island)?.name}</span>
+              </span>
+              <span className="trip__tag">{item.status === 'been' ? 'Been there' : 'Want to go'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Detail place={place} onChange={change} onRemove={remove} />
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Check
 The map shows twelve islands with their names and five pins, green for been and pink for want. Click a pin or a row: both highlight. Type a name and press "Add", then click an island: a pin appears right where you clicked, and the card opens. Click the sea: the hint says it is the sea, and nothing is added. Zoom in and click again: the pin still lands under the pointer. Write a note, add a photo, reload: all saved. The intermediate level is done: commit.
@@ -281,7 +505,7 @@ export const stats = (places) => {
 }
 ```
 
-A `Set` keeps each id once, so two places on the same island count one island. The map receives it as a `summary` prop (`const summary = stats(places)` in `App`), and each island decides its own look: a visited region gets its **region color**, the others stay a pale grey-green, and an island you have actually been to gets a darker outline:
+A `Set` keeps each id once, so two places on the same island count one island. The map receives it as a `summary` prop (`const summary = stats(places)` in `App`), and each island decides its own look: a visited region gets its **region color**, the others stay a pale grey-green, and an island you have actually been to gets a darker outline. Add `summary` to the props of `WorldMap` (`({ places, selected, picking, scale, summary, onSelect, onPick })`), and replace the old `{ISLANDS.map(…)}` block with:
 
 ```jsx file=src/components/WorldMap.jsx
 {ISLANDS.map((island) => {
@@ -291,13 +515,15 @@ A `Set` keeps each id once, so two places on the same island count one island. T
   return (
     <g key={island.id}>
       <path d={PATHS[island.id]} fill={regionSeen ? region.color : '#e3ebe4'} stroke={islandSeen ? '#1c2333' : '#b8c6bb'} strokeWidth={islandSeen ? 2.5 : 1.5} />
-      {/* …the label as before */}
+      <text x={island.cx} y={island.cy + island.r + 14} textAnchor="middle" className="trip__label">
+        {island.name}
+      </text>
     </g>
   )
 })}
 ```
 
-The same `summary` fills a small statistics card, `src/components/Summary.jsx`: islands visited out of twelve, regions out of four, and the two counts of places. Because it is all derived, changing one place's status to "been" lights up its whole region at once, and changing it back dims it again.
+The same `summary` fills a small statistics card, which also shows the share link (we write `shareUrl` next). Because everything is derived, changing a place to "been" lights up its whole region at once, and changing it back dims it again.
 
 ### A shareable map
 
@@ -325,23 +551,163 @@ export const shareUrl = (places) => `${location.origin}${location.pathname}${loc
 
 The places go into short lists (an array of arrays is much shorter as text than an array of objects), then into JSON text, then into `btoa`, which makes a link-safe text of letters and digits (`atob` is the way back). The notes and photos are left out on purpose, both to keep the link short and because they are yours. Decoding is wrapped in `try`, because anybody can type nonsense after the `#`.
 
-In `App`, opening such a link shows a **read-only** copy. The visible places are the shared ones if there are any, else yours:
+Now the statistics card: islands visited out of twelve, regions out of four, the two counts of places, the link in a read-only field (focusing it selects it all) and a "Copy link" button. The clipboard can be blocked, hence the `try`. `src/components/Summary.jsx`:
 
-```jsx file=src/App.jsx
-import { decodeShare } from './share.js'
+```jsx file=src/components/Summary.jsx
+import { shareUrl } from '../share.js'
 
-// …in App:
-const [shared, setShared] = useState(() => decodeShare(location.hash)) // a map somebody sent us, or null
-const places = shared ?? mine // rename your saved list from `places` to `mine` first
+const Summary = ({ places, summary }) => {
+  const url = shareUrl(places)
 
-const leaveShared = () => {
-  history.replaceState(null, '', location.pathname + location.search)
-  setShared(null)
-  setSelected(null)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      // no clipboard: the text can still be selected by hand
+    }
+  }
+
+  return (
+    <section className="trip__card">
+      <h2 className="trip__heading">Statistics</h2>
+      <div className="trip__numbers">
+        <div>
+          <strong>
+            {summary.islands}/{summary.islandsTotal}
+          </strong>
+          <span>islands visited</span>
+        </div>
+        <div>
+          <strong>
+            {summary.regions}/{summary.regionsTotal}
+          </strong>
+          <span>regions visited</span>
+        </div>
+        <div>
+          <strong>{summary.been}</strong>
+          <span>places been to</span>
+        </div>
+        <div>
+          <strong>{summary.want}</strong>
+          <span>places to go</span>
+        </div>
+      </div>
+      <h3 className="trip__subheading">Share link</h3>
+      <div className="trip__form">
+        <input className="trip__input" readOnly value={url} aria-label="Share link" onFocus={(event) => event.target.select()} />
+        <button type="button" className="trip__button" onClick={copy}>
+          Copy link
+        </button>
+      </div>
+    </section>
+  )
 }
+
+export default Summary
 ```
 
-Hide the add form and show a banner with a "Back to my own map" button (calling `leaveShared`) while `shared` is set; pass `readOnly={Boolean(shared)}` to `Detail`, which hides the editing controls. In the `Summary` card, show `shareUrl(places)` in a read-only text field (select it all on focus), and a "Copy link" button that calls `navigator.clipboard.writeText(url)` inside `try`: the clipboard may be blocked, and then you can still select the text by hand.
+In `App`, opening such a link shows a **read-only** copy. The places on screen are the shared ones if there are any, otherwise yours (which is why the saved list is now called `mine`). While `shared` is set, a banner takes the place of the form, and `Detail` in `readOnly` mode hides the editing controls. The whole `src/App.jsx`:
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import AddPlace from './components/AddPlace.jsx'
+import Detail from './components/Detail.jsx'
+import Summary from './components/Summary.jsx'
+import WorldMap from './components/WorldMap.jsx'
+import { SEED } from './seed.js'
+import { decodeShare } from './share.js'
+import { stats } from './stats.js'
+import { useLocalStorage } from './useLocalStorage.js'
+import { islandAt, islandById } from './world.js'
+
+const App = () => {
+  const [mine, setMine] = useLocalStorage('travel-places', SEED)
+  const [shared, setShared] = useState(() => decodeShare(location.hash)) // a map somebody sent us, or null
+  const [selected, setSelected] = useState(null)
+  const [pending, setPending] = useState(null) // a place waiting to be pinned: { name, status }
+  const [hint, setHint] = useState('')
+  const [scale, setScale] = useState(1)
+
+  const places = shared ?? mine
+  const summary = stats(places)
+  const place = places.find((item) => item.id === selected)
+  const change = (id, changes) => setMine(mine.map((item) => (item.id === id ? { ...item, ...changes } : item)))
+  const remove = (id) => {
+    setMine(mine.filter((item) => item.id !== id))
+    setSelected(null)
+  }
+
+  // The map was clicked at (x, y): is it on an island?
+  const pick = (x, y) => {
+    const island = islandAt(x, y)
+    if (!island) {
+      setHint('That is the sea. Click on an island.')
+      return
+    }
+    const id = `p${Date.now()}`
+    setMine([...mine, { id, name: pending.name, island: island.id, x, y, status: pending.status, note: '', photo: '' }])
+    setPending(null)
+    setHint('')
+    setSelected(id)
+  }
+
+  const cancel = () => {
+    setPending(null)
+    setHint('')
+  }
+
+  const leaveShared = () => {
+    history.replaceState(null, '', location.pathname + location.search)
+    setShared(null)
+    setSelected(null)
+  }
+
+  return (
+    <main className="trip">
+      <h1 className="trip__title">Travel list</h1>
+      <p className="trip__meta">Cloudreach: a made-up world of sky islands</p>
+      {shared ? (
+        <p className="trip__pick">
+          You are looking at somebody else's map.{' '}
+          <button type="button" className="trip__button" onClick={leaveShared}>
+            Back to my map
+          </button>
+        </p>
+      ) : (
+        <AddPlace pending={pending} onStart={setPending} onCancel={cancel} />
+      )}
+      {hint && <p className="trip__hint" role="status">{hint}</p>}
+      <div className="trip__zoom">
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Zoom out" disabled={scale <= 1} onClick={() => setScale(scale - 0.5)}>
+          −
+        </button>
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Zoom in" disabled={scale >= 2.5} onClick={() => setScale(scale + 0.5)}>
+          +
+        </button>
+      </div>
+      <WorldMap places={places} selected={selected} picking={Boolean(pending)} scale={scale} summary={summary} onSelect={setSelected} onPick={pick} />
+      <ul className="trip__list">
+        {places.map((item) => (
+          <li key={item.id}>
+            <button type="button" className={item.id === selected ? 'trip__row is-selected' : 'trip__row'} aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>
+              <span className={item.status === 'been' ? 'trip__dot trip__dot--been' : 'trip__dot'} aria-hidden="true" />
+              <span>
+                <strong>{item.name}</strong> <span className="trip__meta">{islandById(item.island)?.name}</span>
+              </span>
+              <span className="trip__tag">{item.status === 'been' ? 'Been there' : 'Want to go'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Detail place={place} readOnly={Boolean(shared)} onChange={change} onRemove={remove} />
+      <Summary places={places} summary={summary} />
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Check
 The map's visited regions are colored: with the seed, Northern Drift and Amber Reach (a green and a gold area), the others pale. Change "Lantern festival" to "been": the Southern Lanterns light up in coral, the statistics go to 3 of 12 islands and 3 of 4 regions. Copy the link, open it in a private window: the same pins appear, no editing, and a banner. The lesson is done: commit.

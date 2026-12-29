@@ -240,6 +240,10 @@ const clear = () => {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
 }
+// …in the JSX, next to Undo:
+<button type="button" className="paint__tool" onClick={clear}>
+  Clear
+</button>
 ```
 
 ### Saving the picture
@@ -293,7 +297,7 @@ const redo = () => {
   countSteps()
 }
 
-// …in onPointerDown, where the snapshot is pushed: redoStack.current = []
+// …in onPointerDown, where the snapshot is taken, and in clear as well: redoStack.current = []
 ```
 
 Replace `undoCount` with `steps` (`disabled={steps.undo === 0}`, and a second button for redo with `steps.redo === 0`), and call `countSteps()` where `setUndoCount` was.
@@ -336,7 +340,21 @@ const onPointerMove = (event) => {
 }
 ```
 
-Add the three names to the tool buttons (`['brush', 'eraser', 'line', 'rect', 'ellipse']`). An ellipse is drawn from its centre (the middle of the two points) and its two radii (half the width and half the height, never
+The tool buttons now get five tools, each with its own label:
+
+```jsx file=src/App.jsx
+// …above App:
+const TOOLS = { brush: 'Brush', eraser: 'Eraser', line: 'Line', rect: 'Rectangle', ellipse: 'Ellipse' }
+
+// …in the JSX, instead of the loop that makes the two tool buttons:
+{Object.entries(TOOLS).map(([name, label]) => (
+  <button key={name} type="button" className={tool === name ? 'paint__tool is-active' : 'paint__tool'} aria-pressed={tool === name} onClick={() => setTool(name)}>
+    {label}
+  </button>
+))}
+```
+
+An ellipse is drawn from its centre (the middle of the two points) and its two radii (half the width and half the height, never
 negative: `Math.abs`). `rect` takes a corner and a size, which may be negative when you drag up and to the left, and that works.
 
 ### Pen pressure

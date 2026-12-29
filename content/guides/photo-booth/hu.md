@@ -215,7 +215,46 @@ export const applyFilter = (ctx, width, height, name) => {
 
 A `mono` számai azt mutatják, mennyit lát a szem az egyes színekből (a zöldből a legtöbbet). A `sepia` a három színt meleg barna árnyalatokká keveri. A lista egy `Uint8ClampedArray`: a 255 fölötti vagy 0 alatti értékeket magától levágja, így a `pop` és a `dusk` nem kér ellenőrzést. Egy igazi játékban vagy szerkesztőben ez a ciklus a videokártya dolga volna; 480x360 pixelnél minden képkockán elég gyors. A `willReadFrequently: true`, amit a `getContext`-nek már átadunk, azt kéri a böngészőtől, hogy ezt a canvast olyan helyen tartsa, ahol a visszaolvasás olcsó.
 
-Kösd be. A `Stage` kap egy `filter` propot, rajzolás után alkalmazza (`applyFilter(ctx, WIDTH, HEIGHT, filter)` a `requestAnimationFrame` sor előtt), és bekerül a függőséglistába. Az `App`-ban egy `filter` állapot és egy gombsor:
+Kösd be. A `Stage` kap egy `filter` propot, rajzolás után alkalmazza (az `applyFilter` sor), és a `filter` bekerül a függőséglistába:
+
+```jsx file=src/components/Stage.jsx
+import { useEffect } from 'react'
+import { applyFilter } from '../filters.js'
+import { drawPattern } from '../pattern.js'
+
+export const WIDTH = 480
+export const HEIGHT = 360
+
+// A kép, amit látsz (és amit lefotóznak): egy canvas, minden animációs képkockán újrarajzolva.
+const Stage = ({ canvasRef, video, filter }) => {
+  useEffect(() => {
+    const ctx = canvasRef.current.getContext('2d', { willReadFrequently: true })
+    let frame
+    const draw = (time) => {
+      ctx.save()
+      ctx.translate(WIDTH, 0)
+      ctx.scale(-1, 1) // tükrözzük, mint egy tükör
+      if (video) ctx.drawImage(video, 0, 0, WIDTH, HEIGHT)
+      else drawPattern(ctx, WIDTH, HEIGHT, time)
+      ctx.restore()
+      applyFilter(ctx, WIDTH, HEIGHT, filter)
+      frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [canvasRef, video, filter])
+
+  return (
+    <div className="booth__stage">
+      <canvas ref={canvasRef} className="booth__canvas" width={WIDTH} height={HEIGHT} />
+    </div>
+  )
+}
+
+export default Stage
+```
+
+Az `App`-ban egy `filter` állapot és egy gombsor:
 
 ```jsx file=src/App.jsx
 import { FILTERS } from './filters.js'
@@ -285,18 +324,62 @@ const run = async () => {
 }
 ```
 
-Minden `await` után az oldal már nem biztos, hogy megvan, ezért megkérdezzük az `alive.current`-et, és leállunk. A `Stage` mutatja a nagy számot és a villanást: add át a `count`-ot és a `flash`-t propként, és tedd a színpad `div`-jébe, a canvas után:
+Minden `await` után az oldal már nem biztos, hogy megvan, ezért megkérdezzük az `alive.current`-et, és leállunk. A `Stage` mutatja a nagy számot és a villanást: megkapja a `count`-ot és a `flash`-t propként, és a canvas után rajzolja ki őket:
 
 ```jsx file=src/components/Stage.jsx
-{count > 0 && (
-  <div className="booth__count" aria-live="assertive">
-    {count}
-  </div>
-)}
-{flash && <div className="booth__flash" />}
+import { useEffect } from 'react'
+import { applyFilter } from '../filters.js'
+import { drawPattern } from '../pattern.js'
+
+export const WIDTH = 480
+export const HEIGHT = 360
+
+// A kép, amit látsz (és amit lefotóznak): egy canvas, minden animációs képkockán újrarajzolva.
+const Stage = ({ canvasRef, video, filter, count, flash }) => {
+  useEffect(() => {
+    const ctx = canvasRef.current.getContext('2d', { willReadFrequently: true })
+    let frame
+    const draw = (time) => {
+      ctx.save()
+      ctx.translate(WIDTH, 0)
+      ctx.scale(-1, 1) // tükrözzük, mint egy tükör
+      if (video) ctx.drawImage(video, 0, 0, WIDTH, HEIGHT)
+      else drawPattern(ctx, WIDTH, HEIGHT, time)
+      ctx.restore()
+      applyFilter(ctx, WIDTH, HEIGHT, filter)
+      frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [canvasRef, video, filter])
+
+  return (
+    <div className="booth__stage">
+      <canvas ref={canvasRef} className="booth__canvas" width={WIDTH} height={HEIGHT} />
+      {count > 0 && (
+        <div className="booth__count" aria-live="assertive">
+          {count}
+        </div>
+      )}
+      {flash && <div className="booth__flash" />}
+    </div>
+  )
+}
+
+export default Stage
 ```
 
-Az `aria-live="assertive"` hatására a képernyőolvasó felolvassa az egyes számokat. A fotó gombot cseréld `<button … disabled={busy || camera.status === 'loading'} onClick={run}>`-ra, aminek a szövege a kép sorszáma, amíg `busy`.
+Az `aria-live="assertive"` hatására a képernyőolvasó felolvassa az egyes számokat. A fotó gombot cseréld olyanra, ami a `run`-t indítja, és felvétel közben a kép sorszámát mutatja. A régi egyetlen fotóra már nincs szükség: töröld a `const [photo, setPhoto] = useState('')` sort és a `{photo && <img … />}` sort.
+
+```jsx file=src/App.jsx
+// …a JSX-ben, a „Fotó” gomb helyett:
+<button type="button" className="booth__button" disabled={busy || camera.status === 'loading'} onClick={run}>
+  {busy ? `${Math.min(shots.length + 1, SHOTS)}. kép / ${SHOTS}` : done ? 'Újra' : 'Fotózás'}
+</button>
+
+// …és a Stage megkapja a két új értéket:
+<Stage canvasRef={canvasRef} video={camera.video} filter={filter} count={count} flash={flash} />
+```
 
 ### A fotócsík
 
@@ -383,6 +466,7 @@ A csíkot állapotban tartani, és kézzel frissíteni, valahányszor valami vá
 Egy keret csak másik módja ugyanannak a négy képnek a megrajzolására. Adj a `src/strip.js`-hez két elrendezést és egy függvényt, ami választ. A filmszalag ugyanaz az oszlop sötét alapon, lyukakkal a szélein; a polaroid a képeket 2x2-es rácsba teszi krémszínű papíron, széles alsó margóval. Előbb alakítsd a régi `buildStrip`-et egy `column` függvénnyé egy `dark` opcióval, aztán add hozzá a lyukakat és a polaroidot:
 
 ```js file=src/strip.js
+// …a SHOTS, a paper és a snapshot marad; a régi buildStrip helyére:
 export const FRAMES = ['plain', 'film', 'polaroid']
 
 const column = (shots, caption, dark) => {
@@ -427,7 +511,26 @@ export const buildStrip = (shots, frame, caption) => {
 }
 ```
 
-A polaroidban az `i % 2` az oszlop (0, 1, 0, 1), a `Math.floor(i / 2)` a sor (0, 0, 1, 1): egy módja, hogy egy listát rácsba rakj, még használni fogod. Az `App`-ban tarts egy `frame` állapotot (`useState('plain')`), add át a `buildStrip(shots, frame, caption)`-nak, tedd a `frame`-et a `useMemo` függőségei közé, és mutass egy gombsort, mint a szűrőknél (`FRAMES.map(...)`). Mivel a kép számolt, **a keret váltása azonnal újrarajzolja**, újrafotózás nélkül.
+A polaroidban az `i % 2` az oszlop (0, 1, 0, 1), a `Math.floor(i / 2)` a sor (0, 0, 1, 1): egy módja, hogy egy listát rácsba rakj, még használni fogod. Az `App`-ban tarts egy `frame` állapotot (`useState('plain')`), add át a `buildStrip(shots, frame, caption)`-nak, tedd a `frame`-et a `useMemo` függőségei közé, és mutass egy gombsort, mint a szűrőknél, magyar feliratokkal (az alábbi `buildStrip` import a két régi `strip.js`-es import helyére kerül). Mivel a kép számolt, **a keret váltása azonnal újrarajzolja**, újrafotózás nélkül.
+
+```jsx file=src/App.jsx
+import { buildStrip, FRAMES, SHOTS, snapshot } from './strip.js'
+
+const FRAME_NAMES = { plain: 'Fotócsík', film: 'Filmszalag', polaroid: 'Polaroid' }
+
+// …az App-ban (az új picture sor a régi helyére kerül):
+const [frame, setFrame] = useState('plain')
+const picture = useMemo(() => (done ? buildStrip(shots, frame, `Fotófülke · ${new Date().toLocaleDateString()}`) : null), [shots, frame, done])
+
+// …a JSX-ben, az eredménykártyában, a kép fölött:
+<div className="booth__row" role="group" aria-label="Keret">
+  {FRAMES.map((name) => (
+    <button key={name} type="button" className={frame === name ? 'booth__chip is-on' : 'booth__chip'} aria-pressed={frame === name} onClick={() => setFrame(name)}>
+      {FRAME_NAMES[name]}
+    </button>
+  ))}
+</div>
+```
 
 ### Lapozgató
 
@@ -451,7 +554,17 @@ const Flipbook = ({ urls }) => {
 export default Flipbook
 ```
 
-A függvényes forma, a `setIndex((i) => …)` a **legfrissebb** értéket kapja, így az időzítőnek nincs szüksége az `index`-re a függőségei között. Kis JPEG-ekkel etesd: `const flipUrls = useMemo(() => shots.map((shot) => shot.toDataURL('image/jpeg', 0.7)), [shots])`, és mutasd a `<Flipbook urls={flipUrls} />`-ot az eredménykártyában.
+A függvényes forma, a `setIndex((i) => …)` a **legfrissebb** értéket kapja, így az időzítőnek nincs szüksége az `index`-re a függőségei között. Kis JPEG-ekkel etesd: `const flipUrls = useMemo(() => shots.map((shot) => shot.toDataURL('image/jpeg', 0.7)), [shots])`, és mutasd a `<Flipbook />`-ot az eredménykártyában:
+
+```jsx file=src/App.jsx
+import Flipbook from './components/Flipbook.jsx'
+
+// …az App-ban:
+const flipUrls = useMemo(() => shots.map((shot) => shot.toDataURL('image/jpeg', 0.7)), [shots])
+
+// …a JSX-ben, az eredménykártyában, a kép alatt:
+<Flipbook urls={flipUrls} />
+```
 
 ### Galéria, ami emlékszik
 
@@ -488,7 +601,31 @@ const removeFromGallery = (index) => {
 }
 ```
 
-A `useState(loadGallery)` egy függvényt ad át, így az olvasás egyszer fut, az elején. Adj egy „Mentés a galériába” gombot a „Letöltés” mellé, és egy galéria-szakaszt a mentett képekkel `<img>`-ként, mindegyiken törlés gombbal (osztályok: `booth__gallery`, `booth__gallery-item`, `booth__icon`).
+A `useState(loadGallery)` egy függvényt ad át, így az olvasás egyszer fut, az elején. Adj egy „Mentés a galériába” gombot a „Letöltés” mellé, és egy galéria-szakaszt a mentett képekkel `<img>`-ként, mindegyiken törlés gombbal:
+
+```jsx file=src/App.jsx
+// …a JSX-ben, a „Letöltés” link mellett:
+<button type="button" className="booth__button" onClick={save}>
+  Mentés a galériába
+</button>
+
+// …az eredménykártya után, a </main> előtt:
+{gallery.length > 0 && (
+  <section className="booth__card">
+    <h2 className="booth__heading">Galéria</h2>
+    <ul className="booth__gallery">
+      {gallery.map((src, index) => (
+        <li key={index} className="booth__gallery-item">
+          <img src={src} alt="" />
+          <button type="button" className="booth__icon" aria-label="Törlés" onClick={() => removeFromGallery(index)}>
+            ×
+          </button>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+```
 
 :::check Ellenőrzés
 Egy felvétel után váltogass a „Fotócsík”, a „Filmszalag” és a „Polaroid” között: az eredmény rögtön változik. A lapozgató ciklusban játssza a négy képedet. A „Mentés a galériába” egy bélyegképet ad hozzá; töltsd újra, és még megvan; a kereszt eltávolítja. Letiltott kamerával mindez működik a tesztképpel. A lecke kész: commitold.

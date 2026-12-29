@@ -190,6 +190,7 @@ Minden tétel egy sor: a megjegyzés, az összeg előjellel és egy törlés gom
 nincs semmi (a sorok `key`-e egyedi azonosító, amiből a React megkülönbözteti őket):
 
 ```jsx file=src/App.jsx
+// …a JSX-ben, az űrlap alatt:
 {entries.length === 0 ? (
   <p className="wallet__empty">Még nincs tétel. Tedd be az első érmét!</p>
 ) : (
@@ -228,8 +229,11 @@ Ha ugyanazt adja vissza, a React nem lát változást, és az oldal nem frissül
 A pénznek oka van: étel, játék, ajándék. Minden tétel kap egy `category` mezőt. A kategóriák egy állandó lista az
 `EntryForm.jsx` tetején, az űrlap pedig kap hozzá egy `<select>`-et (ez is vezérelt, mint a beviteli mezők):
 
+Egy kategóriának két neve van: egy rövid **azonosító** (`food`), amit a tétel tárol (a mintaadatok is ezt használják), és egy **felirat**, amit a képernyőn látsz. Így a szűrő akkor is egyezik, ha a felirat más nyelvű.
+
 ```jsx file=src/components/EntryForm.jsx
-export const CATEGORIES = ['Zsebpénz', 'Ajándék', 'Étel', 'Játék', 'Egyéb']
+export const CATEGORIES = ['allowance', 'gift', 'food', 'games', 'other']
+export const LABELS = { allowance: 'Zsebpénz', gift: 'Ajándék', food: 'Étel', games: 'Játék', other: 'Egyéb' }
 
 // …az EntryForm-ban, a többi állapot mellett:
 const [category, setCategory] = useState(CATEGORIES[0])
@@ -241,7 +245,7 @@ onAdd({ type, amount: value, category, note: note.trim() })
 <select className="wallet__select" value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Kategória">
   {CATEGORIES.map((name) => (
     <option key={name} value={name}>
-      {name}
+      {LABELS[name]}
     </option>
   ))}
 </select>
@@ -251,13 +255,15 @@ Az `App` listájában mutasd a kategóriát és a dátumot a megjegyzés alatt. 
 
 ```jsx file=src/App.jsx
 <span className="wallet__note">
-  {entry.note || entry.category}
+  {entry.note || LABELS[entry.category]}
   <br />
   <span className="wallet__category">
-    {entry.category} · {entry.date.slice(0, 10)}
+    {LABELS[entry.category]} · {entry.date.slice(0, 10)}
   </span>
 </span>
 ```
+
+Az `App` elején importáld a feliratokat (a szűrőnél ez a sor bővül): `import { LABELS } from './components/EntryForm.jsx'`.
 
 Az `entry.date` egy `2026-03-14T12:00:00.000Z` formájú szöveg; a `slice(0, 10)` az első tíz karaktert tartja meg, a napot.
 
@@ -268,7 +274,7 @@ A szűrőgombok egyszerre egy kategóriát mutatnak. A szűrő állapot, a mutat
 
 ```jsx file=src/App.jsx
 import { useReducer, useState } from 'react'
-import { CATEGORIES } from './components/EntryForm.jsx'
+import { CATEGORIES, LABELS } from './components/EntryForm.jsx'
 
 // …az App-ban:
 const [filter, setFilter] = useState('Mind')
@@ -284,7 +290,7 @@ const visible = filter === 'Mind' ? entries : entries.filter((entry) => entry.ca
       aria-pressed={filter === name}
       onClick={() => setFilter(name)}
     >
-      {name}
+      {name === 'Mind' ? name : LABELS[name]}
     </button>
   ))}
 </div>
@@ -312,8 +318,9 @@ Majd az `App`-ban: a százalék az egyenleg osztva a céllal, kerekítve és 0 �
 egy tartományba szorít egy számot). Egy szám mező állítja a célt, egy sáv mutatja a haladást százalékos szélességgel:
 
 ```jsx file=src/App.jsx
-// …az App-ban, a balance mellett:
+// …az App-ban: ezt a sort a régi `const { entries } = wallet` helyére tedd
 const { entries, goal } = wallet
+// …ezt pedig a `const balance` sor alá
 const percent = goal > 0 ? Math.min(100, Math.max(0, Math.round((balance / goal) * 100))) : 0
 
 // …a JSX-ben, az egyenleg alatt:

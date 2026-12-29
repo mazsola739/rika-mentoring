@@ -39,11 +39,14 @@ Nyisd meg a `src/seed.js` fájlt. A tábla egy fix méretű lap, `900 x 560` pix
 
 Az `App`-ban az egész a mentő hookban él: a `useLocalStorage` úgy működik, mint a `useState` (egy érték, amit a React megjegyez; beállításkor újrarajzol), és a böngésző `localStorage`-ában is megőrzi. Egy segéd, a `setItems`, az aktuális tábla elemeit változtatja; minden más erre épül:
 
+A `pin` új elemet csinál a lépcső következő helyén (`startSpot`, hogy az új elemek kupaca ne takarja egymást), a verem tetején (`nextZ`), plusz a típusa mezőivel. A `readPhoto` beolvassa a kiválasztott fájlt, és egy kis JPEG-szöveggé zsugorítja, hogy pár kép elférjen a `localStorage`-ban. Az `event.target.value = ''` lehetővé teszi, hogy kétszer egymás után ugyanazt a fájlt válaszd. A „Kép feltöltése” gomb egy rejtett `<input type="file">`-ra kattint a [[ref]]-jén át (`useRef`: egy doboz, aminek a `.current`-jében itt a mező van). Alatta a JSX-ben a gombok és a tábla. Ez a teljes `src/App.jsx`:
+
 ```jsx file=src/App.jsx
 import { useRef } from 'react'
 import './App.css'
 import { readPhoto } from './photo.js'
 import { BOARD_H, BOARD_W, nextZ, SEED, startSpot } from './seed.js'
+import Item from './components/Item.jsx'
 import { useLocalStorage } from './useLocalStorage.js'
 
 const App = () => {
@@ -63,38 +66,35 @@ const App = () => {
     event.target.value = ''
     if (file) pin({ type: 'image', src: await readPhoto(file) }, { w: 200, h: 200 })
   }
-  // …
-}
-```
 
-A `pin` új elemet csinál a lépcső következő helyén (`startSpot`, hogy az új elemek kupaca ne takarja egymást), a verem tetején (`nextZ`), plusz a típusa mezőivel. A `readPhoto` beolvassa a kiválasztott fájlt, és egy kis JPEG-szöveggé zsugorítja, hogy pár kép elférjen a `localStorage`-ban. Az `event.target.value = ''` lehetővé teszi, hogy kétszer egymás után ugyanazt a fájlt válaszd. A „Kép feltöltése” gomb egy rejtett `<input type="file">`-ra kattint a [[ref]]-jén át (`useRef`: egy doboz, aminek a `.current`-jében itt a mező van). Most a gombok és a tábla a JSX-ben:
-
-```jsx file=src/App.jsx
-return (
-  <main className="mood">
-    <h1 className="mood__title">Inspirációs tábla</h1>
-    <div className="mood__row">
-      <button type="button" className="mood__button" onClick={() => pin({ type: 'note', text: '' }, { w: 200, h: 130 })}>
-        Jegyzet
-      </button>
-      <button type="button" className="mood__button" onClick={() => pin({ type: 'color', color: '#01c5ac' }, { w: 110, h: 110 })}>
-        Szín
-      </button>
-      <button type="button" className="mood__button" onClick={() => fileRef.current.click()}>
-        Kép feltöltése
-      </button>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-    </div>
-    <div className="mood__scroll">
-      <div className="mood__board" style={{ width: BOARD_W, height: BOARD_H }}>
-        {board.items.length === 0 && <p className="mood__empty">A tábla üres. Tűzz fel egy jegyzetet, egy színt vagy egy képet.</p>}
-        {board.items.map((item) => (
-          <Item key={item.id} item={item} onChange={change} onRemove={remove} />
-        ))}
+  return (
+    <main className="mood">
+      <h1 className="mood__title">Inspirációs tábla</h1>
+      <div className="mood__row">
+        <button type="button" className="mood__button" onClick={() => pin({ type: 'note', text: '' }, { w: 200, h: 130 })}>
+          Jegyzet
+        </button>
+        <button type="button" className="mood__button" onClick={() => pin({ type: 'color', color: '#01c5ac' }, { w: 110, h: 110 })}>
+          Szín
+        </button>
+        <button type="button" className="mood__button" onClick={() => fileRef.current.click()}>
+          Kép feltöltése
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       </div>
-    </div>
-  </main>
-)
+      <div className="mood__scroll">
+        <div className="mood__board" style={{ width: BOARD_W, height: BOARD_H }}>
+          {board.items.length === 0 && <p className="mood__empty">A tábla üres. Tűzz fel egy jegyzetet, egy színt vagy egy képet.</p>}
+          {board.items.map((item) => (
+            <Item key={item.id} item={item} onChange={change} onRemove={remove} />
+          ))}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+export default App
 ```
 
 A tábla a CSS-ben `position: relative`, az elemek pedig `position: absolute`, így a `left` és a `top` a tábla sarkától mérődik: pontosan a mi `x`-ünk és `y`-unk. Most a `src/components/Item.jsx`, egyelőre húzás nélkül:
@@ -122,7 +122,7 @@ const Item = ({ item, onChange, onRemove }) => (
 export default Item
 ```
 
-(Add hozzá az `App`-hoz az `import Item from './components/Item.jsx'` sort.) Egy komponens háromféle elemhez: mindegyiknek egy `item.type === '…' && …` sor. Az `<input type="color">` a böngésző saját színválasztója. A `const Item = ({ … }) => …` nyílfüggvényként írt komponens, a kapcsos zárójelben lévők pedig a szülőtől kapott [[propjai|props]].
+Egy komponens háromféle elemhez: mindegyiknek egy `item.type === '…' && …` sor. Az `<input type="color">` a böngésző saját színválasztója. A `const Item = ({ … }) => …` nyílfüggvényként írt komponens, a kapcsos zárójelben lévők pedig a szülőtől kapott [[propjai|props]].
 
 :::check Ellenőrzés
 A seed tábla három színes négyzetet és két jegyzetet mutat egy pontozott lapon. A „Jegyzet” egy új sárga jegyzetet tűz ki: írj bele. A „Szín” egy színmintát tűz ki: válassz másik színt. A „Kép feltöltése” a te képedet tűzi ki. A kereszt (amikor egy elem fölé viszed az egeret) töröl. Töltsd újra: minden megvan. A kezdő szint kész: commitold.
@@ -180,10 +180,36 @@ const Item = ({ item, onChange, onRemove }) => {
     setLive(null)
     start.current = null
   }
-  // …
+
+  return (
+    <div
+      className={`mood__item mood__item--${item.type}${live ? ' is-moving' : ''}`}
+      style={{ left: now.x, top: now.y, width: now.w, height: now.h, zIndex: item.z, background: item.type === 'color' ? item.color : undefined }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    >
+      {item.type === 'image' && <img className="mood__img" src={item.src} alt="" />}
+      {item.type === 'note' && <textarea data-nodrag className="mood__text" value={item.text} aria-label="Jegyzet szövege" placeholder="Új gondolat…" onChange={(event) => onChange(item.id, { text: event.target.value })} />}
+      {item.type === 'color' && (
+        <label data-nodrag className="mood__swatch">
+          <input type="color" value={item.color} aria-label="Szín" onChange={(event) => onChange(item.id, { color: event.target.value })} />
+          <span>{item.color}</span>
+        </label>
+      )}
+      <button type="button" data-nodrag className="mood__remove" aria-label="Törlés" onClick={() => onRemove(item.id)}>
+        ×
+      </button>
+      <span className="mood__grip" data-handle="resize" />
+    </div>
+  )
+}
+
+export default Item
 ```
 
-És a gyökér `div`-en: `onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}`, a hely az `item` helyett a `now`-ból (`left: now.x, top: now.y, width: now.w, height: now.h`), az `is-moving` osztály, amíg a `live` be van állítva, és egy kis sarokfogantyú az utolsó gyerekként: `<span className="mood__grip" data-handle="resize" />`. Jelöld `data-nodrag`-gal azokat a részeket, amelyek **nem** indíthatnak húzást: a szövegmezőt, a színcímkét és a törlés gombot. Ezek kattintásai és a gépelés ekkor a megszokott módon működnek (az `event.target.closest('[data-nodrag]')` a megkattintott elemet és a szüleit nézi).
+A `return` a gyökér `div`-en kapja meg a változásokat: `onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}`, a hely az `item` helyett a `now`-ból (`left: now.x, top: now.y, width: now.w, height: now.h`), az `is-moving` osztály, amíg a `live` be van állítva, és egy kis sarokfogantyú az utolsó gyerekként: `<span className="mood__grip" data-handle="resize" />`. Jelöld `data-nodrag`-gal azokat a részeket, amelyek **nem** indíthatnak húzást: a szövegmezőt, a színcímkét és a törlés gombot. Ezek kattintásai és a gépelés ekkor a megszokott módon működnek (az `event.target.closest('[data-nodrag]')` a megkattintott elemet és a szüleit nézi).
 
 A húzás és az átméretezés ugyanaz a kód: a start másolat megjegyzi a méretet és a helyet; a `move` az `x, y`-t vagy a `w, h`-t változtatja. A `clamp` a lapon tartja az elemet (a `MIN` pedig megakadályozza, hogy a semmivé zsugorodjon). A CSS-ben az elemeken `touch-action: none` van, így egy ujj húz a görgetés helyett.
 
@@ -251,6 +277,7 @@ const addBoard = (name) => {
   setSelected(null)
 }
 
+// …a fájl tetején: import Tabs from './components/Tabs.jsx'
 // …a JSX-ben, a cím alatt:
 <Tabs data={data} onSwitch={(id) => { setData({ ...data, current: id }); setSelected(null) }} onAdd={addBoard} />
 ```
@@ -307,7 +334,7 @@ const Pictures = ({ onPin }) => {
 export default Pictures
 ```
 
-Három állapot (töltés, kész, hiba), a `cancelled` őr egy túl későn érkező válasz ellen: az effekt a komponens megjelenése után fut, a takarítása pedig beállítja a `cancelled`-t, így a késő választ figyelmen kívül hagyjuk. Mutasd a tábla alatt: `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
+Három állapot (töltés, kész, hiba), a `cancelled` őr egy túl későn érkező válasz ellen: az effekt a komponens megjelenése után fut, a takarítása pedig beállítja a `cancelled`-t, így a késő választ figyelmen kívül hagyjuk. Az `App`-ban importáld (`import Pictures from './components/Pictures.jsx'`), és mutasd a tábla alatt (a `mood__scroll` `div` után): `<Pictures onPin={(src) => pin({ type: 'image', src }, { w: 180, h: 180 })} />`.
 
 ### Paletta egy képből
 
@@ -398,7 +425,7 @@ const Palette = ({ src, onAdd }) => {
 export default Palette
 ```
 
-Az `App`-ban a kiválasztott kép a kijelölésből származtatott: `const picked = board.items.find((item) => item.id === selected && item.type === 'image')`, a `<Palette src={picked?.src} onAdd={(color) => pin({ type: 'color', color }, { w: 110, h: 110 })} />` pedig a polc alá kerül. Egy chipre kattintva az a szín új színmintaként kitűződik.
+Az `App`-ban a kiválasztott kép a kijelölésből származtatott: `const picked = board.items.find((item) => item.id === selected && item.type === 'image')`, a `<Palette src={picked?.src} onAdd={(color) => pin({ type: 'color', color }, { w: 110, h: 110 })} />` pedig a polc alá kerül (importáld: `import Palette from './components/Palette.jsx'`). Egy chipre kattintva az a szín új színmintaként kitűződik.
 
 ### A tábla mentése képként
 

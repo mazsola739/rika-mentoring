@@ -234,7 +234,11 @@ Read it in pieces. The state stores only `{ id, qty }`: the price and name live 
 Wrap the app in the provider, and put the count in the header. In `App.jsx`:
 
 ```jsx file=src/App.jsx
+import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import './App.css'
 import { CartProvider, useCart } from './cart.jsx'
+import Product from './pages/Product.jsx'
+import Shop from './pages/Shop.jsx'
 
 // A component of its own, because only a component *inside* the provider can use the cart.
 const Header = () => {
@@ -258,11 +262,59 @@ const Header = () => {
   )
 }
 
-// …in App: <HashRouter><CartProvider><main className="ws"><Header /> <Routes>…</Routes></main></CartProvider></HashRouter>
-// and one more route: <Route path="/cart" element={<Cart />} />
+const App = () => {
+  return (
+    <HashRouter>
+      <CartProvider>
+        <main className="ws">
+          <Header />
+          <Routes>
+            <Route path="/" element={<Shop />} />
+            <Route path="/product/:id" element={<Product />} />
+          </Routes>
+        </main>
+      </CartProvider>
+    </HashRouter>
+  )
+}
+
+export default App
 ```
 
-Add an "Add to cart" button to `ProductCard` (`const { dispatch } = useCart()`, then `onClick={() => dispatch({ type: 'add', id: product.id })}`, class `ws__button`). On the product page the button also knows how much of this product is already in the cart, and stops when the stock is used up:
+Now an "Add to cart" button on the cards. Calling `useCart()` means the card body becomes `{ … return (…) }`, so here is the whole `src/components/ProductCard.jsx`:
+
+```jsx file=src/components/ProductCard.jsx
+import { Link } from 'react-router-dom'
+import ProductArt from '../ProductArt.jsx'
+import { useCart } from '../cart.jsx'
+import { money } from '../money.js'
+
+const ProductCard = ({ product }) => {
+  const { dispatch } = useCart()
+
+  return (
+    <li className="ws__card">
+      <Link to={`/product/${product.id}`}>
+        <ProductArt product={product} />
+      </Link>
+      <div className="ws__body">
+        <Link to={`/product/${product.id}`} className="ws__name">
+          {product.name}
+        </Link>
+        <span className="ws__muted">{product.category}</span>
+        <span className="ws__price">{money(product.price)}</span>
+        <button type="button" className="ws__button" onClick={() => dispatch({ type: 'add', id: product.id })}>
+          Add to cart
+        </button>
+      </div>
+    </li>
+  )
+}
+
+export default ProductCard
+```
+
+On the product page the button also knows how many of this item are already in the cart, and stops when the stock is used up:
 
 ```jsx file=src/pages/Product.jsx
 import { useCart } from '../cart.jsx'
@@ -343,6 +395,15 @@ const Cart = () => {
 export default Cart
 ```
 
+In `App.jsx`, import the page and add its route inside `<Routes>`:
+
+```jsx file=src/App.jsx
+import Cart from './pages/Cart.jsx'
+
+// …next to the other routes:
+<Route path="/cart" element={<Cart />} />
+```
+
 Each line already carries `price`, `name` and `stock` because `lines` joined the cart with the catalog. The total comes from the context, so the page, the header and later the checkout all show the same number.
 
 :::check Check
@@ -355,6 +416,7 @@ In `Shop` three choices (the text, the category, the order) decide which product
 
 ```jsx file=src/pages/Shop.jsx
 import { useState } from 'react'
+import ProductCard from '../components/ProductCard.jsx'
 import { CATEGORIES, PRODUCTS } from '../products.js'
 
 const SORTS = {
@@ -404,12 +466,14 @@ const Shop = () => {
     </>
   )
 }
+
+export default Shop
 ```
 
-(Keep the `ProductCard` import from before.) `filter` already makes a new array, so calling `.sort()` on its result does not touch `PRODUCTS`. The sort functions sit in an object, so the select's value picks one: `SORTS[sort]`. The chips are a list with `''` in front for "All", and `aria-pressed` tells assistive technology which one is on.
+`filter` already makes a new array, so calling `.sort()` on its result does not touch `PRODUCTS`. The sort functions sit in an object, so the select's value picks one: `SORTS[sort]`. The chips are a list with `''` in front for "All", and `aria-pressed` tells assistive technology which one is on.
 
 :::check Check
-Type "pot": the clay pot and the fern in a pot. Click the "Paper" chip: only paper goods. Sort by "Price: high to low": the watering can is first. A search with no result shows the message. The intermediate level is done: commit.
+Type "pot": the clay pot and the fern in a pot. Clear the search and click the "paper" chip: only paper goods. Go back to "All" and sort by "Price: high to low": the watering can is first. A search with no result shows the message. The intermediate level is done: commit.
 :::
 
 :::mistake Common mistake
@@ -492,7 +556,7 @@ const Checkout = () => {
 export default Checkout
 ```
 
-`<Navigate>` redirects while drawing; `replace` swaps the history entry so the back button does not bounce you here again. `noValidate` turns off the browser's own bubbles so our messages show. `field` is a small helper that returns the label, the input and its message, so the three fields do not repeat the markup. Register the route (`<Route path="/checkout" element={<Checkout />} />`) and add a link at the bottom of `Cart`:
+`<Navigate>` redirects while drawing; `replace` swaps the history entry so the back button does not bounce you here again. `noValidate` turns off the browser's own bubbles so our messages show. `field` is a small helper that returns the label, the input and its message, so the three fields do not repeat the markup. In `App`, import it (`import Checkout from './pages/Checkout.jsx'`) and add the route (`<Route path="/checkout" element={<Checkout />} />`). Then put a link at the bottom of `Cart`, after the total's `</div>`:
 
 ```jsx file=src/pages/Cart.jsx
 <Link to="/checkout" className="ws__button">
@@ -529,55 +593,102 @@ export const pretendPay = (cents, outcome) =>
   })
 ```
 
-`pretendPay` returns a promise: a wait that ends well or badly after 1.2 seconds, exactly like a call to a real provider would: a real one also needs time and sometimes says no. That is why a payment screen has **three** states, not two: idle, paying, failed. Add them to `Checkout`, with a clear notice and a way to choose the bank's answer, so you can practise both outcomes:
+`pretendPay` returns a promise: a wait that ends well or badly after 1.2 seconds, exactly like a call to a real provider would: a real one also needs time and sometimes says no. That is why a payment screen has **three** states, not two: idle, paying, failed. Add them to `Checkout`, with a clear notice and a way to choose the bank's answer, so you can practise both outcomes. The whole `src/pages/Checkout.jsx` is now:
 
 ```jsx file=src/pages/Checkout.jsx
+import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { useCart } from '../cart.jsx'
+import { money } from '../money.js'
 import { pretendPay, saveOrder } from '../orders.js'
 
-// …in Checkout:
-const navigate = useNavigate()
-const { lines, total, dispatch } = useCart()
-const [outcome, setOutcome] = useState('approve')
-const [status, setStatus] = useState('idle') // idle | paying | declined
+const Checkout = () => {
+  const navigate = useNavigate()
+  const { lines, total, dispatch } = useCart()
+  const [form, setForm] = useState({ name: '', email: '', address: '' })
+  const [errors, setErrors] = useState({})
+  const [outcome, setOutcome] = useState('approve')
+  const [status, setStatus] = useState('idle') // idle | paying | declined
 
-// While paying, the cart is emptied: do not bounce to the cart page then.
-if (lines.length === 0 && status !== 'paying') return <Navigate to="/cart" replace />
+  // While paying, the cart is emptied: do not bounce to the cart page then.
+  if (lines.length === 0 && status !== 'paying') return <Navigate to="/cart" replace />
 
-const submit = async (event) => {
-  event.preventDefault()
-  const found = validate()
-  setErrors(found)
-  if (Object.keys(found).length > 0) return
-  setStatus('paying')
-  try {
-    await pretendPay(total, outcome)
-    const order = { id: `A${Date.now().toString(36).toUpperCase()}`, date: new Date().toISOString(), name: form.name.trim(), total, lines: lines.map(({ id, name, price, qty }) => ({ id, name, price, qty })) }
-    saveOrder(order)
-    dispatch({ type: 'clear' })
-    navigate(`/orders/${order.id}`, { replace: true })
-  } catch {
-    setStatus('declined')
+  const validate = () => {
+    const found = {}
+    if (!form.name.trim()) found.name = 'This field is required.'
+    if (!form.address.trim()) found.address = 'This field is required.'
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) found.email = 'Enter an email address.'
+    return found
   }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    const found = validate()
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+    setStatus('paying')
+    try {
+      await pretendPay(total, outcome)
+      const order = { id: `A${Date.now().toString(36).toUpperCase()}`, date: new Date().toISOString(), name: form.name.trim(), total, lines: lines.map(({ id, name, price, qty }) => ({ id, name, price, qty })) }
+      saveOrder(order)
+      dispatch({ type: 'clear' })
+      navigate(`/orders/${order.id}`, { replace: true })
+    } catch {
+      setStatus('declined')
+    }
+  }
+
+  const field = (name, label, type = 'text') => (
+    <label className="ws__field">
+      {label}
+      <input className="ws__input" type={type} value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} aria-invalid={Boolean(errors[name])} />
+      {errors[name] && <p className="ws__error">{errors[name]}</p>}
+    </label>
+  )
+
+  return (
+    <div className="ws__checkout">
+      <form className="ws__form" onSubmit={submit} noValidate>
+        <h2>Delivery details</h2>
+        {field('name', 'Name')}
+        {field('email', 'Email', 'email')}
+        {field('address', 'Address')}
+        <p className="ws__notice">This is a demo shop: you pay no real money and we ask for no card details. The payment is pretend.</p>
+        <label className="ws__field">
+          What should the pretend bank answer?
+          <select className="ws__select" value={outcome} onChange={(event) => setOutcome(event.target.value)}>
+            <option value="approve">Approve</option>
+            <option value="decline">Decline</option>
+          </select>
+        </label>
+        {status === 'declined' && (
+          <p className="ws__error" role="alert">
+            The pretend bank declined the payment. Try again, or change the choice above.
+          </p>
+        )}
+        <button type="submit" className="ws__button" disabled={status === 'paying'}>
+          {status === 'paying' ? 'The pretend bank is working…' : 'Pay (pretend)'}
+        </button>
+      </form>
+      <div className="ws__summary">
+        {lines.map((line) => (
+          <div key={line.id} className="ws__row">
+            <span>
+              {line.qty} × {line.name}
+            </span>
+            <span>{money(line.qty * line.price)}</span>
+          </div>
+        ))}
+        <div className="ws__total">
+          <span>Total</span>
+          <span>{money(total)}</span>
+        </div>
+      </div>
+    </div>
+  )
 }
 
-// …in the form, above the button:
-<p className="ws__notice">This is a demo shop: you pay no real money and we ask for no card details. The payment is pretend.</p>
-<label className="ws__field">
-  What should the pretend bank answer?
-  <select className="ws__select" value={outcome} onChange={(event) => setOutcome(event.target.value)}>
-    <option value="approve">Approve</option>
-    <option value="decline">Decline</option>
-  </select>
-</label>
-{status === 'declined' && (
-  <p className="ws__error" role="alert">
-    The pretend bank declined the payment. Try again, or change the choice above.
-  </p>
-)}
-<button type="submit" className="ws__button" disabled={status === 'paying'}>
-  {status === 'paying' ? 'The pretend bank is working…' : 'Pay (pretend)'}
-</button>
+export default Checkout
 ```
 
 The order is saved and the cart cleared **only after** the payment succeeded; a declined payment leaves everything as it was so the customer can try again. The button is disabled while paying: without that a nervous double click would pay twice. The order keeps a copy of the names and prices (not only ids), because an order is a record of what happened: it must not change when the catalog does.
@@ -627,7 +738,7 @@ const Orders = () => {
 export default Orders
 ```
 
-Add the route `<Route path="/orders/:id?" element={<Orders />} />` and a third link, `<NavLink to="/orders">Orders</NavLink>`, in the header.
+In `App`, import it (`import Orders from './pages/Orders.jsx'`), add the route `<Route path="/orders/:id?" element={<Orders />} />` and a third link, `<NavLink to="/orders">Orders</NavLink>`, in the header.
 
 :::check Check
 Fill in the form, leave the bank on "Approve" and press "Pay (pretend)": the button says the bank is working for a second, then the orders page opens with a thank-you and your order highlighted; the cart badge is gone. Add something again, choose "Decline" and pay: a red message appears, the cart is still full, and switching to "Approve" lets you finish. Reload the orders page: the orders are still there. The lesson is done: commit.

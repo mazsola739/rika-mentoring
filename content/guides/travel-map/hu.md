@@ -187,64 +187,288 @@ export default WorldMap
 
 Olvasd a darabokat. A tenger egy téglalap **színátmenetes** kitöltéssel (az `url(#sea)` a `defs`-ben lévő `linearGradient`-re mutat). Minden sziget egy `<path>`: a `blobPath` egy középpontból, egy sugárból és egy magszámból (hogy minden szigetnek saját hullámzása legyen) csinálja az útvonalszöveget, a `d`-t. Egy jelölő egy `<g>` (egy csoport), amit a `transform="translate(x y)"` a helyére visz; benne a könnycsepp-útvonal és egy fehér pont **a jelölő hegyéhez képest** rajzolódik, így a hegy pontosan a ponton ül. A jelölő `role="button"` és `tabIndex={0}`, így Tabbal elérhető és Enterrel működtethető, nem csak kattintható.
 
-Az `App`-ban tarts egy `selected` id-t, és mutasd a térképet a lista fölött. A lista soraira is tegyél ugyanígy kattintást (egy gomb, ami kijelöl), és add hozzá a CSS-ből a `trip__row` / `is-selected` osztályokat. A kijelölés a listából vagy a térképről ugyanaz az állapot.
+A térképet a következő két lépés végén kötjük be az `App`-ba: a kijelölt hely id-ja (`selected`) egy állapot lesz, és a listából vagy a térképről kijelölni ugyanazt jelenti.
 
 ### Kattintás a térképen kitűzéshez
 
 Most jön az igazi: a sziget-választót cseréld **mutogatásra**. Az űrlap „hely hozzáadása” helyett „hely hozzáadásának megkezdése” lesz: csak a nevet és az állapotot kérdezi, aztán az oldal egy kattintásra vár a térképen. Ez a várakozás egy kis állapot: a `pending`, ami vagy `null`, vagy `{ name, status }`.
 
-```jsx file=src/App.jsx
-import { islandAt } from './world.js'
+Az `AddPlace` elveszti a sziget-választót és az `onAdd`-ot: küldéskor az `onStart({ name, status })`-t hívja, és amíg a `pending` be van állítva, az űrlap helyett egy üzenetet és egy Mégse gombot mutat. Cseréld le a teljes fájlt:
 
-// …az App-ban:
-const [pending, setPending] = useState(null) // egy kitűzésre váró hely: { name, status }
-const [hint, setHint] = useState('')
+```jsx file=src/components/AddPlace.jsx
+import { useState } from 'react'
 
-// A térképre kattintottak az (x, y) pontnál: szigeten van?
-const pick = (x, y) => {
-  const island = islandAt(x, y)
-  if (!island) {
-    setHint('Ez tenger. Kattints egy szigetre.')
-    return
+const AddPlace = ({ pending, onStart, onCancel }) => {
+  const [name, setName] = useState('')
+  const [status, setStatus] = useState('want')
+
+  const submit = (event) => {
+    event.preventDefault()
+    if (!name.trim()) return
+    onStart({ name: name.trim(), status })
+    setName('')
   }
-  const id = `p${Date.now()}`
-  setPlaces([...places, { id, name: pending.name, island: island.id, x, y, status: pending.status, note: '', photo: '' }])
-  setPending(null)
-  setHint('')
-  setSelected(id)
+
+  if (pending) {
+    return (
+      <p className="trip__pick">
+        <strong>{pending.name}</strong>: Most kattints a térképen egy szigetre, hogy kitűzd.{' '}
+        <button type="button" className="trip__button trip__button--ghost" onClick={onCancel}>
+          Mégse
+        </button>
+      </p>
+    )
+  }
+
+  return (
+    <form className="trip__form" onSubmit={submit}>
+      <input className="trip__input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Új hely neve" aria-label="Új hely neve" />
+      <select className="trip__input trip__select" value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Állapot">
+        <option value="want">Szeretnék menni</option>
+        <option value="been">Jártam ott</option>
+      </select>
+      <button type="submit" className="trip__button">
+        Hozzáadás
+      </button>
+    </form>
+  )
 }
+
+export default AddPlace
 ```
 
-Az `AddPlace` elveszti a sziget-választót és az `onAdd`-ot: küldéskor az `onStart({ name, status })`-t hívja; amíg a `pending` be van állítva, az űrlap helyett azt mutatja: „Most kattints a térképen egy szigetre, hogy kitűzd.”, és egy Mégse gombot. Az utolsó kérdés: a térkép **képernyőpixelben** ad kattintást, de az `islandAt` **térképegységet** vár. A böngésző át tud váltani, mert tudja, hogyan méretezte a `viewBox`-ot. A `WorldMap`-ben tarts egy refet az `svg`-re (a `useRef` egy doboz, ami újrarajzolás nélkül őriz egy értéket, itt magát az elemet), és kattintáskor:
+Az utolsó kérdés: a térkép **képernyőpixelben** ad kattintást, de az `islandAt` **térképegységet** vár. A böngésző át tud váltani, mert tudja, hogyan méretezte a `viewBox`-ot. A `WorldMap`-ben tartunk egy refet az `svg`-re (a `useRef` egy doboz, ami újrarajzolás nélkül őriz egy értéket, itt magát az elemet). Megkapja a `picking`, `onPick` és a nagyításhoz a `scale` propot is. A teljes `src/components/WorldMap.jsx` most ez:
 
 ```jsx file=src/components/WorldMap.jsx
 import { useRef } from 'react'
+import { ISLANDS, MAP_H, MAP_W, blobPath, regionById } from '../world.js'
 
-// …a WorldMap-ben (most a `picking` és az `onPick` is propként érkezik):
-const svgRef = useRef(null)
+// Az alakzatok sosem változnak, ezért a körvonalaikat egyszer rajzoljuk meg.
+const PATHS = Object.fromEntries(ISLANDS.map((island, i) => [island.id, blobPath(island.cx, island.cy, island.r, i + 1)]))
+const PIN = 'M0 0C-10-12-14-18-14-24a14 14 0 1 1 28 0c0 6-4 12-14 24z'
 
-// A képernyőn kattintást a térkép egy pontjává alakítjuk: a böngésző tudja, hogyan méreteződött a térkép.
-const click = (event) => {
-  if (!picking) return
-  const svg = svgRef.current
-  const point = svg.createSVGPoint()
-  point.x = event.clientX
-  point.y = event.clientY
-  const spot = point.matrixTransform(svg.getScreenCTM().inverse())
-  onPick(spot.x, spot.y)
+const WorldMap = ({ places, selected, picking, scale, onSelect, onPick }) => {
+  const svgRef = useRef(null)
+
+  // A képernyőn kattintást a térkép egy pontjává alakítjuk: a böngésző tudja, hogyan méreteződött a térkép.
+  const click = (event) => {
+    if (!picking) return
+    const svg = svgRef.current
+    const point = svg.createSVGPoint()
+    point.x = event.clientX
+    point.y = event.clientY
+    const spot = point.matrixTransform(svg.getScreenCTM().inverse())
+    onPick(spot.x, spot.y)
+  }
+
+  return (
+    <div className="trip__scroll">
+      <svg
+        ref={svgRef}
+        className={picking ? 'trip__map is-picking' : 'trip__map'}
+        style={{ width: `${scale * 100}%` }}
+        viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+        role="img"
+        aria-label="Cloudreach térképe"
+        onClick={click}
+      >
+        <defs>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#cfe8f3" />
+            <stop offset="1" stopColor="#a9d3e6" />
+          </linearGradient>
+        </defs>
+        <rect width={MAP_W} height={MAP_H} fill="url(#sea)" />
+
+        {ISLANDS.map((island) => (
+          <g key={island.id}>
+            <path d={PATHS[island.id]} fill="#e3ebe4" stroke="#b8c6bb" strokeWidth="1.5" />
+            <text x={island.cx} y={island.cy + island.r + 14} textAnchor="middle" className="trip__label">
+              {island.name}
+            </text>
+          </g>
+        ))}
+
+        {places.map((place) => (
+          <g
+            key={place.id}
+            transform={`translate(${place.x} ${place.y})`}
+            className={place.id === selected ? 'trip__pin is-selected' : 'trip__pin'}
+            role="button"
+            tabIndex={0}
+            aria-label={place.name}
+            onClick={(event) => {
+              event.stopPropagation() // a jelölőre kattintás ne számítson tengerre kattintásnak is
+              onSelect(place.id)
+            }}
+            onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && onSelect(place.id)}
+          >
+            <path d={PIN} fill={place.status === 'been' ? '#017b6b' : '#f70677'} stroke="#fff" strokeWidth="2" />
+            <circle cx="0" cy="-24" r="5" fill="#fff" />
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
 }
 
-// …és az <svg>-n: ref={svgRef} onClick={click} className={picking ? 'trip__map is-picking' : 'trip__map'}
-// …minden jelölő onClick-jében előbb hívd az event.stopPropagation()-t, hogy egy jelölőre kattintás ne számítson tengerre kattintásnak is.
+export default WorldMap
 ```
 
-A `getScreenCTM()` az a mátrix, ami a térképegységeket képernyőpixelekre váltja; az **inverze** visszafelé visz. Ez az egy sor az egész titka annak, hogyan lehet egérrel dolgokat elhelyezni egy SVG-n. Az `App`-ban add át a térképnek a `picking={Boolean(pending)}` és az `onPick={pick}` propokat.
+A `getScreenCTM()` az a mátrix, ami a térképegységeket képernyőpixelekre váltja; az **inverze** visszafelé visz. Ez az egy sor az egész titka annak, hogyan lehet egérrel dolgokat elhelyezni egy SVG-n.
 
 ### Nagyítás, jegyzet és fotó
 
 A nagyítás a szélesség: az SVG `width: ${scale * 100}%` egy görgethető dobozban, a `viewBox` pedig arányosan tart mindent (a kattintás-átváltást is, ami bármilyen nagyításnál működik). Két gomb változtat egy `scale` állapotot 1 és 2,5 között, 0,5-ös lépésekben.
 
-A kijelölt hely kap egy részletkártyát (`src/components/Detail.jsx`): a szigete és a régiója, egy állapotválasztó, egy `textarea` a jegyzetnek és egy fotó feltöltés és törlés gombbal, mind a `change(id, { … })`-en át. A fotó a `photo.js` `readPhoto(file)` függvényét használja, ami a kép kicsinyített másolatát adja vissza szövegként, így a hellyel együtt elmenthető; a jegyzet minden leütésre mentődik, mert minden változás frissíti a `places`-t. Egy „Hely törlése” gomb a `selected` törlésével zárja be a kártyát.
+A kijelölt hely kap egy részletkártyát: a szigete és a régiója, egy állapotválasztó, egy `textarea` a jegyzetnek és egy fotó feltöltés és törlés gombbal, mind a `change(id, { … })`-en át. A fotó a `photo.js` `readPhoto(file)` függvényét használja, ami a kép kicsinyített másolatát adja vissza szövegként, így a hellyel együtt elmenthető; a jegyzet minden leütésre mentődik. A `readOnly` propot az utolsó szint használja majd. Hozd létre a `src/components/Detail.jsx`-et:
+
+```jsx file=src/components/Detail.jsx
+import { useRef } from 'react'
+import { readPhoto } from '../photo.js'
+import { islandById, regionById } from '../world.js'
+
+const Detail = ({ place, readOnly, onChange, onRemove }) => {
+  const fileRef = useRef(null)
+
+  if (!place) {
+    return (
+      <section className="trip__card">
+        <p className="trip__meta">Válassz egy helyet a térképen vagy a listában.</p>
+      </section>
+    )
+  }
+
+  const island = islandById(place.island)
+  const onFile = async (event) => {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (file) onChange(place.id, { photo: await readPhoto(file) })
+  }
+
+  return (
+    <section className="trip__card trip__detail">
+      <h2 className="trip__heading">{place.name}</h2>
+      <p className="trip__meta">
+        {island?.name} · {regionById(island?.region)?.name}
+      </p>
+      {!readOnly && (
+        <>
+          <label className="trip__field">
+            Állapot
+            <select className="trip__input" value={place.status} onChange={(event) => onChange(place.id, { status: event.target.value })}>
+              <option value="want">Szeretnék menni</option>
+              <option value="been">Jártam ott</option>
+            </select>
+          </label>
+          <label className="trip__field">
+            Jegyzet
+            <textarea className="trip__input trip__textarea" value={place.note} onChange={(event) => onChange(place.id, { note: event.target.value })} />
+          </label>
+          {place.photo && <img className="trip__photo" src={place.photo} alt="" />}
+          <div className="trip__row-buttons">
+            <button type="button" className="trip__button trip__button--ghost" onClick={() => fileRef.current.click()}>
+              Fotó hozzáadása
+            </button>
+            {place.photo && (
+              <button type="button" className="trip__button trip__button--ghost" onClick={() => onChange(place.id, { photo: '' })}>
+                Fotó törlése
+              </button>
+            )}
+            <button type="button" className="trip__button trip__button--danger" onClick={() => onRemove(place.id)}>
+              Hely törlése
+            </button>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+        </>
+      )}
+    </section>
+  )
+}
+
+export default Detail
+```
+
+Végül kösd be mindezt. A lista sorai most gombok, amik kijelölnek (`trip__row` / `is-selected`), a szerkesztés pedig a részletkártyára került. A `pick` függvény kapja a kattintás helyét: ha tenger, tippet ír ki, ha sziget, hozzáadja a helyet. A teljes `src/App.jsx`:
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import AddPlace from './components/AddPlace.jsx'
+import Detail from './components/Detail.jsx'
+import WorldMap from './components/WorldMap.jsx'
+import { SEED } from './seed.js'
+import { useLocalStorage } from './useLocalStorage.js'
+import { islandAt, islandById } from './world.js'
+
+const App = () => {
+  const [places, setPlaces] = useLocalStorage('travel-places', SEED)
+  const [selected, setSelected] = useState(null)
+  const [pending, setPending] = useState(null) // egy kitűzésre váró hely: { name, status }
+  const [hint, setHint] = useState('')
+  const [scale, setScale] = useState(1)
+
+  const place = places.find((item) => item.id === selected)
+  const change = (id, changes) => setPlaces(places.map((item) => (item.id === id ? { ...item, ...changes } : item)))
+  const remove = (id) => {
+    setPlaces(places.filter((item) => item.id !== id))
+    setSelected(null)
+  }
+
+  // A térképre kattintottak az (x, y) pontnál: szigeten van?
+  const pick = (x, y) => {
+    const island = islandAt(x, y)
+    if (!island) {
+      setHint('Ez tenger. Kattints egy szigetre.')
+      return
+    }
+    const id = `p${Date.now()}`
+    setPlaces([...places, { id, name: pending.name, island: island.id, x, y, status: pending.status, note: '', photo: '' }])
+    setPending(null)
+    setHint('')
+    setSelected(id)
+  }
+
+  const cancel = () => {
+    setPending(null)
+    setHint('')
+  }
+
+  return (
+    <main className="trip">
+      <h1 className="trip__title">Utazási lista</h1>
+      <p className="trip__meta">Cloudreach: egy kitalált égi szigetvilág</p>
+      <AddPlace pending={pending} onStart={setPending} onCancel={cancel} />
+      {hint && <p className="trip__hint" role="status">{hint}</p>}
+      <div className="trip__zoom">
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Kicsinyítés" disabled={scale <= 1} onClick={() => setScale(scale - 0.5)}>
+          −
+        </button>
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Nagyítás" disabled={scale >= 2.5} onClick={() => setScale(scale + 0.5)}>
+          +
+        </button>
+      </div>
+      <WorldMap places={places} selected={selected} picking={Boolean(pending)} scale={scale} onSelect={setSelected} onPick={pick} />
+      <ul className="trip__list">
+        {places.map((item) => (
+          <li key={item.id}>
+            <button type="button" className={item.id === selected ? 'trip__row is-selected' : 'trip__row'} aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>
+              <span className={item.status === 'been' ? 'trip__dot trip__dot--been' : 'trip__dot'} aria-hidden="true" />
+              <span>
+                <strong>{item.name}</strong> <span className="trip__meta">{islandById(item.island)?.name}</span>
+              </span>
+              <span className="trip__tag">{item.status === 'been' ? 'Jártam ott' : 'Szeretnék menni'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Detail place={place} onChange={change} onRemove={remove} />
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Ellenőrzés
 A térkép tizenkét szigetet mutat a nevükkel és öt jelölőt, zöldet a „jártam”-hoz és rózsaszínt a „szeretnék”-hez. Kattints egy jelölőre vagy egy sorra: mindkettő kiemelődik. Írj be egy nevet, nyomd meg a „Hozzáadás”-t, aztán kattints egy szigetre: egy jelölő jelenik meg pontosan ott, ahová kattintottál, és megnyílik a kártya. Kattints a tengerre: a tipp azt mondja, hogy ez tenger, és nem adódik hozzá semmi. Nagyíts, és kattints újra: a jelölő még mindig a mutató alá kerül. Írj jegyzetet, adj hozzá fotót, töltsd újra: minden mentve. A közép szint kész: commitold.
@@ -281,7 +505,7 @@ export const stats = (places) => {
 }
 ```
 
-Egy `Set` minden id-t egyszer tart, így két hely ugyanazon a szigeten egy szigetnek számít. A térkép `summary` propként kapja (`const summary = stats(places)` az `App`-ban), és minden sziget maga dönti el a kinézetét: egy meglátogatott régió a **régiója színét** kapja, a többi halvány szürkészöld marad, egy sziget, ahol ténylegesen jártál, sötétebb körvonalat kap:
+Egy `Set` minden id-t egyszer tart, így két hely ugyanazon a szigeten egy szigetnek számít. A térkép `summary` propként kapja (`const summary = stats(places)` az `App`-ban), és minden sziget maga dönti el a kinézetét: egy meglátogatott régió a **régiója színét** kapja, a többi halvány szürkészöld marad, egy sziget, ahol ténylegesen jártál, sötétebb körvonalat kap. A `WorldMap` propjai közé vedd fel a `summary`-t (`({ places, selected, picking, scale, summary, onSelect, onPick })`), és a régi `{ISLANDS.map(…)}` blokkot cseréld erre:
 
 ```jsx file=src/components/WorldMap.jsx
 {ISLANDS.map((island) => {
@@ -291,13 +515,15 @@ Egy `Set` minden id-t egyszer tart, így két hely ugyanazon a szigeten egy szig
   return (
     <g key={island.id}>
       <path d={PATHS[island.id]} fill={regionSeen ? region.color : '#e3ebe4'} stroke={islandSeen ? '#1c2333' : '#b8c6bb'} strokeWidth={islandSeen ? 2.5 : 1.5} />
-      {/* …a felirat, mint eddig */}
+      <text x={island.cx} y={island.cy + island.r + 14} textAnchor="middle" className="trip__label">
+        {island.name}
+      </text>
     </g>
   )
 })}
 ```
 
-Ugyanez a `summary` tölt ki egy kis statisztika-kártyát, a `src/components/Summary.jsx`-et: a meglátogatott szigetek a tizenkettőből, a régiók a négyből, és a helyek két száma. Mivel minden származtatott, egy hely állapotát „jártam”-ra váltani egyszerre kigyújtja az egész régióját, visszaváltani pedig újra elhalványítja.
+Ugyanez a `summary` tölt ki egy kis statisztika-kártyát, ami a megosztó linket is mutatja (a `shareUrl`-t mindjárt megírjuk). Mivel minden származtatott, egy hely állapotát „jártam”-ra váltani egyszerre kigyújtja az egész régióját, visszaváltani pedig újra elhalványítja.
 
 ### Megosztható térkép
 
@@ -325,23 +551,163 @@ export const shareUrl = (places) => `${location.origin}${location.pathname}${loc
 
 A helyek rövid listákba kerülnek (tömbök tömbje szövegként sokkal rövidebb, mint objektumok tömbje), onnan JSON-szövegbe, onnan a `btoa`-ba, ami linkbarát, betűkből és számokból álló szöveget csinál (az `atob` a visszaút). A jegyzeteket és a fotókat szándékosan hagyjuk ki, részben hogy rövid maradjon a link, részben mert a tieid. A dekódolás `try`-ban van, mert bárki írhat hülyeséget a `#` után.
 
-Az `App`-ban egy ilyen link megnyitása egy **csak olvasható** másolatot mutat. A látható helyek a megosztottak, ha vannak, különben a tieid:
+Most a statisztika-kártya: a meglátogatott szigetek a tizenkettőből, a régiók a négyből, a helyek két száma, a link egy csak olvasható mezőben (fókuszkor az egész kijelölődik) és egy „Link másolása” gomb. A vágólap le lehet tiltva, ezért van `try`-ban. `src/components/Summary.jsx`:
 
-```jsx file=src/App.jsx
-import { decodeShare } from './share.js'
+```jsx file=src/components/Summary.jsx
+import { shareUrl } from '../share.js'
 
-// …az App-ban:
-const [shared, setShared] = useState(() => decodeShare(location.hash)) // egy térkép, amit valaki küldött, vagy null
-const places = shared ?? mine // előbb nevezd át a mentett listádat `places`-ről `mine`-ra
+const Summary = ({ places, summary }) => {
+  const url = shareUrl(places)
 
-const leaveShared = () => {
-  history.replaceState(null, '', location.pathname + location.search)
-  setShared(null)
-  setSelected(null)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      // nincs vágólap: a szöveget még kézzel ki lehet jelölni
+    }
+  }
+
+  return (
+    <section className="trip__card">
+      <h2 className="trip__heading">Statisztika</h2>
+      <div className="trip__numbers">
+        <div>
+          <strong>
+            {summary.islands}/{summary.islandsTotal}
+          </strong>
+          <span>meglátogatott sziget</span>
+        </div>
+        <div>
+          <strong>
+            {summary.regions}/{summary.regionsTotal}
+          </strong>
+          <span>meglátogatott régió</span>
+        </div>
+        <div>
+          <strong>{summary.been}</strong>
+          <span>hely, ahol jártam</span>
+        </div>
+        <div>
+          <strong>{summary.want}</strong>
+          <span>hely, ahová mennék</span>
+        </div>
+      </div>
+      <h3 className="trip__subheading">Megosztó link</h3>
+      <div className="trip__form">
+        <input className="trip__input" readOnly value={url} aria-label="Megosztó link" onFocus={(event) => event.target.select()} />
+        <button type="button" className="trip__button" onClick={copy}>
+          Link másolása
+        </button>
+      </div>
+    </section>
+  )
 }
+
+export default Summary
 ```
 
-Rejtsd el a hozzáadó űrlapot, és mutass egy szalagot egy „Vissza a saját térképemhez” gombbal (ami a `leaveShared`-et hívja), amíg a `shared` be van állítva; add át a `readOnly={Boolean(shared)}`-et a `Detail`-nek, ami elrejti a szerkesztő elemeket. A `Summary` kártyában mutasd a `shareUrl(places)`-t egy csak olvasható szövegmezőben (fókuszkor jelöld ki az egészet), és egy „Link másolása” gombot, ami a `navigator.clipboard.writeText(url)`-t hívja `try`-ban: a vágólap le lehet tiltva, és akkor a szöveget még kézzel is ki tudod jelölni.
+Az `App`-ban egy ilyen link megnyitása egy **csak olvasható** másolatot mutat. A látható helyek a megosztottak, ha vannak, különben a tieid (a mentett lista neve ezért lesz `mine`). Amíg a `shared` be van állítva, az űrlap helyén egy szalag van, és a `Detail` `readOnly` módban elrejti a szerkesztő elemeket. A teljes `src/App.jsx`:
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import './App.css'
+import AddPlace from './components/AddPlace.jsx'
+import Detail from './components/Detail.jsx'
+import Summary from './components/Summary.jsx'
+import WorldMap from './components/WorldMap.jsx'
+import { SEED } from './seed.js'
+import { decodeShare } from './share.js'
+import { stats } from './stats.js'
+import { useLocalStorage } from './useLocalStorage.js'
+import { islandAt, islandById } from './world.js'
+
+const App = () => {
+  const [mine, setMine] = useLocalStorage('travel-places', SEED)
+  const [shared, setShared] = useState(() => decodeShare(location.hash)) // egy térkép, amit valaki küldött, vagy null
+  const [selected, setSelected] = useState(null)
+  const [pending, setPending] = useState(null) // egy kitűzésre váró hely: { name, status }
+  const [hint, setHint] = useState('')
+  const [scale, setScale] = useState(1)
+
+  const places = shared ?? mine
+  const summary = stats(places)
+  const place = places.find((item) => item.id === selected)
+  const change = (id, changes) => setMine(mine.map((item) => (item.id === id ? { ...item, ...changes } : item)))
+  const remove = (id) => {
+    setMine(mine.filter((item) => item.id !== id))
+    setSelected(null)
+  }
+
+  // A térképre kattintottak az (x, y) pontnál: szigeten van?
+  const pick = (x, y) => {
+    const island = islandAt(x, y)
+    if (!island) {
+      setHint('Ez tenger. Kattints egy szigetre.')
+      return
+    }
+    const id = `p${Date.now()}`
+    setMine([...mine, { id, name: pending.name, island: island.id, x, y, status: pending.status, note: '', photo: '' }])
+    setPending(null)
+    setHint('')
+    setSelected(id)
+  }
+
+  const cancel = () => {
+    setPending(null)
+    setHint('')
+  }
+
+  const leaveShared = () => {
+    history.replaceState(null, '', location.pathname + location.search)
+    setShared(null)
+    setSelected(null)
+  }
+
+  return (
+    <main className="trip">
+      <h1 className="trip__title">Utazási lista</h1>
+      <p className="trip__meta">Cloudreach: egy kitalált égi szigetvilág</p>
+      {shared ? (
+        <p className="trip__pick">
+          Valaki térképét nézed.{' '}
+          <button type="button" className="trip__button" onClick={leaveShared}>
+            Vissza a saját térképemhez
+          </button>
+        </p>
+      ) : (
+        <AddPlace pending={pending} onStart={setPending} onCancel={cancel} />
+      )}
+      {hint && <p className="trip__hint" role="status">{hint}</p>}
+      <div className="trip__zoom">
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Kicsinyítés" disabled={scale <= 1} onClick={() => setScale(scale - 0.5)}>
+          −
+        </button>
+        <button type="button" className="trip__button trip__button--ghost" aria-label="Nagyítás" disabled={scale >= 2.5} onClick={() => setScale(scale + 0.5)}>
+          +
+        </button>
+      </div>
+      <WorldMap places={places} selected={selected} picking={Boolean(pending)} scale={scale} summary={summary} onSelect={setSelected} onPick={pick} />
+      <ul className="trip__list">
+        {places.map((item) => (
+          <li key={item.id}>
+            <button type="button" className={item.id === selected ? 'trip__row is-selected' : 'trip__row'} aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>
+              <span className={item.status === 'been' ? 'trip__dot trip__dot--been' : 'trip__dot'} aria-hidden="true" />
+              <span>
+                <strong>{item.name}</strong> <span className="trip__meta">{islandById(item.island)?.name}</span>
+              </span>
+              <span className="trip__tag">{item.status === 'been' ? 'Jártam ott' : 'Szeretnék menni'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Detail place={place} readOnly={Boolean(shared)} onChange={change} onRemove={remove} />
+      <Summary places={places} summary={summary} />
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Ellenőrzés
 A térkép meglátogatott régiói színesek: a seeddel a Northern Drift és az Amber Reach (egy zöld és egy arany terület), a többi halvány. Állítsd a „Lantern festival”-t „jártam”-ra: a Southern Lanterns korálszínben kigyúlnak, a statisztika 3 a 12 szigetből és 3 a 4 régióból. Másold ki a linket, és nyisd meg egy privát ablakban: ugyanazok a jelölők jelennek meg, szerkesztés nélkül, egy szalaggal. A lecke kész: commitold.

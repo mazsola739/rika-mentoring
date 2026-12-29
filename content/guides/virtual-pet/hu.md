@@ -315,8 +315,18 @@ const size = [0, 46, 56, 66][stage]
 )}
 ```
 
-Mutasd a szakaszt az állat alatt, az `App`-ban: `{STAGE_NAMES[stageOf(pet.age)]} · {pet.age} mp`, az `App` fölött pedig
-`const STAGE_NAMES = ['Tojás', 'Bébi', 'Kölyök', 'Felnőtt']`.
+Mutasd a szakaszt és az életkort az állat alatt. Az `App`-nak ehhez a `stageOf` is kell:
+
+```jsx file=src/App.jsx
+// …ez váltja le a régi petReducer-importot:
+import { newPet, petReducer, stageOf } from './petReducer.js'
+
+// …az App fölött:
+const STAGE_NAMES = ['Tojás', 'Bébi', 'Kölyök', 'Felnőtt']
+
+// …a JSX-ben, a <section className="pet__stage">-en belül, a <Creature /> alatt:
+<p className="pet__stage-name">{STAGE_NAMES[stageOf(pet.age)]} · {pet.age} mp</p>
+```
 
 :::check Ellenőrzés
 Egy új állat tojás. 20 másodperc után bébivé kel, 90 másodpercnél füle nő. (A régebbi mentett állatod már lehet felnőtt: használd az „Új tojás”

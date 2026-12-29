@@ -196,8 +196,17 @@ const vote = async (post, value) => {
   }
 }
 
-// …és a JSX-ben: {voteError && <p className="fd__error" role="alert">{voteError}</p>} a lista fölött,
-// és onVote={vote} minden PostCard-on.
+// …a Feed végén a return erre cserélődik (két elem egymás mellé csak egy <> … </> burokban kerülhet):
+return (
+  <>
+    {voteError && <p className="fd__error" role="alert">{voteError}</p>}
+    <ul className="fd__list">
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} onVote={vote} />
+      ))}
+    </ul>
+  </>
+)
 ```
 
 A `setPosts((list) => …)` a függvényes forma: a legfrissebb listán dolgozik akkor is, ha két szavazat közel esik egymáshoz. A visszaállás megnézéséhez írd be egy percre a `main.jsx`-be: `fakeApi.config({ failRate: 0.3 })` (importáld a `fakeApi`-t a `./fakeApi.js`-ből).
@@ -234,23 +243,21 @@ useEffect(() => {
     ignore = true
   }
 }, [sort])
-
-// …és a lista fölött:
-<div className="fd__tabs">
-  {['new', 'top'].map((key) => (
-    <button key={key} type="button" className="fd__tab" aria-pressed={sort === key} onClick={() => setSort(key)}>
-      {key === 'new' ? 'Legújabb' : 'Legnépszerűbb'}
-    </button>
-  ))}
-</div>
 ```
 
-A betöltés és a hiba üzenete most a fülek **alatt** áll, hogy a fülek látszódjanak. Cseréld a `Feed` két korai `return`jét erre:
+A rendezéshez tartozó új `useEffect` a régi helyére kerül. A betöltés és a hiba üzenete most a fülek **alatt** áll, hogy a fülek látszódjanak. Cseréld a `Feed` két korai `return`jét és a végén lévő `return`-t erre:
 
 ```jsx file=src/App.jsx
 return (
   <>
-    {/* a fenti fülek */}
+    <div className="fd__tabs">
+      {['new', 'top'].map((key) => (
+        <button key={key} type="button" className="fd__tab" aria-pressed={sort === key} onClick={() => setSort(key)}>
+          {key === 'new' ? 'Legújabb' : 'Legnépszerűbb'}
+        </button>
+      ))}
+    </div>
+    {voteError && <p className="fd__error" role="alert">{voteError}</p>}
     {status === 'loading' && <p className="fd__muted">Betöltés…</p>}
     {status === 'error' && <p className="fd__error">A folyamot nem sikerült betölteni.</p>}
     {status === 'ready' && (
@@ -270,13 +277,82 @@ A „Legnépszerűbb” a legnagyobb pontszámúakat mutatja elöl, a „Legúja
 
 ### Oldalak: a folyam és egy poszt
 
-Egy posztnak saját oldal kell, ezért felveszünk egy **útválasztót** (router): címenként egy komponenst mutat (a `HashRouter` a `#` után írja a címet), a `Link` újratöltés nélkül vált címet, a `useParams` pedig kiolvassa az `:id` részt. Az `App.jsx`-ben a `Feed` átköltözik a `src/pages/Feed.jsx` fájlba (az importjaival együtt), az `App` pedig az útválasztó lesz:
+Egy posztnak saját oldal kell, ezért felveszünk egy **útválasztót** (router): címenként egy komponenst mutat (a `HashRouter` a `#` után írja a címet), a `Link` újratöltés nélkül vált címet, a `useParams` pedig kiolvassa az `:id` részt. Az `App.jsx`-ben a `Feed` átköltözik a `src/pages/Feed.jsx` fájlba (az importjaival együtt), az `App` pedig az útválasztó lesz.
+
+A teljes `src/pages/Feed.jsx` (figyelj az importok `../` útvonalaira):
+
+```jsx file=src/pages/Feed.jsx
+import { useEffect, useState } from 'react'
+import PostCard from '../components/PostCard.jsx'
+import { getPosts, votePost } from '../api.js'
+import { applyVote } from '../votes.js'
+
+const Feed = () => {
+  const [posts, setPosts] = useState([])
+  const [status, setStatus] = useState('loading') // loading | ready | error
+  const [voteError, setVoteError] = useState('')
+  const [sort, setSort] = useState('new')
+
+  useEffect(() => {
+    let ignore = false
+    setStatus('loading')
+    getPosts(sort, 1)
+      .then((data) => {
+        if (ignore) return
+        setPosts(data.results)
+        setStatus('ready')
+      })
+      .catch(() => !ignore && setStatus('error'))
+    return () => {
+      ignore = true
+    }
+  }, [sort])
+
+  // Optimista frissítés: a képernyő azonnal változik, és visszaáll, ha a szerver nemet mond.
+  const vote = async (post, value) => {
+    const next = applyVote(post, value)
+    setVoteError('')
+    setPosts((list) => list.map((item) => (item.id === post.id ? next : item)))
+    try {
+      await votePost(post.id, next.myVote)
+    } catch {
+      setPosts((list) => list.map((item) => (item.id === post.id ? post : item)))
+      setVoteError('A szavazat nem ment át, ezért visszaállítottuk.')
+    }
+  }
+
+  return (
+    <>
+      <div className="fd__tabs">
+        {['new', 'top'].map((key) => (
+          <button key={key} type="button" className="fd__tab" aria-pressed={sort === key} onClick={() => setSort(key)}>
+            {key === 'new' ? 'Legújabb' : 'Legnépszerűbb'}
+          </button>
+        ))}
+      </div>
+      {voteError && <p className="fd__error" role="alert">{voteError}</p>}
+      {status === 'loading' && <p className="fd__muted">Betöltés…</p>}
+      {status === 'error' && <p className="fd__error">A folyamot nem sikerült betölteni.</p>}
+      {status === 'ready' && (
+        <ul className="fd__list">
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} onVote={vote} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default Feed
+```
+
+És az új `src/App.jsx`:
 
 ```jsx file=src/App.jsx
 import { HashRouter, Link, Route, Routes } from 'react-router-dom'
 import './App.css'
 import Feed from './pages/Feed.jsx'
-import NewPost from './pages/NewPost.jsx'
 import PostPage from './pages/PostPage.jsx'
 
 const App = () => {
@@ -287,14 +363,10 @@ const App = () => {
           <h1 className="fd__title">
             <Link to="/">Közösségi folyam</Link>
           </h1>
-          <Link to="/new" className="fd__button">
-            Új poszt
-          </Link>
         </header>
         <Routes>
           <Route path="/" element={<Feed />} />
           <Route path="/post/:id" element={<PostPage />} />
-          <Route path="/new" element={<NewPost />} />
         </Routes>
       </main>
     </HashRouter>
@@ -305,6 +377,18 @@ export default App
 ```
 
 A `PostCard`-ban importáld a `Link`-et a `react-router-dom`-ból, és tedd hivatkozássá a címet (az `<h2>`-n belül) és a hozzászólások számát: egy `Link`, aminek a `to`-ja a `/post/` szöveg és utána a poszt azonosítója.
+
+```jsx file=src/components/PostCard.jsx
+import { Link } from 'react-router-dom'
+
+// …a cím és a hozzászólások száma helyére:
+<h2 className="fd__post-title">
+  <Link to={`/post/${post.id}`}>{post.title}</Link>
+</h2>
+<Link to={`/post/${post.id}`} className="fd__link">
+  {post.commentCount} hozzászólás
+</Link>
+```
 
 Most a `src/pages/PostPage.jsx`. Betölt egy posztot (ami a `comments`-ével érkezik), ugyanazzal a `VoteBox`-szal mutatja, és listázza a legfelső szintű hozzászólásokat. Egy hozzászólás `{ id, author, text, createdAt, replies }`; egyelőre csak az első szintet mutatjuk, a válaszokat későbbre hagyjuk:
 
@@ -433,7 +517,7 @@ const CommentForm = ({ onSubmit, onCancel, label }) => {
 export default CommentForm
 ```
 
-Az űrlap nem tudja, mi a hozzászólás: csak egy szöveget ad fel. A `PostPage`-ben a szülő dönti el, mit kezdjen vele: elküldi a szervernek, aztán újra betölti a posztot, hogy az új hozzászólás a helyén jelenjen meg. Az újratöltés-számláló a betöltő effekt függősége:
+Az űrlap nem tudja, mi a hozzászólás: csak egy szöveget ad fel. A `PostPage`-ben a szülő dönti el, mit kezdjen vele: elküldi a szervernek, aztán újra betölti a posztot, hogy az új hozzászólás a helyén jelenjen meg. Az újratöltés-számláló a betöltő effekt függősége (az új `api.js` import a régi helyére kerül):
 
 ```jsx file=src/pages/PostPage.jsx
 import CommentForm from '../components/CommentForm.jsx'
@@ -517,6 +601,20 @@ const NewPost = () => {
 }
 
 export default NewPost
+```
+
+Most, hogy az oldal megvan, kösd be az `App.jsx`-ben:
+
+```jsx file=src/App.jsx
+import NewPost from './pages/NewPost.jsx'
+
+// …a fejlécben, a </h1> után:
+<Link to="/new" className="fd__button">
+  Új poszt
+</Link>
+
+// …a Routes-ban:
+<Route path="/new" element={<NewPost />} />
 ```
 
 A `change('title')` az egy mező `onChange` függvényét adja vissza, így a három mező egy kezelőn osztozik. A `navigate(...)` az a mód, ahogy a kód (nem egy hivatkozásra kattintás) oldalt vált.
