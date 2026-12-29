@@ -1,0 +1,335 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.mood {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.mood__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.mood__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mood__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.mood__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.mood__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mood__button:hover {
+  background: #01504a;
+}
+
+.mood__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.mood__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.mood__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.mood__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mood__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.mood__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.mood__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+
+.mood {
+  max-width: 940px;
+}
+
+.mood__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mood__tab {
+  padding: 8px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mood__tab.is-current {
+  border-color: #017b6b;
+  background: #017b6b;
+  color: #fff;
+}
+
+.mood__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mood__scroll {
+  overflow: auto;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+}
+
+.mood__board {
+  position: relative;
+  background: #faf6ee;
+  background-image: radial-gradient(#e6dfcf 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.mood__item {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(28, 35, 51, 0.22);
+  cursor: grab;
+  touch-action: none; /* a finger drags the item instead of scrolling the page */
+  user-select: none;
+}
+
+.mood__item.is-selected {
+  outline: 3px solid #01c5ac;
+  outline-offset: 2px;
+}
+
+.mood__item.is-moving {
+  cursor: grabbing;
+  box-shadow: 0 12px 28px rgba(28, 35, 51, 0.32);
+}
+
+.mood__item--note {
+  background: #fff3a3;
+}
+
+.mood__item--image {
+  overflow: hidden;
+  background: #fff;
+}
+
+.mood__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.mood__text {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: #1c2333;
+  font: inherit;
+  resize: none;
+}
+
+.mood__swatch {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.mood__swatch input {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.mood__remove {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #1c2333;
+  color: #fff;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.mood__item:hover .mood__remove,
+.mood__item.is-selected .mood__remove,
+.mood__remove:focus-visible {
+  opacity: 1;
+}
+
+.mood__grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px 0 6px 0;
+  background: rgba(28, 35, 51, 0.35);
+  cursor: nwse-resize;
+}
+
+.mood__empty {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #8a94a6;
+}
+
+.mood__shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood__pic {
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #e4e8ee;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.mood__pic:hover {
+  border-color: #01c5ac;
+}
+
+.mood__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mood__heading {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.mood__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood__chip {
+  min-width: 96px;
+  padding: 14px 10px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 1px #c9d1de;
+  cursor: pointer;
+}
+
+.mood__meta {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
