@@ -1,0 +1,438 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.os {
+  display: grid;
+  gap: 12px;
+  max-width: 980px;
+  margin: 0 auto;
+  color: #111;
+}
+
+.os__title {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #1c2333;
+}
+
+.os__notice {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #1c2333;
+}
+
+/* The screen: a teal desktop, the windows live inside it, the taskbar sits at its bottom. */
+.os__screen {
+  position: relative;
+  height: 560px;
+  overflow: hidden;
+  border: 3px solid #1c2333;
+  border-radius: 10px;
+  background: #1f8a8a;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  user-select: none;
+}
+
+.os__icons {
+  position: absolute;
+  inset: 12px auto 52px 12px;
+  display: grid;
+  grid-auto-rows: 84px;
+  gap: 6px;
+  align-content: start;
+}
+
+.os__icon {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 84px;
+  padding: 6px 2px;
+  border: 1px dotted transparent;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  text-shadow: 1px 1px 0 #0b3b3b;
+  cursor: default;
+}
+
+.os__icon:focus-visible,
+.os__icon:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+}
+
+.os__icon svg {
+  width: 36px;
+  height: 36px;
+}
+
+/* A window: grey frame with a raised edge, a blue title bar, a body for the app. */
+.os__window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  min-height: 120px;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  background: #c0c0c0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.os__window--max {
+  inset: 0 0 40px 0 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.os__window--min {
+  display: none;
+}
+
+.os__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  background: #7a8a99;
+  color: #e8eef3;
+  font-weight: 700;
+  touch-action: none;
+  cursor: default;
+}
+
+.os__window--active .os__bar {
+  background: #1b3a8a;
+  color: #fff;
+}
+
+.os__bar svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.os__bar-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.os__btn {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  background: #c0c0c0;
+  color: #111;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: default;
+}
+
+.os__btn:active,
+.os__btn[aria-pressed='true'] {
+  border-color: #404040 #fff #fff #404040;
+}
+
+.os__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 3px;
+  border: 2px solid;
+  border-color: #404040 #fff #fff #404040;
+  background: #fff;
+  user-select: text;
+}
+
+.os__grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, transparent 50%, #606060 50%, #606060 58%, transparent 58%, transparent 70%, #606060 70%, #606060 78%, transparent 78%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+/* The taskbar. */
+.os__taskbar {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 4px;
+  border-top: 2px solid #fff;
+  background: #c0c0c0;
+}
+
+.os__start {
+  height: 30px;
+  padding: 0 12px;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  background: #c0c0c0;
+  color: #111;
+  font: inherit;
+  font-weight: 700;
+  cursor: default;
+}
+
+.os__start[aria-expanded='true'] {
+  border-color: #404040 #fff #fff #404040;
+}
+
+.os__tasks {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.os__task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 150px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  background: #c0c0c0;
+  color: #111;
+  font: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.os__task svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.os__task[aria-pressed='true'] {
+  border-color: #404040 #fff #fff #404040;
+  background: #dcdcdc;
+  font-weight: 700;
+}
+
+.os__clock {
+  padding: 5px 10px;
+  border: 2px solid;
+  border-color: #404040 #fff #fff #404040;
+  font-variant-numeric: tabular-nums;
+}
+
+.os__menu {
+  position: absolute;
+  inset: auto auto 40px 4px;
+  z-index: 9999;
+  display: grid;
+  min-width: 190px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  background: #c0c0c0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.os__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  color: #111;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.os__menu button:hover,
+.os__menu button:focus-visible {
+  background: #1b3a8a;
+  color: #fff;
+  outline: none;
+}
+
+.os__menu svg {
+  width: 22px;
+  height: 22px;
+}
+
+.os__menu hr {
+  margin: 3px 0;
+  border: 0;
+  border-top: 1px solid #808080;
+  border-bottom: 1px solid #fff;
+}
+
+/* Notepad */
+.os__notepad {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  padding: 6px;
+  border: 0;
+  resize: none;
+  font: 14px/1.4 ui-monospace, Consolas, monospace;
+  outline: none;
+}
+
+/* Minesweeper */
+.os__mines {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #c0c0c0;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.os__mines-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.os__mines-board {
+  display: grid;
+  grid-template-columns: repeat(9, 26px);
+  gap: 0;
+}
+
+.os__cell {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid;
+  border-color: #fff #808080 #808080 #fff;
+  background: #c0c0c0;
+  color: #111;
+  font: 700 14px/1 ui-monospace, Consolas, monospace;
+  cursor: default;
+}
+
+.os__cell--open {
+  border: 1px solid #808080;
+  background: #d8d8d8;
+}
+
+.os__cell--mine {
+  background: #e06a5a;
+}
+
+.os__n1 { color: #1d4ed8; }
+.os__n2 { color: #15803d; }
+.os__n3 { color: #dc2626; }
+.os__n4 { color: #6d28d9; }
+.os__n5,
+.os__n6,
+.os__n7,
+.os__n8 { color: #7f1d1d; }
+
+/* Player */
+.os__player {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  background: #101820;
+  color: #9ef0c0;
+  min-height: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.os__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 60px;
+}
+
+.os__bars span {
+  flex: 1;
+  height: 12%;
+  background: #3ddc97;
+}
+
+.os__bars--on span {
+  animation: os-bar 0.9s ease-in-out infinite alternate;
+}
+
+.os__bars--on span:nth-child(2n) { animation-duration: 0.6s; }
+.os__bars--on span:nth-child(3n) { animation-duration: 1.2s; }
+.os__bars--on span:nth-child(5n) { animation-delay: -0.3s; }
+
+@keyframes os-bar {
+  to { height: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os__bars--on span { animation: none; height: 50%; }
+}
+
+.os__track {
+  height: 8px;
+  background: #1d2b36;
+}
+
+.os__track > div {
+  height: 100%;
+  background: #3ddc97;
+}
+
+.os__tracks {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.os__tracks button {
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.os__tracks button[aria-current='true'] {
+  background: #1d2b36;
+  color: #fff;
+}
+
+.os__controls {
+  display: flex;
+  gap: 8px;
+}
+
+.os__about {
+  margin: 0;
+  padding: 14px;
+}
