@@ -1,0 +1,124 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.memory {
+  display: grid;
+  gap: 16px;
+  max-width: 460px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.memory__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.memory__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  color: #5b6576;
+  font-weight: 600;
+}
+
+.memory__select {
+  padding: 8px 10px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.memory__board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+/* A card is a button with two faces. The faces are placed back to back; turning .memory__inner shows the front. */
+.memory__card {
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  perspective: 600px;
+  cursor: pointer;
+}
+
+.memory__card:disabled {
+  cursor: default;
+}
+
+.memory__inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.memory__card.is-up .memory__inner {
+  transform: rotateY(180deg);
+}
+
+.memory__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid #0b1220;
+  border-radius: 14px;
+  font-size: 2rem;
+  backface-visibility: hidden;
+}
+
+.memory__face--back {
+  background: linear-gradient(135deg, #017b6b, #013e8e);
+  color: #01c5ac;
+  font-weight: 700;
+}
+
+.memory__face--front {
+  background: #fff;
+  transform: rotateY(180deg);
+}
+
+.memory__card.is-matched .memory__face--front {
+  border-color: #01c5ac;
+  background: #d9f7f1;
+}
+
+.memory__win {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #0b1220;
+  color: #eef2fa;
+  text-align: center;
+}
+
+.memory__win strong {
+  color: #feb800;
+  font-size: 1.2rem;
+}
+
+.memory__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.memory__button:hover {
+  background: #01504a;
+}
