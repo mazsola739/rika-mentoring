@@ -1,0 +1,176 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.paint {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.paint__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.paint__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.paint__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.paint__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.paint__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paint__button:hover {
+  background: #01504a;
+}
+
+.paint__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.paint__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.paint__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paint__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.paint__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.paint__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.paint__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.paint__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+.paint__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.paint__swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.paint__swatch {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #c9d1de;
+  cursor: pointer;
+}
+
+.paint__swatch.is-active {
+  box-shadow: 0 0 0 3px #1c2333;
+}
+
+.paint__tool {
+  padding: 6px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.paint__tool.is-active {
+  border-color: #9a03b7;
+  background: #9a03b7;
+  color: #fff;
+}
+
+.paint__tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.paint__size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paint__size input {
+  accent-color: #9a03b7;
+}
+
+.paint__canvas {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border: 2px solid #c9d1de;
+  border-radius: 12px;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+}
