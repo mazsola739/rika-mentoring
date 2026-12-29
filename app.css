@@ -1,0 +1,285 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.ct {
+  display: grid;
+  gap: 12px;
+  max-width: 920px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.ct__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.ct__notice {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed #fd7701;
+  border-radius: 12px;
+  background: #fff6ec;
+  font-size: 0.88rem;
+}
+
+.ct__app {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  height: 560px;
+  overflow: hidden;
+  border: 1px solid #cfd6e4;
+  border-radius: 14px;
+  background: #fff;
+}
+
+@media (max-width: 640px) {
+  .ct__app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 640px;
+  }
+}
+
+/* The left column: me, channels, people. */
+.ct__side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px;
+  overflow: auto;
+  background: #1c2333;
+  color: #dfe5f2;
+}
+
+.ct__me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 8px;
+  font-weight: 700;
+}
+
+.ct__heading {
+  margin: 10px 6px 2px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8e99b3;
+}
+
+.ct__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct__pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ct__pick:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ct__pick[aria-current='true'] {
+  background: #2f6f5e;
+  color: #fff;
+}
+
+.ct__pick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct__leave {
+  flex: none;
+  width: auto;
+}
+
+.ct__badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #fd7701;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ct__dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #3ddc97;
+}
+
+/* The right column: header, messages, typing line, composer. */
+.ct__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ct__head {
+  padding: 10px 16px;
+  border-bottom: 1px solid #e4e8f0;
+}
+
+.ct__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ct__head p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #66708a;
+}
+
+.ct__messages {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow: auto;
+}
+
+.ct__empty {
+  margin: auto;
+  color: #66708a;
+  text-align: center;
+}
+
+.ct__msg {
+  display: flex;
+  gap: 10px;
+}
+
+.ct__msg-body {
+  min-width: 0;
+}
+
+.ct__msg-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ct__author {
+  font-weight: 700;
+}
+
+.ct__time {
+  font-size: 0.75rem;
+  color: #66708a;
+}
+
+.ct__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ct__avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.ct__avatar--small {
+  width: 26px;
+  height: 26px;
+  font-size: 0.75rem;
+}
+
+.ct__typing {
+  min-height: 1.4em;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: #66708a;
+}
+
+.ct__composer {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px 14px;
+}
+
+.ct__input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #cfd6e4;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.ct__button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f6f5e;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ct__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The join screen. */
+.ct__join {
+  display: grid;
+  gap: 10px;
+  max-width: 360px;
+  margin: 24px auto;
+  padding: 20px;
+  border: 1px solid #cfd6e4;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ct__join h2 {
+  margin: 0;
+}
+
+.ct__join p {
+  margin: 0;
+}
+
+.ct__error {
+  color: #b42318;
+  font-size: 0.85rem;
+}
