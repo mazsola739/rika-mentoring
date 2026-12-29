@@ -1,0 +1,337 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.ws {
+  display: grid;
+  gap: 18px;
+  max-width: 880px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.ws__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ws__logo {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.ws__logo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ws__nav {
+  display: flex;
+  gap: 6px;
+}
+
+.ws__nav a {
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ws__nav a:hover {
+  background: #eef1f5;
+}
+
+.ws__nav a.active {
+  background: #017b6b;
+  color: #fff;
+}
+
+.ws__badge {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f70677;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.ws__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ws__input,
+.ws__select {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.ws__input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.ws__input:focus-visible,
+.ws__select:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.ws__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ws__button:hover:not(:disabled) {
+  background: #01504a;
+}
+
+.ws__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ws__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.ws__button--ghost:hover:not(:disabled) {
+  background: #f1f4f8;
+}
+
+.ws__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ws__chip {
+  padding: 6px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ws__chip[aria-pressed='true'] {
+  border-color: #017b6b;
+  background: #017b6b;
+  color: #fff;
+}
+
+.ws__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws__card {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ws__card a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ws__art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.ws__body {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+}
+
+.ws__name {
+  font-weight: 700;
+}
+
+.ws__price {
+  color: #017b6b;
+  font-weight: 700;
+}
+
+.ws__muted {
+  color: #5a6478;
+  font-size: 0.9rem;
+}
+
+.ws__product {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+.ws__product .ws__art {
+  border-radius: 16px;
+}
+
+.ws__detail {
+  display: grid;
+  gap: 12px;
+}
+
+.ws__detail h2 {
+  margin: 0;
+}
+
+.ws__lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws__line {
+  display: grid;
+  grid-template-columns: 56px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ws__line .ws__art {
+  border-radius: 8px;
+}
+
+.ws__qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ws__qty button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #c9d1de;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ws__qty button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ws__total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 2px solid #e4e8ee;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.ws__checkout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+.ws__form {
+  display: grid;
+  gap: 12px;
+}
+
+.ws__field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.ws__field .ws__input {
+  font-weight: 400;
+}
+
+.ws__error {
+  margin: 0;
+  color: #b3123f;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.ws__notice {
+  padding: 12px 14px;
+  border: 1px dashed #fd7701;
+  border-radius: 12px;
+  background: #fff6ec;
+  font-size: 0.92rem;
+}
+
+.ws__summary {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ws__empty {
+  padding: 28px;
+  text-align: center;
+  color: #5a6478;
+}
+
+.ws__order {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ws__order.is-new {
+  border-color: #01c5ac;
+  background: #e6f7f4;
+}
+
+.ws__thanks {
+  margin: 0;
+  color: #017b6b;
+  font-weight: 700;
+}
+
+.ws__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
