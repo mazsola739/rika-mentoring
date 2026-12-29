@@ -118,6 +118,8 @@ export default function GuideView({ slug, lang, t, exercise, onSolution, next })
   const [loaded, setLoaded] = useState(null) // { lang, guide } | null while loading | false when missing
   const storageKey = `rika:guide:${slug}:done`
   const [done, setDone] = useState(() => readDone(storageKey))
+  // On narrow screens the list of steps is closed, so the text starts near the top.
+  const [stepsOpen, setStepsOpen] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -153,7 +155,7 @@ export default function GuideView({ slug, lang, t, exercise, onSolution, next })
 
   return (
     <div className="gd-layout container" lang={loaded.lang}>
-      <aside className="gd-side" aria-label={t.stepsLabel}>
+      <aside className={`gd-side${stepsOpen ? ' is-open' : ''}`} aria-label={t.stepsLabel}>
         <div className="gd-progress">
           <p>
             {t.progress} <strong>{pct}%</strong>
@@ -168,6 +170,9 @@ export default function GuideView({ slug, lang, t, exercise, onSolution, next })
             <span style={{ width: `${pct}%` }} />
           </span>
         </div>
+        <button type="button" className="gd-toc-toggle" aria-expanded={stepsOpen} onClick={() => setStepsOpen(!stepsOpen)}>
+          {t.stepsLabel} ({steps.length})
+        </button>
         <nav className="gd-toc" aria-label={t.stepsLabel}>
           {guide.sections.map((section) => (
             <div key={section.title}>
@@ -177,7 +182,7 @@ export default function GuideView({ slug, lang, t, exercise, onSolution, next })
               <ol>
                 {section.steps.map((s) => (
                   <li key={s.id} className={done.has(s.id) ? 'is-done' : ''}>
-                    <a href={`#${s.id}`}>
+                    <a href={`#${s.id}`} onClick={() => setStepsOpen(false)}>
                       <span className="gd-toc__n" aria-hidden="true">
                         {s.n}
                       </span>

@@ -18,7 +18,7 @@ export const SHELL_TEXT = {
     ],
     pathKicker: 'Learning path',
     pathTitle: 'Four levels, one clear path',
-    pathLead: 'Every lesson builds on the one before, from your first component to real-time apps.',
+    pathLead: 'From your first component to real-time apps. Every lesson stands on its own, so start wherever you like.',
     pathItems: {
       kezdo: 'Components, state, events and lists: the foundations of React.',
       'kezdo-plus': 'Fetching data, routing, media, forms and custom hooks.',
@@ -80,7 +80,7 @@ export const SHELL_TEXT = {
     ],
     pathKicker: 'Tanulási út',
     pathTitle: 'Négy szint, egy világos út',
-    pathLead: 'Minden lecke az előzőre épül, az első komponenstől a valós idejű appokig.',
+    pathLead: 'Az első komponenstől a valós idejű appokig. Minden lecke önálló, ott kezded, ahol szeretnéd.',
     pathItems: {
       kezdo: 'Komponensek, állapot, események és listák: a React alapjai.',
       'kezdo-plus': 'Adatlekérés, routing, média, űrlapok és saját hookok.',

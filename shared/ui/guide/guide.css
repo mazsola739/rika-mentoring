@@ -46,6 +46,10 @@
   transition: width 0.3s ease;
 }
 
+.gd-toc-toggle {
+  display: none;
+}
+
 .gd-toc__level {
   display: flex;
   align-items: center;
@@ -540,6 +544,37 @@
     max-height: none;
   }
 
+  .gd-toc-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: 700 14px var(--font-body);
+    cursor: pointer;
+  }
+
+  .gd-toc-toggle::after {
+    content: '▾';
+  }
+
+  .gd-side.is-open .gd-toc-toggle::after {
+    content: '▴';
+  }
+
+  .gd-toc-toggle:focus-visible {
+    outline: 3px solid var(--solid-light);
+    outline-offset: 2px;
+  }
+
+  .gd-side:not(.is-open) .gd-toc,
+  .gd-side:not(.is-open) .gd-starter {
+    display: none;
+  }
+
   .gd-levels,
   .gd-compare {
     grid-template-columns: minmax(0, 1fr);
@@ -556,4 +591,9 @@
   .gd-step {
     scroll-margin-top: 72px;
   }
+}
+
+/* Long inline code wraps instead of widening the page on a phone (code blocks scroll on their own). */
+.gd-main :not(pre) > code {
+  overflow-wrap: anywhere;
 }

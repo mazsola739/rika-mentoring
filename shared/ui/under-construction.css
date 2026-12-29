@@ -51,3 +51,22 @@
   outline: 2px solid #feb800;
   outline-offset: 3px;
 }
+
+/* On phones it is one thin line: the title and the link. */
+@media (max-width: 640px) {
+  .uc {
+    font-size: 12.5px;
+  }
+
+  .uc::before {
+    height: 4px;
+  }
+
+  .uc__inner {
+    padding: 5px 12px 6px;
+  }
+
+  .uc__inner > span {
+    display: none;
+  }
+}
