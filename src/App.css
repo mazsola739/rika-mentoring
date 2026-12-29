@@ -1,0 +1,215 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.wardrobe {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.wardrobe__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.wardrobe__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wardrobe__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.wardrobe__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.wardrobe__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wardrobe__button:hover {
+  background: #01504a;
+}
+
+.wardrobe__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.wardrobe__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.wardrobe__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wardrobe__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.wardrobe__icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6576;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wardrobe__icon:hover {
+  background: #f1f4f8;
+  color: #f70677;
+}
+
+.wardrobe__card {
+  padding: 16px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.wardrobe__empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed #c9d1de;
+  border-radius: 12px;
+  color: #5b6576;
+  text-align: center;
+}
+
+.wardrobe__select {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.wardrobe__file {
+  flex-basis: 100%;
+  font: inherit;
+}
+
+.wardrobe__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wardrobe__piece {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #e4e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.wardrobe__piece.is-picked {
+  border-color: #013e8e;
+  box-shadow: 0 0 0 2px #cfdcf5;
+}
+
+.wardrobe__picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.wardrobe__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.wardrobe__meta {
+  color: #5b6576;
+  font-size: 0.8rem;
+}
+
+.wardrobe__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wardrobe__outfit {
+  display: flex;
+  gap: 6px;
+}
+
+.wardrobe__outfit .wardrobe__picture {
+  width: 56px;
+  height: 56px;
+}
+
+.wardrobe__outfits {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wardrobe__heading {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.wardrobe__idea-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wardrobe__weather {
+  margin: 0;
+  color: #5b6576;
+}
+
+.wardrobe__error {
+  margin: 0;
+  color: #f70677;
+}
