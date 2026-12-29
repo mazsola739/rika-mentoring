@@ -233,8 +233,12 @@ const visible = tasks.filter((task) => {
 </div>
 ```
 
-Az üres állapot sora most mást mondjon, ha a lista csak a szűrő miatt üres. A feltételhez használd a `visible.length === 0`-t, a szövegben pedig:
-`tasks.length === 0 ? 'Itt még nincs semmi. Adj hozzá egy teendőt!' : 'Ebben a szűrőben nincs teendő.'`.
+Az üres lista sora mondjon mást, ha a lista csak a szűrő miatt üres. A feltétel legyen
+`visible.length === 0` (a `tasks.length === 0` helyett), az alatta lévő `<p>` sort pedig cseréld erre:
+
+```jsx file=src/App.jsx
+<p className="todo__empty">{tasks.length === 0 ? 'Itt még nincs semmi. Adj hozzá egy teendőt!' : 'Ebben a szűrőben nincs teendő.'}</p>
+```
 
 :::check Ellenőrzés
 Adj hozzá három teendőt, pipálj ki egyet. A „Folyamatban” kettőt mutat, a „Kész” egyet, a „Mind” hármat, a számláló pedig „2 teendő van hátra”. Válts a
@@ -323,6 +327,8 @@ function TaskItem({ task, onToggle, onSave, onDelete }) {
     </li>
   )
 }
+
+export default TaskItem
 ```
 
 A szövegre kattintva duplán elindul a szerkesztés, a ✎ gomb pedig ugyanezt teszi a billentyűzetet használóknak. Az `autoFocus` rögtön a mezőbe teszi a kurzort. Az

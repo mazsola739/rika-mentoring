@@ -222,7 +222,7 @@ const Card = ({ card, dispatch }) => {
 export default Card
 ```
 
-In `Column`, replace the inline `<li>` with `<Card key={card.id} card={card} dispatch={dispatch} />`. The `editing` and `title` states are **local to one card**: nobody else needs to know a card is being edited, so they stay out of the reducer.
+In `Column`, replace the inline `<li>` with `<Card key={card.id} card={card} dispatch={dispatch} />`, and add `import Card from './Card.jsx'` at the top of the file. The `editing` and `title` states are **local to one card**: nobody else needs to know a card is being edited, so they stay out of the reducer.
 
 ### Moving cards
 
@@ -249,7 +249,10 @@ Now the drag side, with the **dnd-kit** library. `DndContext` wraps everything t
 ```jsx file=src/components/Card.jsx
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 
-// …the Card now takes `columnId` as a prop too, and in it:
+// …the Card now takes `columnId` as a prop too, so its first line becomes:
+const Card = ({ card, columnId, dispatch }) => {
+
+// …and inside it, next to the other state:
 const drag = useDraggable({ id: card.id })
 // The same element is also a drop target: dropping on a card puts the dragged card before it.
 const drop = useDroppable({ id: card.id, data: { column: columnId, card: true } })
@@ -265,15 +268,34 @@ const classes = ['kb__ticket', drag.isDragging && 'is-dragging', drop.isOver && 
 </button>
 ```
 
-A node can have only one `ref`, so `setRef` hands the same element to both hooks. The `data` is a small note attached to the drop target: which column it is in, and that it is a card. A column is a drop target as well, with the same kind of note. In `Column`:
+A node can have only one `ref`, so `setRef` hands the same element to both hooks. The `data` is a small note attached to the drop target: which column it is in, and that it is a card. A column is a drop target as well, with the same kind of note. The hook needs a `Column` with a body and `return`, so here is the whole file:
 
 ```jsx file=src/components/Column.jsx
 import { useDroppable } from '@dnd-kit/core'
+import AddCard from './AddCard.jsx'
+import Card from './Card.jsx'
 
-// …in Column:
-const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { column: column.id } })
+const NAMES = { todo: 'To do', doing: 'In progress', done: 'Done' }
 
-// …<section ref={setNodeRef} className={isOver ? 'kb__column is-over' : 'kb__column'} …> and pass columnId={column.id} to each Card
+const Column = ({ column, dispatch }) => {
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { column: column.id } })
+
+  return (
+    <section ref={setNodeRef} className={isOver ? 'kb__column is-over' : 'kb__column'} aria-label={NAMES[column.id]}>
+      <h2 className="kb__column-title">
+        {NAMES[column.id]} <span className="kb__count">{column.cards.length}</span>
+      </h2>
+      <ul className="kb__cards">
+        {column.cards.map((card) => (
+          <Card key={card.id} card={card} columnId={column.id} dispatch={dispatch} />
+        ))}
+      </ul>
+      <AddCard onAdd={(title) => dispatch({ type: 'add', column: column.id, id: `c${Date.now()}`, title })} />
+    </section>
+  )
+}
+
+export default Column
 ```
 
 Finally `src/components/Board.jsx` holds the `DndContext` and turns the drop into a `move` action. It also shows a **drag overlay**: a copy of the card that follows the pointer, while the real one stays in place, dimmed. It never gets clipped by a column, which a card moved with `transform` can be:
@@ -310,7 +332,15 @@ const Board = ({ board, dispatch }) => {
 export default Board
 ```
 
-In `App`, use `<Board board={board} dispatch={dispatch} />` instead of the column loop.
+In `src/App.jsx`, the import of `Column` is replaced by the import of `Board`, and `Board` takes the place of the whole
+`<div className="kb__board">…</div>` (it draws that `div` itself):
+
+```jsx file=src/App.jsx
+import Board from './components/Board.jsx'
+
+// …in the JSX, under the title:
+<Board board={board} dispatch={dispatch} />
+```
 
 :::check Check
 Drag a card by its handle: a copy follows the pointer and the original goes pale. Over another column it lights up, over a card a green line shows where it will land. Drop it: it is there, and the counts changed. Drag a card up within its column: the order changes. Dropping outside does nothing. Edit a title with the pencil, change a priority and watch the colored edge change.
@@ -437,7 +467,47 @@ const Boards = ({ state, dispatch }) => {
 export default Boards
 ```
 
-Show `<Boards state={state} dispatch={dispatch} />` above the board. The `Object.entries` call turns the object of boards into a list of `[id, board]` pairs to loop over.
+Finally, `App` shows `Boards` above the board. Here is the whole `src/App.jsx`:
+
+```jsx file=src/App.jsx
+import { useEffect, useReducer } from 'react'
+import './App.css'
+import { boardsReducer } from './boardReducer.js'
+import Board from './components/Board.jsx'
+import Boards from './components/Boards.jsx'
+import { SEED } from './seed.js'
+
+const KEY = 'kanban-state'
+
+// The first state: what was saved last time, or the starting data.
+const load = () => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) ?? SEED
+  } catch {
+    return SEED
+  }
+}
+
+const App = () => {
+  const [state, dispatch] = useReducer(boardsReducer, null, load)
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  }, [state])
+
+  return (
+    <main className="kb">
+      <h1 className="kb__title">Kanban Board</h1>
+      <Boards state={state} dispatch={dispatch} />
+      <Board board={state.boards[state.current]} dispatch={dispatch} />
+    </main>
+  )
+}
+
+export default App
+```
+
+The `Object.entries` call in `Boards` turns the object of boards into a list of `[id, board]` pairs to loop over.
 
 :::check Check
 Two tabs, "Studio" and "Home", each with its own cards; switching does not mix them. Add a board called "Trip": it opens empty with three columns. Give a card a date yesterday: the date turns red and "Overdue" appears; drag the card into "Done" and it calms down. Reload: the boards, the cards and the current tab are all still there. The lesson is done: commit.

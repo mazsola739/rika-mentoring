@@ -223,7 +223,7 @@ export default App
 A figyelmeztetés minden oldalon ott marad, őszinte emlékeztetőként. A `path="*"` minden más címet elkap, és egyelőre a belépési oldalt mutatja.
 
 :::check Ellenőrzés
-A „Regisztráció” üres mezőkkel négy üzenetet mutat. Írj be rövid jelszót: „legalább 8 karakter”; `abcdefgh`: „betű és szám is kell”; két különböző jelszót: „nem egyezik”. Ha minden rendben, megjelenik a zöld sor. A „Jelszó megjelenítése” négyzet betűkre cseréli a pontokat. A „Belépés” a két mezőjét ellenőrzi. A kezdő szint kész: commitolj.
+A „Regisztráció” üres mezőkkel három üzenetet mutat (név, e-mail, jelszó). Írj be rövid jelszót: „legalább 8 karakter”; `abcdefgh`: „betű és szám is kell”; két különböző jelszót: „nem egyezik”. Ha minden rendben, megjelenik a zöld sor. A „Jelszó megjelenítése” négyzet betűkre cseréli a pontokat. A „Belépés” a két mezőjét ellenőrzi. A kezdő szint kész: commitolj.
 :::
 
 :::mistake Gyakori hiba
@@ -302,6 +302,7 @@ Olvasd történetként. **Register**: egy foglalt e-mailt visszautasít, a felha
 Az új hibakódok mondatai a messages fájlba kerülnek:
 
 ```js file=src/messages.js
+// …a MESSAGES objektumon belül, a korábbi sorok alá:
 emailTaken: 'Ezzel az e-mail-címmel már van fiók.',
 badLogin: 'Hibás e-mail-cím vagy jelszó.',
 badToken: 'A munkamenet érvénytelen. Lépj be újra.',
@@ -433,7 +434,10 @@ const submit = async (event) => {
 }
 
 // …az első mező fölött: {location.state?.registered && <p className="au__ok">A fiók elkészült. Most léphetsz be.</p>}
-// meg ugyanaz a serverError bekezdés és foglalt gomb, mint a Register-ben.
+// …a JSX-ben a gomb fölé ugyanaz a serverError bekezdés kerül, mint a Register-ben. A gomb pedig ez lesz:
+<button type="submit" className="au__button" disabled={busy}>
+  {busy ? 'Egy pillanat…' : 'Belépés'}
+</button>
 ```
 
 ### Védett útvonalak
@@ -662,6 +666,9 @@ export const listUsers = async (token) => {
 Add a `forbidden: 'Ehhez az oldalhoz admin szerep kell.'` mondatot az üzenetekhez. Az útvonal-burkoló kap egy opcionális `role`-t, így az oldal ki tudja mondani, hogy „tilos” (ez a látogató kényelmét szolgálja; az igazi zár a fenti szerver-ellenőrzés):
 
 ```jsx file=src/components/ProtectedRoute.jsx
+// …a többi import mellé:
+import { MESSAGES } from '../messages.js'
+
 const ProtectedRoute = ({ role, children }) => {
   // …a „nincs belépve” átirányítás után:
   if (role && user.role !== role) return <p className="au__error">{MESSAGES.forbidden}</p>
@@ -716,10 +723,27 @@ const Admin = () => {
 export default Admin
 ```
 
-Vedd fel az útvonalat az `<Admin />` köré tett `<ProtectedRoute role="admin">`-nel, és a „Felhasználók” hivatkozást csak akkor mutasd a fejlécben, ha `user.role === 'admin'`.
+Végül a `src/App.jsx`-ben importáld az oldalt, vedd fel az útvonalát, és a „Felhasználók” hivatkozást a fejlécben csak az adminnak mutasd:
+
+```jsx file=src/App.jsx
+import Admin from './pages/Admin.jsx'
+
+// …a Header-ben, a Profil hivatkozás után:
+{user.role === 'admin' && <NavLink to="/admin">Felhasználók</NavLink>}
+
+// …a Routes-ban, a /profile útvonal mellé:
+<Route
+  path="/admin"
+  element={
+    <ProtectedRoute role="admin">
+      <Admin />
+    </ProtectedRoute>
+  }
+/>
+```
 
 :::check Ellenőrzés
-Tiszta `auth-users` mellett az első fiók, amit létrehozol, kap egy „Felhasználók” hivatkozást, azon az oldalon pedig a fiókok listáját (az admin szerepjelvénye lila). Hozz létre egy második fiókot, és lépj be vele: nincs „Felhasználók” hivatkozás, a `#/admin` pedig azt írja: „Ehhez az oldalhoz admin szerep kell.” Még ha az oldal kódját átírnád is, hogy mutassa a hivatkozást, a szerver `forbidden`-t válaszolna: próbáld meg a konzolban a `listUsers`-t a második felhasználó tokenjével hívni. A lecke kész: commitolj.
+Tiszta `auth-users` mellett az első fiók, amit létrehozol, kap egy „Felhasználók” hivatkozást, azon az oldalon pedig a fiókok listáját (az admin szerepjelvénye lila). Hozz létre egy második fiókot, és lépj be vele: nincs „Felhasználók” hivatkozás, a `#/admin` pedig azt írja: „Ehhez az oldalhoz admin szerep kell.” Még ha az oldal kódját átírnád is, hogy mutassa a hivatkozást, a szerver `forbidden`-t válaszolna: próbáld ki a második felhasználóval belépve, ezt a sort a konzolba írva: `const api = await import('/src/authApi.js'); await api.listUsers(localStorage.getItem('auth-token'))` (`forbidden` hibával elutasítja). A lecke kész: commitolj.
 :::
 
 :::try Próbáld ki

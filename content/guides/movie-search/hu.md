@@ -82,7 +82,8 @@ function App() {
 export default App
 ```
 
-Az üres lekérdezés mindent visszaad (tizenkét film az első oldalon), a szerver saját szabálya szerint: nincs szó, nincs szűrő.
+Az üres keresés mindent visszaad, ez a szerver saját szabálya: nincs szó, nincs szűrés. A szerver hat filmet küld egy oldalon,
+ezért a számláló 12-t mutat, de a `data.results`-ban az első 6 van.
 
 :::check Ellenőrzés
 Az elején egy pillanat múlva megjelenik "12 film". Írd be: `moon`, Enter: "1 film" (a Moon Garden). Egy szó, ami semmire sem illik: "0 film".
@@ -169,9 +170,12 @@ const query = useDebounce(text.trim(), 400)
 />
 ```
 
+Hogy lásd, hányszor kérdezi meg az app a szervert, egy időre írd be a `src/useFetch.js`-be, a `fakeFetch(url)` fölötti sorba: `console.log(url)`.
+(A kamu szerver az oldalon belül fut, ezért a böngésző Network fülén nem látszik semmi.)
+
 :::check Ellenőrzés
-Írd be lassan, majd gyorsan: `paper`: a rács kb. fél másodperccel a gépelés abbahagyása után frissül. A böngésző **Network** lapján gyors gépelésnél egyetlen
-kérést látsz, nem ötöt. Nem kell Enter.
+Írd be a `paper` szót lassan, aztán gyorsan: a rács körülbelül fél másodperccel az után frissül, hogy abbahagytad. Gyors gépelésnél a böngésző
+konzoljában (++F12++) egyetlen új sor jelenik meg, `q=paper` a végén, nem öt. Enter nem kell. Utána töröld a `console.log` sort.
 :::
 
 ### Nincs találat, vagy valami elromlott
@@ -192,7 +196,14 @@ const { data, loading, error, reload } = useFetch(`/api/movies?q=${encodeURIComp
 {data && data.results.length > 0 && ( …a rács… )}
 ```
 
-A hiba kipróbálásához egy időre add hozzá: `fakeApi.config({ failRate: 0.5 })` (importáld a `fakeApi`-t a `./fakeApi.js`-ből), és vedd ki újra.
+A hiba kipróbálásához egy időre írd be ezt a két sort a `src/App.jsx`-be: az importot a többi import mellé, a hívást az importok
+alá, az `App`-on kívülre. Keress rá néhány szóra, nyomd meg a(z) „Újra” gombot, aztán vedd ki mindkét sort.
+
+```jsx file=src/App.jsx
+import { fakeApi } from './fakeApi.js'
+
+fakeApi.config({ failRate: 0.5 })
+```
 
 ### Routing React Routerrel
 
@@ -200,8 +211,53 @@ Eddig az egész app egyetlen képernyő. Egy filmnek **saját oldal** kell, saj�
 Ez a **routing**: a cím egy része dönti el, melyik komponens látszik. A React Router ennek a szokásos könyvtára. Mi a hash-os változatot, a `HashRouter`-t használjuk, ami az oldalt a
 `#` utáni részben tartja, így bármilyen statikus tárhelyen működik.
 
-Először vidd ki a kereső képernyőt az `App`-ból a `src/pages/Search.jsx` fájlba (vágj ki mindent a `<main>`-ben a címen kívül, az állapotával és hookjaival együtt, és csinálj belőle
-`function Search() { … }` komponenst, ami `<main>` helyett egy `<>…</>` fragmentet ad vissza). Az `App` ezután csak azt dönti el, melyik oldalt mutassa:
+Először vidd ki a kereső képernyőt az `App`-ból egy saját fájlba, a `src/pages/Search.jsx`-be. Ide kerül az állapot, a hookok és
+minden, ami a `<main>`-ben a címen kívül van, `<main>` helyett egy `<>…</>` fragmentben visszaadva:
+
+```jsx file=src/pages/Search.jsx
+import { useState } from 'react'
+import MovieCard from '../components/MovieCard.jsx'
+import { useDebounce } from '../useDebounce.js'
+import { useFetch } from '../useFetch.js'
+
+function Search() {
+  const [text, setText] = useState('')
+  const query = useDebounce(text.trim(), 400)
+  const { data, loading, error, reload } = useFetch(`/api/movies?q=${encodeURIComponent(query)}`)
+
+  return (
+    <>
+      <input
+        className="movies__input"
+        type="search"
+        value={text}
+        placeholder="Film címe…"
+        aria-label="Keresés"
+        onChange={(event) => setText(event.target.value)}
+      />
+      {loading && !data && <p className="movies__status">Filmek betöltése…</p>}
+      {error && (
+        <p className="movies__error">
+          Hiba: {error} <button type="button" className="movies__button" onClick={reload}>Újra</button>
+        </p>
+      )}
+      {data && data.results.length === 0 && <p className="movies__status">Nincs találat erre: „{query}”.</p>}
+      {data && data.results.length > 0 && (
+        <ul className="movies__grid">
+          {data.results.map((movie) => (
+            <MovieCard key={movie.id} movie={movie} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default Search
+```
+
+Az `App` ezután csak azt dönti el, melyik oldalt mutassa. Cseréld le a teljes `src/App.jsx`-et erre (a `Detail.jsx`-et is importálja,
+amelyet a következő lépésben, az „Egy részletes oldal” részben hozol létre, addig az oldal hibát mutat):
 
 ```jsx file=src/App.jsx
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
@@ -299,9 +355,10 @@ A keresőszövegnek a címben kell élnie, `#/?q=moon&page=2`: így a Vissza az 
 **router** tart, a `useSearchParams`-on át (úgy működik, mint a `useState`, de az értéke a címben van). A debounce-olt szöveg oda íródik, a kérés pedig onnan olvas:
 
 ```jsx file=src/pages/Search.jsx
+import { useEffect, useState } from 'react' // a régi `useState` import helyett
 import { useSearchParams } from 'react-router-dom'
 
-// …a Search-ben, a `query` helyett:
+// …a Search-ben a `text` állapot, a `query` sor és a `useFetch` sor helyére:
 const [params, setParams] = useSearchParams()
 const q = params.get('q') ?? ''
 const page = Number(params.get('page')) || 1
@@ -314,22 +371,35 @@ useEffect(() => {
   if (typed !== q) setParams(typed ? { q: typed } : {})
 }, [typed])
 
+// A cím gépelés nélkül változott (Vissza gomb, hivatkozás): a mező is azt mutassa.
+useEffect(() => {
+  if (q !== typed) setText(q)
+}, [q])
+
 const goTo = (next) => setParams(q ? { q, page: next } : { page: next })
 ```
+
+A két effekt egymással ellentétes irányba dolgozik: az első a beírt szöveget írja a címbe, a második a címet másolja vissza a
+mezőbe, ha az magától változik. Amikor az első épp most írta be a szövegedet, `q` és `typed` egyforma, így a második nem csinál
+semmit, és nem írja felül a betűidet. A „nincs találat” sorban a `{query}`-t cseréld `{q}`-ra.
 
 A `params.get('page')` szöveg (vagy `null`), ezért a `Number(…) || 1` számot csinál belőle, hiányzás esetén 1-et. A szerver `page`, `totalPages` és `total` értéket ad vissza, két gomb
 pedig lapoz:
 
+A `Search`-ben a rács alá kerülnek, közvetlenül a záró `</>` elé. Csak akkor látszanak, ha van mit lapozni:
+
 ```jsx file=src/pages/Search.jsx
-<div className="movies__pager">
-  <button type="button" className="movies__button movies__button--ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-    Előző
-  </button>
-  <span>{data.page}. oldal / {data.totalPages}</span>
-  <button type="button" className="movies__button movies__button--ghost" disabled={page >= data.totalPages} onClick={() => goTo(page + 1)}>
-    Következő
-  </button>
-</div>
+{data && data.results.length > 0 && (
+  <div className="movies__pager">
+    <button type="button" className="movies__button movies__button--ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+      Előző
+    </button>
+    <span>{data.page}. oldal / {data.totalPages}</span>
+    <button type="button" className="movies__button movies__button--ghost" disabled={page >= data.totalPages} onClick={() => goTo(page + 1)}>
+      Következő
+    </button>
+  </div>
+)}
 ```
 
 Ürítsd ki a keresőmezőt, hogy mind a tizenkét filmet lásd két oldalon (oldalanként hat).
@@ -374,7 +444,7 @@ function MovieCard({ movie, favorite, onToggle }) {
 </button>
 ```
 
-A `Search`-ben: `const { isFavorite, toggle } = useFavorites()` és `<MovieCard … favorite={isFavorite(movie.id)} onToggle={toggle} />`. A kedvencek oldal,
+A `Search`-ben importáld a hookot (`import { useFavorites } from '../useFavorites.js'`), aztán írd be: `const { isFavorite, toggle } = useFavorites()` és `<MovieCard … favorite={isFavorite(movie.id)} onToggle={toggle} />`. A kedvencek oldal,
 a `src/pages/Favorites.jsx`, ugyanaz a rács a mentett filmekkel, egy útvonal és egy nav-link pedig bekötik az appba:
 
 ```jsx file=src/pages/Favorites.jsx

@@ -236,7 +236,11 @@ const visible = tasks.filter((task) => {
 ```
 
 The empty-state line should now say something different when the list is empty only because of the filter. Use
-`visible.length === 0` for the condition, and in the text: `tasks.length === 0 ? 'Nothing here yet. Add a task!' : 'No tasks in this filter.'`.
+`visible.length === 0` for the condition (instead of `tasks.length === 0`), and change the `<p>` line under it to this:
+
+```jsx file=src/App.jsx
+<p className="todo__empty">{tasks.length === 0 ? 'Nothing here yet. Add a task!' : 'No tasks in this filter.'}</p>
+```
 
 :::check Check
 Add three tasks, tick one. "Active" shows two, "Done" shows one, "All" three, and the counter says "2 tasks left". Switch to
@@ -326,6 +330,8 @@ function TaskItem({ task, onToggle, onSave, onDelete }) {
     </li>
   )
 }
+
+export default TaskItem
 ```
 
 A double click on the text starts editing, and the ✎ button does the same for keyboard users. `autoFocus` puts the cursor in

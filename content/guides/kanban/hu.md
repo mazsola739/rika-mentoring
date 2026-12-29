@@ -222,7 +222,7 @@ const Card = ({ card, dispatch }) => {
 export default Card
 ```
 
-A `Column`-ban az inline `<li>`-t cseréld `<Card key={card.id} card={card} dispatch={dispatch} />`-ra. Az `editing` és a `title` állapot **egy kártyára helyi**: senki másnak nem kell tudnia, hogy egy kártyát éppen szerkesztenek, ezért nem kerül a reducerbe.
+A `Column`-ban az inline `<li>`-t cseréld `<Card key={card.id} card={card} dispatch={dispatch} />`-ra, és a fájl tetejére írd be: `import Card from './Card.jsx'`. Az `editing` és a `title` állapot **egy kártyára helyi**: senki másnak nem kell tudnia, hogy egy kártyát éppen szerkesztenek, ezért nem kerül a reducerbe.
 
 ### Kártyák mozgatása
 
@@ -249,7 +249,10 @@ Most a húzás oldala, a **dnd-kit** könyvtárral. A `DndContext` körbeveszi m
 ```jsx file=src/components/Card.jsx
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 
-// …a Card most a `columnId`-t is propként kapja, és benne:
+// …a Card most a `columnId`-t is propként kapja, ezért az első sora ez lesz:
+const Card = ({ card, columnId, dispatch }) => {
+
+// …és benne, a többi állapot mellett:
 const drag = useDraggable({ id: card.id })
 // Ugyanez az elem célterület is: egy kártyára ejtve a húzott kártya elé kerül.
 const drop = useDroppable({ id: card.id, data: { column: columnId, card: true } })
@@ -265,15 +268,34 @@ const classes = ['kb__ticket', drag.isDragging && 'is-dragging', drop.isOver && 
 </button>
 ```
 
-Egy csomópontnak csak egy `ref`-je lehet, ezért a `setRef` ugyanazt az elemet adja át mindkét hooknak. A `data` egy kis jegyzet a célterületen: melyik oszlopban van, és hogy kártya. Az oszlop is célterület, ugyanilyen jegyzettel. A `Column`-ban:
+Egy csomópontnak csak egy `ref`-je lehet, ezért a `setRef` ugyanazt az elemet adja át mindkét hooknak. A `data` egy kis jegyzet a célterületen: melyik oszlopban van, és hogy kártya. Az oszlop is célterület, ugyanilyen jegyzettel. A hook miatt a `Column`-nak `return`-ös törzs kell, ezért itt a teljes fájl:
 
 ```jsx file=src/components/Column.jsx
 import { useDroppable } from '@dnd-kit/core'
+import AddCard from './AddCard.jsx'
+import Card from './Card.jsx'
 
-// …a Column-ban:
-const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { column: column.id } })
+const NAMES = { todo: 'Teendő', doing: 'Folyamatban', done: 'Kész' }
 
-// …<section ref={setNodeRef} className={isOver ? 'kb__column is-over' : 'kb__column'} …>, és add át a columnId={column.id}-t minden Card-nak
+const Column = ({ column, dispatch }) => {
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { column: column.id } })
+
+  return (
+    <section ref={setNodeRef} className={isOver ? 'kb__column is-over' : 'kb__column'} aria-label={NAMES[column.id]}>
+      <h2 className="kb__column-title">
+        {NAMES[column.id]} <span className="kb__count">{column.cards.length}</span>
+      </h2>
+      <ul className="kb__cards">
+        {column.cards.map((card) => (
+          <Card key={card.id} card={card} columnId={column.id} dispatch={dispatch} />
+        ))}
+      </ul>
+      <AddCard onAdd={(title) => dispatch({ type: 'add', column: column.id, id: `c${Date.now()}`, title })} />
+    </section>
+  )
+}
+
+export default Column
 ```
 
 Végül a `src/components/Board.jsx` tartja a `DndContext`-et, és az elengedést `move` akcióvá alakítja. Mutat egy **húzási fedőréteget** is: a kártya egy másolatát, ami követi a mutatót, míg az eredeti a helyén marad, halványan. Egy oszlop sosem vágja le, ami egy `transform`-mal mozgatott kártyával előfordulhat:
@@ -310,7 +332,15 @@ const Board = ({ board, dispatch }) => {
 export default Board
 ```
 
-Az `App`-ban az oszlopciklus helyett használd a `<Board board={board} dispatch={dispatch} />`-t.
+A `src/App.jsx`-ben a `Column` importja helyére a `Board` importja kerül, a teljes `<div className="kb__board">…</div>` helyére pedig
+a `Board` (ezt a `div`-et ő maga rajzolja ki):
+
+```jsx file=src/App.jsx
+import Board from './components/Board.jsx'
+
+// …a JSX-ben, a cím alatt:
+<Board board={board} dispatch={dispatch} />
+```
 
 :::check Ellenőrzés
 Húzz meg egy kártyát a fogantyújánál: egy másolat követi a mutatót, az eredeti elhalványul. Egy másik oszlop fölött az kivilágosodik, egy kártya fölött egy zöld vonal mutatja, hova érkezik. Engedd el: ott van, a számlálók változtak. Húzz egy kártyát följebb ugyanabban az oszlopban: a sorrend változik. Oszlopon kívüli elengedés nem csinál semmit. Szerkessz egy címet a ceruzával, válts prioritást, és nézd, ahogy a színes szél változik.
@@ -437,7 +467,47 @@ const Boards = ({ state, dispatch }) => {
 export default Boards
 ```
 
-Mutasd a `<Boards state={state} dispatch={dispatch} />`-t a tábla fölött. Az `Object.entries` a táblák objektumát `[id, board]` párok listájává alakítja, amin végig lehet menni.
+Végül az `App` a tábla fölött mutatja a `Boards`-ot. Itt a teljes `src/App.jsx`:
+
+```jsx file=src/App.jsx
+import { useEffect, useReducer } from 'react'
+import './App.css'
+import { boardsReducer } from './boardReducer.js'
+import Board from './components/Board.jsx'
+import Boards from './components/Boards.jsx'
+import { SEED } from './seed.js'
+
+const KEY = 'kanban-state'
+
+// Az első állapot: amit legutóbb elmentettünk, vagy a kezdőadat.
+const load = () => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) ?? SEED
+  } catch {
+    return SEED
+  }
+}
+
+const App = () => {
+  const [state, dispatch] = useReducer(boardsReducer, null, load)
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  }, [state])
+
+  return (
+    <main className="kb">
+      <h1 className="kb__title">Kanban tábla</h1>
+      <Boards state={state} dispatch={dispatch} />
+      <Board board={state.boards[state.current]} dispatch={dispatch} />
+    </main>
+  )
+}
+
+export default App
+```
+
+A `Boards`-ban az `Object.entries` a táblák objektumát `[id, board]` párok listájává alakítja, amin végig lehet menni.
 
 :::check Ellenőrzés
 Két fül, „Studio” és „Home”, mindegyiknek saját kártyái; a váltás nem keveri őket. Adj hozzá egy „Trip” nevű táblát: üresen nyílik, három oszloppal. Adj egy kártyának tegnapi dátumot: a dátum pirosra vált, és megjelenik a „Lejárt”; húzd a kártyát a „Kész”-be, és megnyugszik. Töltsd újra: a táblák, a kártyák és az aktuális fül mind megvannak. A lecke kész: commitold.

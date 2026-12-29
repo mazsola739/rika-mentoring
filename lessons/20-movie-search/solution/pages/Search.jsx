@@ -22,6 +22,11 @@ function Search() {
     if (typed !== q) setParams(typed ? { q: typed } : {})
   }, [typed]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The address changed without typing (the Back button, a link): show its text in the box.
+  useEffect(() => {
+    if (q !== typed) setText(q)
+  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const goTo = (next) => setParams(q ? { q, page: next } : { page: next })
 
   return (

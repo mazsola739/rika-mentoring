@@ -223,7 +223,7 @@ export default App
 The notice stays on every page, as an honest reminder. `path="*"` catches any other address and shows the login page for now.
 
 :::check Check
-"Sign up" with empty fields shows four messages. Type a short password: "needs at least 8 characters"; `abcdefgh`: "needs a letter and a digit"; two different passwords: "do not match". When everything is right, the green line appears. The "Show password" box turns the dots into letters. "Log in" checks its two fields. The beginner level is done: commit.
+"Sign up" with empty fields shows three messages (name, email, password). Type a short password: "needs at least 8 characters"; `abcdefgh`: "needs a letter and a digit"; two different passwords: "do not match". When everything is right, the green line appears. The "Show password" box turns the dots into letters. "Log in" checks its two fields. The beginner level is done: commit.
 :::
 
 :::mistake Common mistake
@@ -302,6 +302,7 @@ Read it as a story. **Register**: refuse a taken email, store the user with the 
 The sentences for the new error codes join the messages file:
 
 ```js file=src/messages.js
+// …inside the MESSAGES object, under the earlier lines:
 emailTaken: 'An account with this email already exists.',
 badLogin: 'Wrong email or password.',
 badToken: 'The session is not valid. Log in again.',
@@ -433,7 +434,10 @@ const submit = async (event) => {
 }
 
 // …and above the first field: {location.state?.registered && <p className="au__ok">Your account is ready. You can log in now.</p>}
-// plus the same serverError paragraph and busy button as in Register.
+// …and in the JSX, above the button, the same serverError paragraph as in Register. The button becomes:
+<button type="submit" className="au__button" disabled={busy}>
+  {busy ? 'One moment…' : 'Log in'}
+</button>
 ```
 
 ### Protected routes
@@ -662,6 +666,9 @@ export const listUsers = async (token) => {
 Add `forbidden: 'This page needs the admin role.'` to the messages. The route wrapper gets an optional `role`, so the page can say "forbidden" (this is for the visitor's comfort; the server check above is the real lock):
 
 ```jsx file=src/components/ProtectedRoute.jsx
+// …with the other imports:
+import { MESSAGES } from '../messages.js'
+
 const ProtectedRoute = ({ role, children }) => {
   // …after the "not logged in" redirect:
   if (role && user.role !== role) return <p className="au__error">{MESSAGES.forbidden}</p>
@@ -716,10 +723,27 @@ const Admin = () => {
 export default Admin
 ```
 
-Register the route with `<ProtectedRoute role="admin">` around `<Admin />`, and show the "Users" link in the header only `user.role === 'admin'`.
+Finally, in `src/App.jsx` import the page, add its route, and show the "Users" link in the header only to an admin:
+
+```jsx file=src/App.jsx
+import Admin from './pages/Admin.jsx'
+
+// …in Header, after the Profile link:
+{user.role === 'admin' && <NavLink to="/admin">Users</NavLink>}
+
+// …and in Routes, next to the /profile route:
+<Route
+  path="/admin"
+  element={
+    <ProtectedRoute role="admin">
+      <Admin />
+    </ProtectedRoute>
+  }
+/>
+```
 
 :::check Check
-With a clean `auth-users`, the first account you create shows a "Users" link and the list of accounts on that page (the admin's role badge is purple). Create a second account and log in with it: no "Users" link, and `#/admin` shows "This page needs the admin role." Even if you changed the page's code to show the link, the server would answer `forbidden`: try calling `listUsers` with the second user's token in the console. The lesson is done: commit.
+With a clean `auth-users`, the first account you create shows a "Users" link and the list of accounts on that page (the admin's role badge is purple). Create a second account and log in with it: no "Users" link, and `#/admin` shows "This page needs the admin role." Even if you changed the page's code to show the link, the server would answer `forbidden`: try it while logged in as the second user, by typing this line in the console: `const api = await import('/src/authApi.js'); await api.listUsers(localStorage.getItem('auth-token'))` (it fails with the error `forbidden`). The lesson is done: commit.
 :::
 
 :::try Try it

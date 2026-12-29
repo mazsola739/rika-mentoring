@@ -84,7 +84,8 @@ function App() {
 export default App
 ```
 
-An empty query returns everything (the first page of twelve films), as the server's own rule: no word means no filter.
+An empty query returns everything, as the server's own rule: no word means no filter. The server sends six films to a page, so
+the count says 12, but `data.results` holds the first 6.
 
 :::check Check
 At the start "12 movies" appears after a moment. Type `moon`, press Enter: "1 movies" (a film called Moon Garden). A word that matches
@@ -175,9 +176,12 @@ const query = useDebounce(text.trim(), 400)
 />
 ```
 
+To see how often the server is asked, temporarily add `console.log(url)` in `src/useFetch.js`, on the line above `fakeFetch(url)`.
+(The pretend server runs inside the page, so the browser's Network tab shows nothing.)
+
 :::check Check
-Type `paper` slowly and then quickly: the grid updates about half a second after you stop. In the browser's **Network** tab you see one
-request when you type fast, not five. There is no Enter needed.
+Type `paper` slowly and then quickly: the grid updates about half a second after you stop. When you type fast, the browser console
+(++F12++) gets one new line, ending in `q=paper`, not five. There is no Enter needed. Then delete the `console.log` line.
 :::
 
 ### Nothing found, or something went wrong
@@ -198,7 +202,14 @@ const { data, loading, error, reload } = useFetch(`/api/movies?q=${encodeURIComp
 {data && data.results.length > 0 && ( …the grid… )}
 ```
 
-To see the error: temporarily add `fakeApi.config({ failRate: 0.5 })` (import `fakeApi` from `./fakeApi.js`) and remove it again.
+To see the error, temporarily add these two lines to `src/App.jsx`: the import next to the other imports, and the call below the
+imports, outside `App`. Then type a few searches, press "Try again", and remove both lines.
+
+```jsx file=src/App.jsx
+import { fakeApi } from './fakeApi.js'
+
+fakeApi.config({ failRate: 0.5 })
+```
 
 ### Routing with React Router
 
@@ -206,8 +217,53 @@ Until now the whole app is one screen. A movie needs **its own page**, with its 
 That is **routing**: the part of the address decides which component is shown. React Router is the usual library for it. We use the
 hash version, `HashRouter`, which keeps the page in the part after `#`, so it works on any static hosting.
 
-First move the search screen out of `App`, into `src/pages/Search.jsx` (cut everything inside `<main>` except the title, and its state and hooks, and make it a
-component `function Search() { … }` that returns a fragment `<>…</>` instead of `<main>`). Then `App` only decides which page to show:
+First move the search screen out of `App` into its own file, `src/pages/Search.jsx`. It gets the state, the hooks and everything
+inside `<main>` except the title, returned in a fragment `<>…</>` instead of `<main>`:
+
+```jsx file=src/pages/Search.jsx
+import { useState } from 'react'
+import MovieCard from '../components/MovieCard.jsx'
+import { useDebounce } from '../useDebounce.js'
+import { useFetch } from '../useFetch.js'
+
+function Search() {
+  const [text, setText] = useState('')
+  const query = useDebounce(text.trim(), 400)
+  const { data, loading, error, reload } = useFetch(`/api/movies?q=${encodeURIComponent(query)}`)
+
+  return (
+    <>
+      <input
+        className="movies__input"
+        type="search"
+        value={text}
+        placeholder="Movie title…"
+        aria-label="Search"
+        onChange={(event) => setText(event.target.value)}
+      />
+      {loading && !data && <p className="movies__status">Loading movies…</p>}
+      {error && (
+        <p className="movies__error">
+          Error: {error} <button type="button" className="movies__button" onClick={reload}>Try again</button>
+        </p>
+      )}
+      {data && data.results.length === 0 && <p className="movies__status">No results for “{query}”.</p>}
+      {data && data.results.length > 0 && (
+        <ul className="movies__grid">
+          {data.results.map((movie) => (
+            <MovieCard key={movie.id} movie={movie} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default Search
+```
+
+Then `App` only decides which page to show. Replace the whole `src/App.jsx` with this (it also imports `Detail.jsx`, which you create
+in the next step, "A detail page", so the page shows an error until then):
 
 ```jsx file=src/App.jsx
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
@@ -307,9 +363,10 @@ that the **router** keeps, through `useSearchParams` (it works like `useState`, 
 there, and the request uses it:
 
 ```jsx file=src/pages/Search.jsx
+import { useEffect, useState } from 'react' // replaces the old `useState` import
 import { useSearchParams } from 'react-router-dom'
 
-// …inside Search, instead of the `query`:
+// …inside Search, replace the `text` state, the `query` line and the `useFetch` line with:
 const [params, setParams] = useSearchParams()
 const q = params.get('q') ?? ''
 const page = Number(params.get('page')) || 1
@@ -322,22 +379,35 @@ useEffect(() => {
   if (typed !== q) setParams(typed ? { q: typed } : {})
 }, [typed])
 
+// The address changed without typing (the Back button, a link): show its text in the box.
+useEffect(() => {
+  if (q !== typed) setText(q)
+}, [q])
+
 const goTo = (next) => setParams(q ? { q, page: next } : { page: next })
 ```
+
+The two effects work in opposite directions: the first writes what you typed into the address, the second copies the address
+back into the box when it changes by itself. When the first one has just written your text, `q` and `typed` are the same, so the
+second does nothing and does not overwrite your letters. In the "no results" line, change `{query}` to `{q}`.
 
 `params.get('page')` is text (or `null`), so `Number(…) || 1` makes it a number, 1 when missing. The server answers with `page`, `totalPages` and `total`, and two buttons
 walk through the pages:
 
+Put them in `Search` under the grid, just before the closing `</>`. They only appear when there is something to page through:
+
 ```jsx file=src/pages/Search.jsx
-<div className="movies__pager">
-  <button type="button" className="movies__button movies__button--ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-    Previous
-  </button>
-  <span>Page {data.page} of {data.totalPages}</span>
-  <button type="button" className="movies__button movies__button--ghost" disabled={page >= data.totalPages} onClick={() => goTo(page + 1)}>
-    Next
-  </button>
-</div>
+{data && data.results.length > 0 && (
+  <div className="movies__pager">
+    <button type="button" className="movies__button movies__button--ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+      Previous
+    </button>
+    <span>Page {data.page} of {data.totalPages}</span>
+    <button type="button" className="movies__button movies__button--ghost" disabled={page >= data.totalPages} onClick={() => goTo(page + 1)}>
+      Next
+    </button>
+  </div>
+)}
 ```
 
 Empty the search box to see all twelve films on two pages (six per page).
@@ -382,7 +452,7 @@ function MovieCard({ movie, favorite, onToggle }) {
 </button>
 ```
 
-In `Search`: `const { isFavorite, toggle } = useFavorites()` and `<MovieCard … favorite={isFavorite(movie.id)} onToggle={toggle} />`. The favorites page,
+In `Search`, import the hook (`import { useFavorites } from '../useFavorites.js'`), then add `const { isFavorite, toggle } = useFavorites()` and `<MovieCard … favorite={isFavorite(movie.id)} onToggle={toggle} />`. The favorites page,
 `src/pages/Favorites.jsx`, is the same grid with the saved movies, and a route and a nav link bring it into the app:
 
 ```jsx file=src/pages/Favorites.jsx
