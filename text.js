@@ -1,0 +1,28 @@
+export const TEXT = {
+  hu: {
+    title: 'Tanulókártyák',
+    question: 'Kérdés',
+    answer: 'Válasz',
+    prev: 'Előző',
+    next: 'Következő',
+    shuffle: 'Keverés',
+    known: 'Tudtam',
+    again: 'Még gyakorlom',
+    reset: 'Újrakezdés',
+    progress: (known, total) => `${known} / ${total} kártyát tudsz`,
+    keys: 'Nyilakkal is lapozhatsz, a kártyát a Szóköz vagy az Enter fordítja.',
+  },
+  en: {
+    title: 'Flashcards',
+    question: 'Question',
+    answer: 'Answer',
+    prev: 'Previous',
+    next: 'Next',
+    shuffle: 'Shuffle',
+    known: 'Got it',
+    again: 'Again',
+    reset: 'Start over',
+    progress: (known, total) => `${known} of ${total} cards known`,
+    keys: 'Use the arrow keys to browse; Space or Enter flips the card.',
+  },
+}
