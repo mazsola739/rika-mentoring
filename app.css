@@ -1,0 +1,179 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.steps {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.steps__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.steps__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.steps__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.steps__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.steps__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.steps__button:hover {
+  filter: brightness(0.95);
+}
+
+.steps__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.steps__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.steps__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.steps__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.steps__card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #e1e6ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.steps__progress {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps__progress li {
+  flex: 1;
+  padding-top: 8px;
+  border-top: 4px solid #e1e6ee;
+  color: #5b6577;
+  font-size: 0.85rem;
+}
+
+.steps__progress li.is-done {
+  border-top-color: #01c5ac;
+}
+
+.steps__progress li.is-current {
+  border-top-color: #0b7a69;
+  color: #1c2333;
+  font-weight: 700;
+}
+
+.steps__fields {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.steps__plans {
+  display: grid;
+  gap: 8px;
+}
+
+.steps__plan {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.steps__plan:has(input:checked) {
+  border-color: #01c5ac;
+  background: #e3f8f4;
+}
+
+.steps__check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.steps__error {
+  margin: 0;
+  color: #8a1c1c;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.steps__nav {
+  display: flex;
+  justify-content: space-between;
+}
+
+.steps__summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.steps__summary dt {
+  color: #5b6577;
+}
+
+.steps__summary dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.steps__done {
+  padding: 16px;
+  border-radius: 12px;
+  background: #e3f8f4;
+  font-weight: 700;
+}
