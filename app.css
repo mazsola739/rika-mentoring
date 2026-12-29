@@ -1,0 +1,116 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.cp {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.cp__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.cp__swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgb(11 18 32 / 0.12);
+}
+
+.cp__swatch {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 220px;
+  padding: 14px 8px;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+}
+
+.cp__hex {
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 700 0.95rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cp__hex:hover {
+  background: rgb(255 255 255 / 0.25);
+}
+
+.cp__lock {
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.cp__lock[aria-pressed='true'] {
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+}
+
+.cp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cp__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cp__button:hover {
+  background: #01504a;
+}
+
+.cp__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.cp__button--ghost:hover {
+  background: #f1f4f8;
+}
+
+.cp__status {
+  margin: 0;
+  color: #5b6576;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 560px) {
+  .cp__swatches {
+    grid-template-columns: 1fr;
+  }
+
+  .cp__swatch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+  }
+}
