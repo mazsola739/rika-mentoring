@@ -1,0 +1,217 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.books {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.books__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.books__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.books__input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.books__input:focus {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.books__button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #01c5ac;
+  color: #04231f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.books__button:hover {
+  filter: brightness(0.95);
+}
+
+.books__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.books__button--ghost {
+  border: 1px solid #c9d1de;
+  background: transparent;
+  color: inherit;
+}
+
+.books__status {
+  margin: 0;
+  color: #5b6577;
+}
+
+.books__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+
+.books__card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e1e6ee;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.books__form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .books__form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.books__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.books__tab {
+  padding: 6px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.books__tab.is-active {
+  border-color: #01c5ac;
+  background: #e3f8f4;
+  font-weight: 700;
+}
+
+.books__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.books__row {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid #e1e6ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.books__cover {
+  width: 48px;
+  height: 72px;
+  border-radius: 6px;
+  background: #dfe5ee;
+  object-fit: cover;
+}
+
+.books__name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.books__meta {
+  margin: 0;
+  color: #5b6577;
+  font-size: 0.85rem;
+}
+
+.books__side {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.books__stars {
+  display: flex;
+}
+
+.books__star {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: #c9d1de;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.books__star.is-on {
+  color: #e0a800;
+}
+
+.books__note {
+  grid-column: 2 / 4;
+  min-height: 48px;
+  resize: vertical;
+}
+
+.books__goal {
+  display: grid;
+  gap: 8px;
+}
+
+.books__progress {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e1e6ee;
+}
+
+.books__progress > div {
+  height: 100%;
+  background: #01c5ac;
+}
+
+.books__results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.books__result {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
