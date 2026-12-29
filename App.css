@@ -1,0 +1,45 @@
+.app {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --text: #1c2333;
+  --muted: #5b6576;
+  --accent: #017b6b;
+  --line: #e4e8ee;
+  min-height: 24rem;
+  padding: 32px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app[data-theme='dark'] {
+  --bg: #0b1220;
+  --surface: #162036;
+  --text: #eef2fa;
+  --muted: #9aa7c2;
+  --accent: #01c5ac;
+  --line: #2a3a5c;
+}
+
+.app__bar {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 640px;
+  margin: 0 auto 24px;
+}
+
+/* Colors change smoothly, unless the user asked for less motion. */
+.app,
+.app * {
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app,
+  .app * {
+    transition: none;
+  }
+}
