@@ -1,0 +1,230 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.fd {
+  display: grid;
+  gap: 16px;
+  max-width: 680px;
+  margin: 0 auto;
+  color: #1c2333;
+}
+
+.fd__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fd__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.fd__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.fd__tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.fd__tab {
+  padding: 7px 14px;
+  border: 1px solid #c9d1de;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fd__tab[aria-pressed='true'] {
+  border-color: #017b6b;
+  background: #017b6b;
+  color: #fff;
+}
+
+.fd__button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #017b6b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fd__button:hover:not(:disabled) {
+  background: #01504a;
+}
+
+.fd__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fd__button--ghost {
+  border: 1px solid #c9d1de;
+  background: #fff;
+  color: #1c2333;
+}
+
+.fd__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd__post {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  padding: 12px 14px 12px 8px;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.fd__votes {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 44px;
+}
+
+.fd__vote {
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #5a6478;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.fd__vote:hover {
+  background: #eef1f5;
+}
+
+.fd__vote.is-up {
+  color: #fd7701;
+}
+
+.fd__vote.is-down {
+  color: #0197d8;
+}
+
+.fd__score {
+  font-weight: 700;
+}
+
+.fd__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fd__post-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.fd__post-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.fd__post-title a:hover {
+  text-decoration: underline;
+}
+
+.fd__meta {
+  color: #5a6478;
+  font-size: 0.85rem;
+}
+
+.fd__text {
+  margin: 0;
+}
+
+.fd__comment {
+  display: grid;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 2px solid #e4e8ee;
+}
+
+.fd__comment .fd__comment {
+  margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .fd__comment {
+    padding-left: 8px;
+  }
+}
+
+.fd__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.fd__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #5a6478;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.fd__link:hover {
+  color: #017b6b;
+  text-decoration: underline;
+}
+
+.fd__form {
+  display: grid;
+  gap: 10px;
+}
+
+.fd__input {
+  padding: 10px 12px;
+  border: 1px solid #c9d1de;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.fd__input:focus-visible {
+  outline: 2px solid #01c5ac;
+  outline-offset: 1px;
+}
+
+.fd__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fd__error {
+  margin: 0;
+  color: #b3123f;
+}
+
+.fd__muted {
+  margin: 0;
+  color: #5a6478;
+  text-align: center;
+}
