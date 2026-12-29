@@ -171,9 +171,9 @@ const [sent, setSent] = useState(false)
           Back
         </button>
         {step < 3 ? (
-          <button type="button" className="steps__button" onClick={() => setStep(step + 1)}>Next</button>
+          <button key="next" type="button" className="steps__button" onClick={() => setStep(step + 1)}>Next</button>
         ) : (
-          <button type="submit" className="steps__button">Send</button>
+          <button key="send" type="submit" className="steps__button">Send</button>
         )}
       </div>
     </>
@@ -182,7 +182,7 @@ const [sent, setSent] = useState(false)
 ```
 
 Note the **types** of the buttons: Back and Next are `type="button"` (they only change the step), and only the last one is `type="submit"`. A button inside a form without a type
-would send the form.
+would send the form. The two `key`s stop React from reusing one button for both: without them the "Next" of step 3 would turn into "Send" during the click itself, and the summary would be skipped.
 
 :::check Check
 Fill in a name and email, click Next, choose a plan, Next, tick the box, Next: the summary shows everything. Click Back twice: the name and email are still in the fields (the answers live in `App`).
@@ -353,6 +353,146 @@ The plan and finish steps follow the same pattern: `{...register('plan')}` on ea
 `errors.xxx?.message` line. The summary reads the values with `getValues()`: `<Summary values={getValues()} />` (rename the prop in the component). The values of fields that are not on screen stay in the form,
 so Back still works.
 
+These are the whole `Steps.jsx` and `App.jsx`:
+
+```jsx file=src/components/Steps.jsx
+import { PLANS } from '../schema.js'
+
+const PLAN_LABELS = { basic: 'Basic: free', plus: 'Plus: monthly newsletter', pro: 'Pro: newsletter and invitations' }
+
+// Each step shows its own fields. `register` connects a field to the form, `errors` holds the messages.
+export function AboutStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Name
+        <input className="steps__input" autoComplete="name" {...register('name')} />
+        <span className="steps__error">{errors.name?.message}</span>
+      </label>
+      <label className="steps__field">
+        Email
+        <input className="steps__input" type="email" autoComplete="email" {...register('email')} />
+        <span className="steps__error">{errors.email?.message}</span>
+      </label>
+    </fieldset>
+  )
+}
+
+export function PlanStep({ register }) {
+  return (
+    <fieldset className="steps__fields">
+      <legend className="steps__field">Plan</legend>
+      <div className="steps__plans">
+        {PLANS.map((name) => (
+          <label key={name} className="steps__plan">
+            <input type="radio" value={name} {...register('plan')} />
+            {PLAN_LABELS[name]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export function FinishStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Notes (optional)
+        <textarea className="steps__input" rows={3} {...register('notes')} />
+        <span className="steps__error">{errors.notes?.message}</span>
+      </label>
+      <label className="steps__check">
+        <input type="checkbox" {...register('agree')} />
+        I accept the club rules
+      </label>
+      <span className="steps__error">{errors.agree?.message}</span>
+    </fieldset>
+  )
+}
+
+export function Summary({ values }) {
+  return (
+    <dl className="steps__summary">
+      <dt>Name</dt>
+      <dd>{values.name}</dd>
+      <dt>Email</dt>
+      <dd>{values.email}</dd>
+      <dt>Plan</dt>
+      <dd>{PLAN_LABELS[values.plan]}</dd>
+      <dt>Notes</dt>
+      <dd>{values.notes || '-'}</dd>
+    </dl>
+  )
+}
+```
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import './App.css'
+import { AboutStep, FinishStep, PlanStep, Summary } from './components/Steps.jsx'
+import { DEFAULTS, STEP_FIELDS, schema } from './schema.js'
+
+const STEPS = ['About you', 'Plan', 'Finish', 'Summary']
+
+function App() {
+  const [step, setStep] = useState(0)
+  const [sent, setSent] = useState(false)
+  const {
+    register,
+    handleSubmit,
+    trigger,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(schema), defaultValues: DEFAULTS, mode: 'onTouched' })
+
+  // "Next" checks only the fields of the current step.
+  const next = async () => {
+    if (await trigger(STEP_FIELDS[step])) setStep(step + 1)
+  }
+
+  return (
+    <main className="steps">
+      <h1 className="steps__title">Multi-Step Form</h1>
+      <form className="steps__card" onSubmit={handleSubmit(() => setSent(true))} noValidate>
+        <ol className="steps__progress" aria-label="Progress">
+          {STEPS.map((label, i) => (
+            <li key={label} className={i === step ? 'is-current' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+        {sent ? (
+          <p className="steps__done">Thank you! We got your application.</p>
+        ) : (
+          <>
+            {step === 0 && <AboutStep register={register} errors={errors} />}
+            {step === 1 && <PlanStep register={register} />}
+            {step === 2 && <FinishStep register={register} errors={errors} />}
+            {step === 3 && <Summary values={getValues()} />}
+            <div className="steps__nav">
+              <button type="button" className="steps__button steps__button--ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+                Back
+              </button>
+              {step < 3 ? (
+                <button key="next" type="button" className="steps__button" onClick={next}>Next</button>
+              ) : (
+                <button key="send" type="submit" className="steps__button">Send</button>
+              )}
+            </div>
+          </>
+        )}
+      </form>
+    </main>
+  )
+}
+
+export default App
+```
+
 :::check Check
 Everything behaves as before, with the same messages (now from the schema). In the React tools you will see that typing in a field no longer redraws `App`. Click Next with an empty name: red message, you stay.
 Delete the `validate.js` file and the form still works.
@@ -379,6 +519,89 @@ export function PlanStep({ register, errors, plan }) {
 
 In `App`: `<PlanStep register={register} errors={errors} plan={watch('plan')} />`. The summary shows the guests for the paid plans, and `-` for Basic. (A Basic user's hidden `guests` value is `1` from the defaults, so it always
 passes the schema, even though the field is not on the screen.)
+
+The whole `Steps.jsx` with the guests:
+
+```jsx file=src/components/Steps.jsx mark=23,35-41,72-73
+import { PLANS } from '../schema.js'
+
+const PLAN_LABELS = { basic: 'Basic: free', plus: 'Plus: monthly newsletter', pro: 'Pro: newsletter and invitations' }
+
+// Each step shows its own fields. `register` connects a field to the form, `errors` holds the messages.
+export function AboutStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Name
+        <input className="steps__input" autoComplete="name" {...register('name')} />
+        <span className="steps__error">{errors.name?.message}</span>
+      </label>
+      <label className="steps__field">
+        Email
+        <input className="steps__input" type="email" autoComplete="email" {...register('email')} />
+        <span className="steps__error">{errors.email?.message}</span>
+      </label>
+    </fieldset>
+  )
+}
+
+export function PlanStep({ register, errors, plan }) {
+  return (
+    <fieldset className="steps__fields">
+      <legend className="steps__field">Plan</legend>
+      <div className="steps__plans">
+        {PLANS.map((name) => (
+          <label key={name} className="steps__plan">
+            <input type="radio" value={name} {...register('plan')} />
+            {PLAN_LABELS[name]}
+          </label>
+        ))}
+      </div>
+      {plan !== 'basic' && (
+        <label className="steps__field">
+          Number of guests
+          <input className="steps__input" type="number" {...register('guests', { valueAsNumber: true })} />
+          <span className="steps__error">{errors.guests?.message}</span>
+        </label>
+      )}
+    </fieldset>
+  )
+}
+
+export function FinishStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Notes (optional)
+        <textarea className="steps__input" rows={3} {...register('notes')} />
+        <span className="steps__error">{errors.notes?.message}</span>
+      </label>
+      <label className="steps__check">
+        <input type="checkbox" {...register('agree')} />
+        I accept the club rules
+      </label>
+      <span className="steps__error">{errors.agree?.message}</span>
+    </fieldset>
+  )
+}
+
+export function Summary({ values }) {
+  return (
+    <dl className="steps__summary">
+      <dt>Name</dt>
+      <dd>{values.name}</dd>
+      <dt>Email</dt>
+      <dd>{values.email}</dd>
+      <dt>Plan</dt>
+      <dd>{PLAN_LABELS[values.plan]}</dd>
+      <dt>Number of guests</dt>
+      <dd>{values.plan === 'basic' ? '-' : values.guests}</dd>
+      <dt>Notes</dt>
+      <dd>{values.notes || '-'}</dd>
+    </dl>
+  )
+}
+```
 
 ### A saved draft, and sending
 
@@ -418,6 +641,100 @@ const send = handleSubmit(async (values) => {
 
 The form's `onSubmit` is `send`; `done` and `sendError` are two more states (`useState(null)` and `useState('')`). `isSubmitting` (from `formState`) is `true` while the async callback runs, so the
 button can say "Sending…" and be disabled. The pretend server stores the answer in the browser as a collection called `signups` and gives it an `id`.
+
+The finished `App.jsx`:
+
+```jsx file=src/App.jsx mark=1,7-8,13,15-16,24,26-30,37-48,53,61-62,66,69,77-79
+import { useEffect, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import './App.css'
+import { AboutStep, FinishStep, PlanStep, Summary } from './components/Steps.jsx'
+import { DEFAULTS, STEP_FIELDS, schema } from './schema.js'
+import { useLocalStorage } from './useLocalStorage.js'
+import { fakeFetch } from './fakeApi.js'
+
+const STEPS = ['About you', 'Plan', 'Finish', 'Summary']
+
+function App() {
+  const [draft, setDraft] = useLocalStorage('signup-draft', DEFAULTS)
+  const [step, setStep] = useState(0)
+  const [done, setDone] = useState(null)
+  const [sendError, setSendError] = useState('')
+  const {
+    register,
+    handleSubmit,
+    trigger,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(schema), defaultValues: draft, mode: 'onTouched' })
+
+  // A draft: every change of the form is saved, so a refresh does not lose it.
+  useEffect(() => {
+    const subscription = watch((values) => setDraft(values))
+    return () => subscription.unsubscribe()
+  }, [watch, setDraft])
+
+  // "Next" checks only the fields of the current step.
+  const next = async () => {
+    if (await trigger(STEP_FIELDS[step])) setStep(step + 1)
+  }
+
+  const send = handleSubmit(async (values) => {
+    setSendError('')
+    try {
+      const res = await fakeFetch('/api/signups', { method: 'POST', body: JSON.stringify(values) })
+      const body = await res.json()
+      if (!res.ok) throw new Error(body.message)
+      setDone(body.id.slice(0, 8))
+      setDraft(DEFAULTS)
+    } catch (error) {
+      setSendError(error.message)
+    }
+  })
+
+  return (
+    <main className="steps">
+      <h1 className="steps__title">Multi-Step Form</h1>
+      <form className="steps__card" onSubmit={send} noValidate>
+        <ol className="steps__progress" aria-label="Progress">
+          {STEPS.map((label, i) => (
+            <li key={label} className={i === step ? 'is-current' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+        {done ? (
+          <p className="steps__done">Thank you! We got your application. Your application number: {done}</p>
+        ) : (
+          <>
+            {step === 0 && <AboutStep register={register} errors={errors} />}
+            {step === 1 && <PlanStep register={register} errors={errors} plan={watch('plan')} />}
+            {step === 2 && <FinishStep register={register} errors={errors} />}
+            {step === 3 && <Summary values={getValues()} />}
+            {sendError && <p className="steps__error">Error: {sendError}</p>}
+            <div className="steps__nav">
+              <button type="button" className="steps__button steps__button--ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+                Back
+              </button>
+              {step < 3 ? (
+                <button key="next" type="button" className="steps__button" onClick={next}>Next</button>
+              ) : (
+                <button key="send" type="submit" className="steps__button" disabled={isSubmitting}>
+                  {isSubmitting ? 'Sending…' : 'Send'}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </form>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Check
 Fill in a step or two, refresh: the fields come back, because of the draft. Finish and send: "Thank you!" with a short number; in **Application** → **Local Storage** there is a `fakeApi:signups` entry. Set

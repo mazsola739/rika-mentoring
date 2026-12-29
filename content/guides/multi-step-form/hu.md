@@ -169,9 +169,9 @@ const [sent, setSent] = useState(false)
           Vissza
         </button>
         {step < 3 ? (
-          <button type="button" className="steps__button" onClick={() => setStep(step + 1)}>Tovább</button>
+          <button key="next" type="button" className="steps__button" onClick={() => setStep(step + 1)}>Tovább</button>
         ) : (
-          <button type="submit" className="steps__button">Elküldés</button>
+          <button key="send" type="submit" className="steps__button">Elküldés</button>
         )}
       </div>
     </>
@@ -180,7 +180,7 @@ const [sent, setSent] = useState(false)
 ```
 
 Figyeld a gombok **típusát**: a Vissza és a Tovább `type="button"` (csak a lépést váltják), és csak az utolsó `type="submit"`. Egy űrlapban lévő típus nélküli gomb
-elküldené az űrlapot.
+elküldené az űrlapot. A két `key` azért kell, hogy a React ne ugyanazt a gombot alakítsa át: nélkülük a 3. lépés "Tovább" gombja még a kattintás közben "Elküldés" gombbá válna, és az összegzés kimaradna.
 
 :::check Ellenőrzés
 Írj be egy nevet és e-mailt, kattints a Tovább gombra, válassz csomagot, Tovább, pipáld be a jelölőnégyzetet, Tovább: az összegzés mindent mutat. Kattints kétszer a Vissza gombra: a név és az e-mail még a mezőkben van (a válaszok az `App`-ban élnek).
@@ -351,6 +351,146 @@ A csomag- és befejező lépés ugyanezt a mintát követi: `{...register('plan'
 `errors.xxx?.message` sorával. Az összegzés a `getValues()`-zal olvassa az értékeket: `<Summary values={getValues()} />` (nevezd át a propot a komponensben). A képernyőn nem lévő mezők értékei az űrlapban maradnak,
 így a Vissza továbbra is működik.
 
+Így néz ki a teljes `Steps.jsx` és `App.jsx`:
+
+```jsx file=src/components/Steps.jsx
+import { PLANS } from '../schema.js'
+
+const PLAN_LABELS = { basic: 'Alap: ingyenes', plus: 'Plusz: havi hírlevél', pro: 'Pro: hírlevél és meghívók' }
+
+// Minden lépés a saját mezőit mutatja. A `register` köti a mezőt az űrlaphoz, az `errors` tartja az üzeneteket.
+export function AboutStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Név
+        <input className="steps__input" autoComplete="name" {...register('name')} />
+        <span className="steps__error">{errors.name?.message}</span>
+      </label>
+      <label className="steps__field">
+        E-mail
+        <input className="steps__input" type="email" autoComplete="email" {...register('email')} />
+        <span className="steps__error">{errors.email?.message}</span>
+      </label>
+    </fieldset>
+  )
+}
+
+export function PlanStep({ register }) {
+  return (
+    <fieldset className="steps__fields">
+      <legend className="steps__field">Csomag</legend>
+      <div className="steps__plans">
+        {PLANS.map((name) => (
+          <label key={name} className="steps__plan">
+            <input type="radio" value={name} {...register('plan')} />
+            {PLAN_LABELS[name]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export function FinishStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Megjegyzés (nem kötelező)
+        <textarea className="steps__input" rows={3} {...register('notes')} />
+        <span className="steps__error">{errors.notes?.message}</span>
+      </label>
+      <label className="steps__check">
+        <input type="checkbox" {...register('agree')} />
+        Elfogadom a klub szabályait
+      </label>
+      <span className="steps__error">{errors.agree?.message}</span>
+    </fieldset>
+  )
+}
+
+export function Summary({ values }) {
+  return (
+    <dl className="steps__summary">
+      <dt>Név</dt>
+      <dd>{values.name}</dd>
+      <dt>E-mail</dt>
+      <dd>{values.email}</dd>
+      <dt>Csomag</dt>
+      <dd>{PLAN_LABELS[values.plan]}</dd>
+      <dt>Megjegyzés</dt>
+      <dd>{values.notes || '-'}</dd>
+    </dl>
+  )
+}
+```
+
+```jsx file=src/App.jsx
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import './App.css'
+import { AboutStep, FinishStep, PlanStep, Summary } from './components/Steps.jsx'
+import { DEFAULTS, STEP_FIELDS, schema } from './schema.js'
+
+const STEPS = ['Rólad', 'Csomag', 'Befejezés', 'Összegzés']
+
+function App() {
+  const [step, setStep] = useState(0)
+  const [sent, setSent] = useState(false)
+  const {
+    register,
+    handleSubmit,
+    trigger,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(schema), defaultValues: DEFAULTS, mode: 'onTouched' })
+
+  // A "Tovább" csak az aktuális lépés mezőit ellenőrzi.
+  const next = async () => {
+    if (await trigger(STEP_FIELDS[step])) setStep(step + 1)
+  }
+
+  return (
+    <main className="steps">
+      <h1 className="steps__title">Többlépéses űrlap</h1>
+      <form className="steps__card" onSubmit={handleSubmit(() => setSent(true))} noValidate>
+        <ol className="steps__progress" aria-label="Előrehaladás">
+          {STEPS.map((label, i) => (
+            <li key={label} className={i === step ? 'is-current' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+        {sent ? (
+          <p className="steps__done">Köszönjük! Megkaptuk a jelentkezésedet.</p>
+        ) : (
+          <>
+            {step === 0 && <AboutStep register={register} errors={errors} />}
+            {step === 1 && <PlanStep register={register} />}
+            {step === 2 && <FinishStep register={register} errors={errors} />}
+            {step === 3 && <Summary values={getValues()} />}
+            <div className="steps__nav">
+              <button type="button" className="steps__button steps__button--ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+                Vissza
+              </button>
+              {step < 3 ? (
+                <button key="next" type="button" className="steps__button" onClick={next}>Tovább</button>
+              ) : (
+                <button key="send" type="submit" className="steps__button">Elküldés</button>
+              )}
+            </div>
+          </>
+        )}
+      </form>
+    </main>
+  )
+}
+
+export default App
+```
+
 :::check Ellenőrzés
 Minden úgy viselkedik, mint korábban, ugyanazokkal az üzenetekkel (most a sémából). A React eszközeiben látod, hogy egy mezőbe gépelés már nem rajzolja újra az `App`-ot. Kattints a Tovább gombra üres névvel: piros üzenet, maradsz.
 Töröld a `validate.js` fájlt, és az űrlap még mindig működik.
@@ -377,6 +517,89 @@ export function PlanStep({ register, errors, plan }) {
 
 Az `App`-ban: `<PlanStep register={register} errors={errors} plan={watch('plan')} />`. Az összegzés a fizetős csomagoknál mutatja a vendégeket, az Alapnál `-`-t. (Egy Alap felhasználó rejtett `guests` értéke az alapértékekből `1`, így mindig
 átmegy a sémán, akkor is, ha a mező nincs a képernyőn.)
+
+A teljes `Steps.jsx` a vendégekkel:
+
+```jsx file=src/components/Steps.jsx mark=23,35-41,72-73
+import { PLANS } from '../schema.js'
+
+const PLAN_LABELS = { basic: 'Alap: ingyenes', plus: 'Plusz: havi hírlevél', pro: 'Pro: hírlevél és meghívók' }
+
+// Minden lépés a saját mezőit mutatja. A `register` köti a mezőt az űrlaphoz, az `errors` tartja az üzeneteket.
+export function AboutStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Név
+        <input className="steps__input" autoComplete="name" {...register('name')} />
+        <span className="steps__error">{errors.name?.message}</span>
+      </label>
+      <label className="steps__field">
+        E-mail
+        <input className="steps__input" type="email" autoComplete="email" {...register('email')} />
+        <span className="steps__error">{errors.email?.message}</span>
+      </label>
+    </fieldset>
+  )
+}
+
+export function PlanStep({ register, errors, plan }) {
+  return (
+    <fieldset className="steps__fields">
+      <legend className="steps__field">Csomag</legend>
+      <div className="steps__plans">
+        {PLANS.map((name) => (
+          <label key={name} className="steps__plan">
+            <input type="radio" value={name} {...register('plan')} />
+            {PLAN_LABELS[name]}
+          </label>
+        ))}
+      </div>
+      {plan !== 'basic' && (
+        <label className="steps__field">
+          Vendégek száma
+          <input className="steps__input" type="number" {...register('guests', { valueAsNumber: true })} />
+          <span className="steps__error">{errors.guests?.message}</span>
+        </label>
+      )}
+    </fieldset>
+  )
+}
+
+export function FinishStep({ register, errors }) {
+  return (
+    <fieldset className="steps__fields">
+      <label className="steps__field">
+        Megjegyzés (nem kötelező)
+        <textarea className="steps__input" rows={3} {...register('notes')} />
+        <span className="steps__error">{errors.notes?.message}</span>
+      </label>
+      <label className="steps__check">
+        <input type="checkbox" {...register('agree')} />
+        Elfogadom a klub szabályait
+      </label>
+      <span className="steps__error">{errors.agree?.message}</span>
+    </fieldset>
+  )
+}
+
+export function Summary({ values }) {
+  return (
+    <dl className="steps__summary">
+      <dt>Név</dt>
+      <dd>{values.name}</dd>
+      <dt>E-mail</dt>
+      <dd>{values.email}</dd>
+      <dt>Csomag</dt>
+      <dd>{PLAN_LABELS[values.plan]}</dd>
+      <dt>Vendégek száma</dt>
+      <dd>{values.plan === 'basic' ? '-' : values.guests}</dd>
+      <dt>Megjegyzés</dt>
+      <dd>{values.notes || '-'}</dd>
+    </dl>
+  )
+}
+```
 
 ### Egy mentett piszkozat, és a küldés
 
@@ -417,6 +640,100 @@ const send = handleSubmit(async (values) => {
 
 Az űrlap `onSubmit`-ja a `send`; a `done` és a `sendError` még két állapot (`useState(null)` és `useState('')`). Az `isSubmitting` (a `formState`-ből) `true`, amíg az aszinkron callback fut, így a gomb
 mondhat "Küldés…"-t, és lehet letiltva. A kamu szerver a választ a böngészőben tárolja `signups` nevű gyűjteményként, és ad neki egy `id`-t.
+
+A kész `App.jsx`:
+
+```jsx file=src/App.jsx mark=1,7-8,13,15-16,24,26-30,37-48,53,61-62,66,69,77-79
+import { useEffect, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import './App.css'
+import { AboutStep, FinishStep, PlanStep, Summary } from './components/Steps.jsx'
+import { DEFAULTS, STEP_FIELDS, schema } from './schema.js'
+import { useLocalStorage } from './useLocalStorage.js'
+import { fakeFetch } from './fakeApi.js'
+
+const STEPS = ['Rólad', 'Csomag', 'Befejezés', 'Összegzés']
+
+function App() {
+  const [draft, setDraft] = useLocalStorage('signup-draft', DEFAULTS)
+  const [step, setStep] = useState(0)
+  const [done, setDone] = useState(null)
+  const [sendError, setSendError] = useState('')
+  const {
+    register,
+    handleSubmit,
+    trigger,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(schema), defaultValues: draft, mode: 'onTouched' })
+
+  // Piszkozat: az űrlap minden változása mentődik, így egy frissítés nem veszíti el.
+  useEffect(() => {
+    const subscription = watch((values) => setDraft(values))
+    return () => subscription.unsubscribe()
+  }, [watch, setDraft])
+
+  // A "Tovább" csak az aktuális lépés mezőit ellenőrzi.
+  const next = async () => {
+    if (await trigger(STEP_FIELDS[step])) setStep(step + 1)
+  }
+
+  const send = handleSubmit(async (values) => {
+    setSendError('')
+    try {
+      const res = await fakeFetch('/api/signups', { method: 'POST', body: JSON.stringify(values) })
+      const body = await res.json()
+      if (!res.ok) throw new Error(body.message)
+      setDone(body.id.slice(0, 8))
+      setDraft(DEFAULTS)
+    } catch (error) {
+      setSendError(error.message)
+    }
+  })
+
+  return (
+    <main className="steps">
+      <h1 className="steps__title">Többlépéses űrlap</h1>
+      <form className="steps__card" onSubmit={send} noValidate>
+        <ol className="steps__progress" aria-label="Előrehaladás">
+          {STEPS.map((label, i) => (
+            <li key={label} className={i === step ? 'is-current' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+        {done ? (
+          <p className="steps__done">Köszönjük! Megkaptuk a jelentkezésedet. Jelentkezésed száma: {done}</p>
+        ) : (
+          <>
+            {step === 0 && <AboutStep register={register} errors={errors} />}
+            {step === 1 && <PlanStep register={register} errors={errors} plan={watch('plan')} />}
+            {step === 2 && <FinishStep register={register} errors={errors} />}
+            {step === 3 && <Summary values={getValues()} />}
+            {sendError && <p className="steps__error">Hiba: {sendError}</p>}
+            <div className="steps__nav">
+              <button type="button" className="steps__button steps__button--ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+                Vissza
+              </button>
+              {step < 3 ? (
+                <button key="next" type="button" className="steps__button" onClick={next}>Tovább</button>
+              ) : (
+                <button key="send" type="submit" className="steps__button" disabled={isSubmitting}>
+                  {isSubmitting ? 'Küldés…' : 'Elküldés'}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </form>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Ellenőrzés
 Tölts ki egy-két lépést, frissíts: a mezők visszajönnek, a piszkozat miatt. Fejezd be és küldd el: "Köszönjük!" egy rövid számmal; az **Application** → **Local Storage** alatt van egy `fakeApi:signups` bejegyzés. Állítsd be egy pillanatra a

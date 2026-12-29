@@ -706,8 +706,8 @@ Tedd be az űrlapot az elérhetőségek közé: a `Contact.jsx` elejére írd be
 után.
 
 :::concept Hová megy az üzenet?
-Most sehová: a „Köszönöm” üzenet azt mutatja meg, hogyan reagál az oldal. Valódi küldéshez szerver kell; a későbbi,
-Az igazi elküldéshez szerver kell: egy program egy másik számítógépen, amely fogadja az üzenetet; ez nem része a leckének. A Megoldás fül már egy lépéssel tovább megy:
+Most sehová: a „Köszönöm” üzenet azt mutatja meg, hogyan reagál az oldal. Az igazi elküldéshez szerver kell: egy program egy
+másik számítógépen, amely fogadja az üzenetet; ez nem része a leckének. A Megoldás fül már egy lépéssel tovább megy:
 az üzenetet egy kitalált, a böngészőben futó szervernek „küldi el”, ezért látsz „Küldés…” állapotot és néha szándékos
 hibát. A te változatodnak erre még nincs szüksége.
 :::
@@ -807,8 +807,7 @@ GitHub visszautasítja az első feltöltést; ingyenes fiókkal a GitHub Pages c
 repód: ide kerül a másolatod, nem a `rika-mentoring` repóba, az változatlan marad. Az üres repó oldalán a GitHub mutat
 egy „…or push an existing repository from the command line” részt: az ott álló parancsokat másold be a második
 terminálba (abba, amelyik a `me-myself-and-react` mappában van). A `git remote add origin` és utána a repód címe
-összeköti a projektedet ezzel a repóval, a `git branch -M main` átnevezi az ágadat `main`-re (a letöltés
-`01-portfolio/start` néven hozta létre), a `git push -u origin main` pedig feltölti oda a commitjaidat (a `-u` miatt a Git
+összeköti a projektedet ezzel a repóval, a `git branch -M main` gondoskodik róla, hogy az ágad neve `main` legyen, a `git push -u origin main` pedig feltölti oda a commitjaidat (a `-u` miatt a Git
 megjegyzi ezt a célt, így később elég egy sima `git push`).
 
 Az első push bejelentkezést kér. Windowson ehhez megnyílik egy böngészőablak. Macen a terminál felhasználónevet és

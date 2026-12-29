@@ -75,7 +75,8 @@ class.
 The whole card is a `<button>`: it can be focused with the keyboard and flipped with ++Space++ or ++Enter++ without any
 extra code, and `aria-pressed` tells a screen reader which side is up. Inside it, `card__inner` is the part that will
 turn, and the two `card__face` spans are the front and the back; both are always there. `!flipped` means "the opposite of
-`flipped`". Show a card in `App`:
+`flipped`". One of the first lines loads `Card.css`,
+so also create an empty `src/components/Card.css` file now (without it Vite shows an error), then show a card in `App`:
 
 ```jsx file=src/App.jsx mark=2-3,9
 import './App.css'
@@ -94,12 +95,11 @@ function App() {
 export default App
 ```
 
-You see the question and the answer on top of each other, without any design: the CSS file does not exist yet. That
-is the next step.
+You see the question and the answer at once, without any design: the CSS file is still empty. That is the next step.
 
 ### The flip
 
-Create `src/components/Card.css`. The trick has four parts, and you can mark them in the code: the **stage** has
+Fill in `src/components/Card.css`. The trick has four parts, and you can mark them in the code: the **stage** has
 `perspective`, which makes things that turn look three-dimensional; the **turning part** has
 `transform-style: preserve-3d`, so its children keep their own 3D position; the **back face** is rotated half a turn from
 the start; and both faces have `backface-visibility: hidden`, which hides a face when it looks away from us.
@@ -280,6 +280,8 @@ function App() {
 
   // …the return stays as it was, with one new button (below)
 }
+
+export default App
 ```
 
 The Shuffle button goes into the `fc__nav` div, between Previous and Next:

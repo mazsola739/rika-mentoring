@@ -169,6 +169,8 @@ function App() {
 
   // …the return stays as it was, except for the two changes below
 }
+
+export default App
 ```
 
 In the JSX, the frame gets the ref, and a button comes after it, inside the `qr__preview` div:
@@ -321,7 +323,7 @@ the property named in `name`; `map` makes one button per kind, each with a uniqu
 ```jsx file=src/App.jsx mark=1,4-5,7-8,11-23,26-42
 import { buildPayload } from './payload.js'
 
-// …inside App, instead of the "text" state:
+// …inside App, instead of the "text" state and the old `value` line:
 const [kind, setKind] = useState('link')
 const [fields, setFields] = useState({ text: 'example.com', ssid: '', password: '' })
 

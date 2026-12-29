@@ -365,7 +365,8 @@ Two things can still go wrong. First, you can switch every option off, and the p
 to disable the last checked box. Second, `writeText` can fail (the user refused it, or the page is not secure), and then
 the button would say nothing. Both are small:
 
-```jsx file=src/App.jsx mark=1,4,8-10,17,22-24
+```jsx file=src/App.jsx mark=2,5,9-11,18,23-25
+// …inside App: `chosen` is new, `copy` replaces the old `copy`
 const chosen = Object.keys(options).filter((key) => options[key])
 
 const copy = async () => {

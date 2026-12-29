@@ -151,7 +151,10 @@ function BookRow({ book, onChange, onRemove }) {
       {book.cover ? <img className="books__cover" src={book.cover} alt="" /> : <div className="books__cover" />}
       <div>
         <h3 className="books__name">{book.title}</h3>
-        <p className="books__meta">{book.author}</p>
+        <p className="books__meta">
+          {book.author}
+          {book.pages > 0 && ` · ${book.pages} pages`}
+        </p>
       </div>
       <div className="books__side">
         <select className="books__input" value={book.status} aria-label="Status" onChange={(event) => onChange({ status: event.target.value })}>
@@ -180,8 +183,9 @@ Commit the beginner level.
 Typing every book is slow, so we add a catalog search with two ready hooks. `useDebounce(value, 400)` gives back the value only after it has stopped changing for 400 ms, so we do not ask the server on every keystroke. `useFetch(url)` loads the data from the address and returns `{ data, loading, error }`. One new trick: when the box is
 empty there is **nothing to ask**, so the URL is `null`, and `useFetch` loads nothing (the hook supports that on purpose). Create `src/components/Search.jsx`:
 
-```jsx file=src/components/Search.jsx mark=5-6,8-9
+```jsx file=src/components/Search.jsx mark=2,6-7,9-10
 import { useState } from 'react'
+import { fromApi } from '../books.js'
 import { useDebounce } from '../useDebounce.js'
 import { useFetch } from '../useFetch.js'
 
@@ -234,12 +238,51 @@ The catalog's `id` belongs to the catalog (and must not be used as ours: the sam
 export const fromApi = (apiBook) => newBook({ title: apiBook.title, author: apiBook.author, cover: apiBook.cover, pages: apiBook.pages })
 ```
 
-(Import `fromApi` in `Search.jsx`.) Putting such a translator in **one place** is a habit worth keeping: when the API changes its field names, one line changes,
-not the whole app. In `App`, show the search above the list: `<Search titles={books.map((book) => book.title)} onAdd={addBook} />`.
+(`Search.jsx` already imports `fromApi`.) Putting such a translator in **one place** is a habit worth keeping: when the API changes its field names, one line changes,
+not the whole app. In `App`, import `Search` and show it above the list.
+
+The whole `App.jsx`:
+
+```jsx file=src/App.jsx mark=4,17
+import './App.css'
+import BookForm from './components/BookForm.jsx'
+import BookRow from './components/BookRow.jsx'
+import Search from './components/Search.jsx'
+import { useLocalStorage } from './useLocalStorage.js'
+
+function App() {
+  const [books, setBooks] = useLocalStorage('library-books', [])
+
+  const addBook = (book) => setBooks([book, ...books])
+  const changeBook = (id, changes) => setBooks(books.map((book) => (book.id === id ? { ...book, ...changes } : book)))
+  const removeBook = (id) => setBooks(books.filter((book) => book.id !== id))
+
+  return (
+    <main className="books">
+      <h1 className="books__title">Book Library</h1>
+      <Search titles={books.map((book) => book.title)} onAdd={addBook} />
+      <section className="books__card">
+        <BookForm onAdd={addBook} />
+        {books.length === 0 ? (
+          <p className="books__status">No books here yet.</p>
+        ) : (
+          <ul className="books__list">
+            {books.map((book) => (
+              <BookRow key={book.id} book={book} onChange={(changes) => changeBook(book.id, changes)} onRemove={() => removeBook(book.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Check
 Type `ilse`: two books appear ("Lanterns in the Fog", "The Winter Garden"). "Add" puts one in your list, with its cover and page count, and the button turns into
-"In your library". Type nothing: the results disappear and no request is sent (look at the Network tab).
+"In your library". Type nothing: the results disappear and no search starts. (The pretend server runs inside the browser, so you will not see requests in the Network tab.)
 :::
 
 ### Shelves
@@ -263,8 +306,61 @@ const visible = shelf === 'all' ? books : books.filter((book) => book.status ===
 </div>
 ```
 
-The list maps over `visible` instead of `books` (and the empty text checks `visible.length`). Define the `LABELS` object in `App` too (or move it into `books.js` and
+The list maps over `visible` instead of `books` (and the empty text checks `visible.length`). Define the `LABELS` object in `App` too (later you can move it into `books.js` and
 import it everywhere; a good small cleanup).
+
+`App.jsx` now looks like this:
+
+```jsx file=src/App.jsx mark=1,6,9,13,19,27-34,38
+import { useState } from 'react'
+import './App.css'
+import BookForm from './components/BookForm.jsx'
+import BookRow from './components/BookRow.jsx'
+import Search from './components/Search.jsx'
+import { STATUSES } from './books.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+const LABELS = { want: 'Want to read', reading: 'Reading', read: 'Read' }
+
+function App() {
+  const [books, setBooks] = useLocalStorage('library-books', [])
+  const [shelf, setShelf] = useState('all')
+
+  const addBook = (book) => setBooks([book, ...books])
+  const changeBook = (id, changes) => setBooks(books.map((book) => (book.id === id ? { ...book, ...changes } : book)))
+  const removeBook = (id) => setBooks(books.filter((book) => book.id !== id))
+
+  const visible = shelf === 'all' ? books : books.filter((book) => book.status === shelf)
+
+  return (
+    <main className="books">
+      <h1 className="books__title">Book Library</h1>
+      <Search titles={books.map((book) => book.title)} onAdd={addBook} />
+      <section className="books__card">
+        <BookForm onAdd={addBook} />
+        <div className="books__tabs">
+          {['all', ...STATUSES].map((name) => (
+            <button key={name} type="button" className={shelf === name ? 'books__tab is-active' : 'books__tab'} aria-pressed={shelf === name} onClick={() => setShelf(name)}>
+              {name === 'all' ? 'All' : LABELS[name]} ({name === 'all' ? books.length : books.filter((book) => book.status === name).length})
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 ? (
+          <p className="books__status">No books here yet.</p>
+        ) : (
+          <ul className="books__list">
+            {visible.map((book) => (
+              <BookRow key={book.id} book={book} onChange={(changes) => changeBook(book.id, changes)} onRemove={() => removeBook(book.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Check
 Three tabs and "All", each with a number. "Reading" shows only the books you are reading; changing a book's status in the "Reading" tab moves it out of the view
@@ -327,6 +423,52 @@ const setStatus = (status) => onChange({ status, finishedAt: status === 'read' ?
 )}
 ```
 
+The whole `BookRow.jsx` with these changes:
+
+```jsx file=src/components/BookRow.jsx mark=2,7,18,21,28-36
+import { STATUSES } from '../books.js'
+import Stars from './Stars.jsx'
+
+const LABELS = { want: 'Want to read', reading: 'Reading', read: 'Read' }
+
+function BookRow({ book, onChange, onRemove }) {
+  const setStatus = (status) => onChange({ status, finishedAt: status === 'read' ? new Date().toISOString() : null })
+
+  return (
+    <li className="books__row">
+      {book.cover ? <img className="books__cover" src={book.cover} alt="" /> : <div className="books__cover" />}
+      <div>
+        <h3 className="books__name">{book.title}</h3>
+        <p className="books__meta">
+          {book.author}
+          {book.pages > 0 && ` · ${book.pages} pages`}
+        </p>
+        {book.status === 'read' && <Stars value={book.rating} onChange={(rating) => onChange({ rating })} />}
+      </div>
+      <div className="books__side">
+        <select className="books__input" value={book.status} aria-label="Status" onChange={(event) => setStatus(event.target.value)}>
+          {STATUSES.map((name) => (
+            <option key={name} value={name}>{LABELS[name]}</option>
+          ))}
+        </select>
+        <button type="button" className="books__button books__button--ghost" onClick={onRemove}>Delete</button>
+      </div>
+      {book.status === 'read' && (
+        <textarea
+          className="books__input books__note"
+          defaultValue={book.note}
+          placeholder="Note"
+          aria-label="Note"
+          onBlur={(event) => onChange({ note: event.target.value })}
+        />
+      )}
+    </li>
+  )
+}
+
+export default BookRow
+```
+
 :::check Check
 Set a book to "Read": stars and a note box appear. Click 4 stars, write a note, click somewhere else, refresh: both are kept. Click the 4th star again: the rating clears. A book
 that is "Reading" shows neither.
@@ -365,6 +507,78 @@ const pages = read.reduce((sum, book) => sum + book.pages, 0)
 
 `Math.min(100, …)` keeps the bar from running past the end when you beat the goal. The `role="progressbar"` and the `aria-` values tell a screen reader what the bar
 means.
+
+The whole `App.jsx` with the goal:
+
+```jsx file=src/App.jsx mark=13,21-24,29-42
+import { useState } from 'react'
+import './App.css'
+import BookForm from './components/BookForm.jsx'
+import BookRow from './components/BookRow.jsx'
+import Search from './components/Search.jsx'
+import { STATUSES } from './books.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+const LABELS = { want: 'Want to read', reading: 'Reading', read: 'Read' }
+
+function App() {
+  const [books, setBooks] = useLocalStorage('library-books', [])
+  const [goal, setGoal] = useLocalStorage('library-goal', 12)
+  const [shelf, setShelf] = useState('all')
+
+  const addBook = (book) => setBooks([book, ...books])
+  const changeBook = (id, changes) => setBooks(books.map((book) => (book.id === id ? { ...book, ...changes } : book)))
+  const removeBook = (id) => setBooks(books.filter((book) => book.id !== id))
+
+  const visible = shelf === 'all' ? books : books.filter((book) => book.status === shelf)
+  const read = books.filter((book) => book.status === 'read')
+  const rated = read.filter((book) => book.rating > 0)
+  const average = rated.length ? (rated.reduce((sum, book) => sum + book.rating, 0) / rated.length).toFixed(1) : null
+  const pages = read.reduce((sum, book) => sum + book.pages, 0)
+
+  return (
+    <main className="books">
+      <h1 className="books__title">Book Library</h1>
+      <section className="books__card books__goal">
+        <label className="books__field">
+          Yearly goal
+          <input className="books__input" type="number" min="1" value={goal} onChange={(event) => setGoal(Math.max(1, Number(event.target.value)))} />
+        </label>
+        <div className="books__progress" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(read.length, goal)}>
+          <div style={{ width: `${Math.min(100, (read.length / goal) * 100)}%` }} />
+        </div>
+        <p className="books__meta">
+          {read.length} of {goal} books read
+          {pages > 0 && ` · ${pages} pages`}
+          {average && ` · Average: ${average} ★`}
+        </p>
+      </section>
+      <Search titles={books.map((book) => book.title)} onAdd={addBook} />
+      <section className="books__card">
+        <BookForm onAdd={addBook} />
+        <div className="books__tabs">
+          {['all', ...STATUSES].map((name) => (
+            <button key={name} type="button" className={shelf === name ? 'books__tab is-active' : 'books__tab'} aria-pressed={shelf === name} onClick={() => setShelf(name)}>
+              {name === 'all' ? 'All' : LABELS[name]} ({name === 'all' ? books.length : books.filter((book) => book.status === name).length})
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 ? (
+          <p className="books__status">No books here yet.</p>
+        ) : (
+          <ul className="books__list">
+            {visible.map((book) => (
+              <BookRow key={book.id} book={book} onChange={(changes) => changeBook(book.id, changes)} onRemove={() => removeBook(book.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Check
 Mark two books as read: the bar fills to 2 of 12, the pages add up (for books added from the catalog), and the average follows your stars. Change the goal to 2: the bar is

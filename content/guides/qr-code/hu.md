@@ -167,6 +167,8 @@ function App() {
 
   // …a return marad, ahogy volt, a lenti két változtatástól eltekintve
 }
+
+export default App
 ```
 
 A JSX-ben a keret megkapja a refet, a gomb pedig utána jön, a `qr__preview` divben:
@@ -320,7 +322,7 @@ megkülönböztesse őket:
 ```jsx file=src/App.jsx mark=1,4-5,7-8,11-23,26-42
 import { buildPayload } from './payload.js'
 
-// …az App-ban, a „text” állapot helyett:
+// …az App-ban, a „text” állapot és a régi `value` sor helyett:
 const [kind, setKind] = useState('link')
 const [fields, setFields] = useState({ text: 'example.com', ssid: '', password: '' })
 

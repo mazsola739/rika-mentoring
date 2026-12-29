@@ -201,8 +201,8 @@ const states = done ? evaluate(word, answer) : []
 flip one after the other, left to right. In `App`, pass the answer: `<Board guesses={guesses} current={current} answer={answer} />`.
 
 :::check Check
-To test the colors, put a fixed `answer` in for a moment: `useState('apple')`. Guess `plane`: five tiles flip, `p`, `l`, `e` and `a` yellow,
-`n` gray. Guess `apple`: all green. Guess `eerie` and look at the two `e`s that exist in the answer only once. Put `randomWord` back.
+To test the colors, put a fixed `answer` in for a moment: `useState('apple')`. Guess `plane`: five tiles flip, `p`, `l` and `a` yellow, `e` green (it is in the right place),
+`n` gray. Guess `apple`: all green. Guess `eerie` and look at the three `e`s: the answer has only one, so only the last one turns green and the other two stay gray. Put `randomWord` back.
 :::
 
 ### Winning and losing
@@ -281,7 +281,7 @@ const LABELS = { Enter: 'Enter', Backspace: '⌫' }
 // An on-screen keyboard whose letters take the colour of what we know about them.
 function Keyboard({ states, onKey }) {
   return (
-    <div className="five__keyboard">
+    <div className="five__keyboard" onMouseDown={(event) => event.preventDefault()}>
       {ROWS.map((row, i) => (
         <div key={i} className="five__keys">
           {row.map((key) => (
@@ -304,7 +304,7 @@ export default Keyboard
 ```
 
 `LABELS[key] ?? key` shows a symbol for Backspace and the key itself for the rest. The keyboard does not know the game: it calls
-`onKey` with `'a'`, `'Enter'` or `'Backspace'`, exactly what `event.key` gives, so the **same** `handleKey` serves both. In `App`:
+`onKey` with `'a'`, `'Enter'` or `'Backspace'`, exactly what `event.key` gives, so the **same** `handleKey` serves both. The `preventDefault()` in the `onMouseDown` line stops a mouse click from giving the button the focus: otherwise the next ++Enter++ on the real keyboard would press the last clicked button again. In `App`:
 
 ```jsx file=src/App.jsx mark=1-2,5
 import Keyboard from './components/Keyboard.jsx'
@@ -360,19 +360,28 @@ the list, and everyone's computer calculates the same number. The day's date als
 today's game is still there; tomorrow it is a new one.
 
 ```jsx file=src/App.jsx
+import { useLocalStorage } from './useLocalStorage.js'
+
+// …above App, under randomWord:
 const todayISO = () => new Date().toISOString().slice(0, 10)
 // The same word for everybody on the same day: the day number picks a place in the list.
 const dailyWord = (date) => WORDS[Math.floor(new Date(`${date}T00:00:00Z`).getTime() / 86400000) % WORDS.length]
 
-// …inside App:
+// …inside App, in place of the earlier useState lines of answer and guesses:
 const today = todayISO()
 const [saved, setSaved] = useLocalStorage('five-daily', { date: '', guesses: [] })
 const [daily, setDaily] = useState(true)
 const [answer, setAnswer] = useState(() => dailyWord(today))
 const [guesses, setGuesses] = useState(() => (saved.date === today ? saved.guesses : []))
 
-// …in submit, after setMessage(''):
-if (daily) setSaved({ date: today, guesses: next })
+// …the end of submit, from the old setGuesses line, becomes:
+const next = [...guesses, current]
+setGuesses(next)
+setCurrent('')
+setMessage('')
+if (daily) {
+  setSaved({ date: today, guesses: next })
+}
 ```
 
 In `submit` the new list needs a name, `const next = [...guesses, current]`, which `setGuesses(next)` also uses (instead of building the list
@@ -384,6 +393,7 @@ const startPractice = () => {
   setAnswer(randomWord())
   setGuesses([])
   setCurrent('')
+  setMessage('')
 }
 
 const startDaily = () => {
@@ -391,7 +401,16 @@ const startDaily = () => {
   setAnswer(dailyWord(today))
   setGuesses(saved.date === today ? saved.guesses : [])
   setCurrent('')
+  setMessage('')
 }
+
+// …in the JSX, in place of the {over && (…)} block (the newGame function can be deleted):
+<div className="five__actions" onMouseDown={(event) => event.preventDefault()}>
+  <button type="button" className="five__button five__button--ghost" onClick={startPractice}>New practice game</button>
+  {!daily && (
+    <button type="button" className="five__button five__button--ghost" onClick={startDaily}>Daily word</button>
+  )}
+</div>
 ```
 
 The "New game" button of the last step becomes "New practice game" (`startPractice`), and a "Daily word" button appears when `!daily`.
@@ -451,10 +470,13 @@ const share = async () => {
   setMessage('Copied to the clipboard.')
 }
 
-// …next to the practice button, when the game is over:
+// …in the "five__actions" div, before the practice button:
 {over && (
   <button type="button" className="five__button" onClick={share}>Share</button>
 )}
+
+// …and let the message line show `message` first (otherwise it would not appear after the game is over):
+{message || (won ? 'You got it!' : lost ? `Out of tries. The word was ${answer.toUpperCase()}` : '')}
 ```
 
 :::check Check

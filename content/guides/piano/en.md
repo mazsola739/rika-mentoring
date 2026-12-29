@@ -251,7 +251,7 @@ The dependency list matters: the effect's listeners remember the `press` of the 
 the effect must be created again, or the keyboard would keep playing the old octave.
 
 :::check Check
-Octave 3 sounds lower, 5 higher, in both mouse and keyboard play. Changing the sound makes the same note softer or harsher. Commit the intermediate level.
+Octave 3 sounds lower, 5 higher, in both mouse and keyboard play (after using a dropdown, click an empty part of the page so that the letters belong to the piano again). Changing the sound makes the same note softer or harsher. Commit the intermediate level.
 :::
 
 ## Advanced level {level=3}
@@ -263,6 +263,9 @@ started. The list is not shown while recording, so it lives in a ref (`useRef`: 
 says whether we are recording, so the buttons can change. `id` is the key, to light it up in playback:
 
 ```jsx file=src/App.jsx
+import { useEffect, useRef, useState } from 'react'
+
+// …inside App:
 const [mode, setMode] = useState('idle') // idle, recording
 const [recorded, setRecorded] = useState([])
 const recording = useRef({ start: 0, notes: [] })

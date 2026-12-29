@@ -203,8 +203,8 @@ import { formatDate } from '../formatDate.js'
 ```
 
 :::check Check
-A new note shows "Created: Oct 3, 2026, 4:05 PM" (in your language and time zone). Notes written before this step have no
-date: delete them, they are test data. (The same goes for the next steps: delete the test notes whenever a new property arrives, or
+A new note shows "Created: Oct 3, 2026, 4:05 PM" (in your language and time zone). If the page turns blank, reload it: notes written before
+this step have no date, but they are not saved yet, so reloading removes them. (The same goes for the next steps: delete the test notes whenever a new property arrives, or
 clear the saved data in the developer tools.)
 :::
 
@@ -329,13 +329,43 @@ const saveNote = ({ title, body }) => {
 <NoteForm key={editing?.id ?? 'new'} note={editing} onSave={saveNote} onCancel={() => setEditingId(null)} />
 
 // …and the card gets a way to start editing:
-<NoteCard key={note.id} note={note} editing={note.id === editingId} onEdit={() => setEditingId(note.id)} onDelete={…} />
+<NoteCard key={note.id} note={note} editing={note.id === editingId} onEdit={() => setEditingId(note.id)} onDelete={() => deleteNote(note.id)} />
 ```
 
 `saveNote` now does both jobs: one `map` that replaces the note being edited with a changed copy and a new `updatedAt`, or the
 "add to the front" from before, which also sets `updatedAt`. In `NoteCard`, a second link calls `onEdit`, and the card gets the
 class `is-editing` while it is the one being edited. Deleting the note you are editing should close the form too: add
 `if (id === editingId) setEditingId(null)` to `deleteNote`.
+
+The whole `NoteCard` now looks like this (the new props are `editing` and `onEdit`):
+
+```jsx file=src/components/NoteCard.jsx mark=3,6,12,15-17
+import { formatDate } from '../formatDate.js'
+
+function NoteCard({ note, editing, onEdit, onDelete }) {
+  return (
+    <li>
+      <article className={editing ? 'notes__card is-editing' : 'notes__card'}>
+        <h3 className="notes__card-title">{note.title}</h3>
+        <p className="notes__card-body">{note.body}</p>
+        <footer className="notes__card-foot">
+          <span>
+            Created: <time dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
+          </span>
+          <button type="button" className="notes__link" onClick={onEdit}>
+            Edit
+          </button>
+          <button type="button" className="notes__link notes__link--danger" onClick={onDelete}>
+            Delete
+          </button>
+        </footer>
+      </article>
+    </li>
+  )
+}
+
+export default NoteCard
+```
 
 :::check Check
 Click "Edit" on a card: the form fills with its title and text, the button says "Update note", and "Cancel" appears. Change the text and
@@ -345,19 +375,19 @@ update: the card changes. Click "Edit" on another card in the middle of an edit:
 ### The latest change first
 
 An edited note should rise to the top, and the card should say "Edited", not "Created". The search result gets sorted by `updatedAt`:
-ISO dates are text, and text in this format sorts in time order, so `localeCompare` is enough. `filter` has made a copy, so `sort` is safe:
+ISO dates are text, and text in this format sorts in time order, so `localeCompare` is enough. Notes saved earlier have no `updatedAt` yet, so `??` falls back to `createdAt` for them. `filter` has made a copy, so `sort` is safe:
 
 ```jsx file=src/App.jsx mark=3
 const visible = notes
   .filter((note) => `${note.title} ${note.body}`.toLowerCase().includes(needle))
-  .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  .sort((a, b) => (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt))
 ```
 
 ```jsx file=src/components/NoteCard.jsx mark=1,4
-const changed = note.updatedAt !== note.createdAt
+const changed = note.updatedAt !== undefined && note.updatedAt !== note.createdAt
 
 // …in the footer:
-{changed ? 'Edited' : 'Created'}: <time dateTime={…}>{formatDate(changed ? note.updatedAt : note.createdAt)}</time>
+{changed ? 'Edited' : 'Created'}: <time dateTime={changed ? note.updatedAt : note.createdAt}>{formatDate(changed ? note.updatedAt : note.createdAt)}</time>
 ```
 
 :::check Check

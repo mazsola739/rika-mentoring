@@ -102,6 +102,37 @@ Commitold a kezdő szintet.
 Told a listát a `src/pages/List.jsx` fájlba (a `useFetch` és a rács, egy `<>…</>` fragmentet visszaadva), és az `App` egy **routerrel** válasszon oldalt: a `react-router-dom` minden címhez más komponenst mutat, a `HashRouter` pedig a `#` utáni részben tartja a címet. Az újdonság a `/character/:id` útvonal:
 az `:id` **paraméter**, az a rész, ami minden szereplőnél más.
 
+Az új `src/pages/List.jsx` (a `Detail.jsx` kicsit lejjebb jön, addig az oldal hibát jelez, mert az `App` már importálja):
+
+```jsx file=src/pages/List.jsx
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useFetch } from '../useFetch.js'
+
+function List() {
+  const { data, loading, error, reload } = useFetch('/api/characters')
+
+  return (
+    <>
+      {loading && !data && <p className="wiki__status">Betöltés…</p>}
+      {error && (
+        <p className="wiki__error">
+          Hiba: {error} <button type="button" className="wiki__button" onClick={reload}>Újra</button>
+        </p>
+      )}
+      {data && (
+        <ul className="wiki__grid">
+          {data.results.map((character) => (
+            <CharacterCard key={character.id} character={character} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default List
+```
+
 ```jsx file=src/App.jsx
 import { HashRouter, Link, Route, Routes } from 'react-router-dom'
 import './App.css'
@@ -224,6 +255,59 @@ választó ebből épül, és egy új faj, amit a szerver felvesz, magától meg
 
 A `data?.species ?? []` jelentése: "a fajok, vagy egy üres lista, amíg még semmi sem érkezett". Mutass egy sort az üres válaszra is: `{data && data.results.length === 0 && <p className="wiki__status">Nincs ilyen szereplő.</p>}`.
 
+A teljes `List.jsx`:
+
+```jsx file=src/pages/List.jsx mark=1,3,7-11,15-29,36
+import { useState } from 'react'
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useDebounce } from '../useDebounce.js'
+import { useFetch } from '../useFetch.js'
+
+function List() {
+  const [text, setText] = useState('')
+  const [species, setSpecies] = useState('')
+  const [status, setStatus] = useState('')
+  const q = useDebounce(text.trim(), 400)
+  const { data, loading, error, reload } = useFetch(`/api/characters?${new URLSearchParams({ q, species, status })}`)
+
+  return (
+    <>
+      <div className="wiki__filters">
+        <input className="wiki__input" type="search" value={text} placeholder="Keresés névre" aria-label="Keresés névre" onChange={(event) => setText(event.target.value)} />
+        <select className="wiki__input" value={species} aria-label="Faj" onChange={(event) => setSpecies(event.target.value)}>
+          <option value="">Faj: Mind</option>
+          {(data?.species ?? []).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+        <select className="wiki__input" value={status} aria-label="Állapot" onChange={(event) => setStatus(event.target.value)}>
+          <option value="">Állapot: Mind</option>
+          {['Alive', 'Deceased', 'Unknown'].map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+      {loading && !data && <p className="wiki__status">Betöltés…</p>}
+      {error && (
+        <p className="wiki__error">
+          Hiba: {error} <button type="button" className="wiki__button" onClick={reload}>Újra</button>
+        </p>
+      )}
+      {data && data.results.length === 0 && <p className="wiki__status">Nincs ilyen szereplő.</p>}
+      {data && (
+        <ul className="wiki__grid">
+          {data.results.map((character) => (
+            <CharacterCard key={character.id} character={character} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default List
+```
+
 :::check Ellenőrzés
 Írd be: `a`: a lista egy rövid szünet után szűkül. Válaszd a "Cloudsinger" fajt: csak az ilyen szereplők. Kombináld az "Alive" állapottal. Egy találat nélküli kombináció az üres sort mutatja. Commitold a középső szintet.
 :::
@@ -282,6 +366,91 @@ const goTo = (next) =>
 </div>
 ```
 
+A teljes `List.jsx` a címmel és a lapozóval:
+
+```jsx file=src/pages/List.jsx mark=1-2,8-15,17-25,27-32,34-36,42,48,69-75
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useDebounce } from '../useDebounce.js'
+import { useFetch } from '../useFetch.js'
+
+function List() {
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const species = params.get('species') ?? ''
+  const status = params.get('status') ?? ''
+  const page = Number(params.get('page')) || 1
+  const [text, setText] = useState(q)
+  const typed = useDebounce(text.trim(), 400)
+  const { data, loading, error, reload } = useFetch(`/api/characters?${new URLSearchParams({ q, species, status, page })}`)
+
+  // Minden szűrő a címben él. Egy módosítása újra az 1. oldalról indít.
+  const setFilter = (name, value) =>
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      if (value) next.set(name, value)
+      else next.delete(name)
+      next.delete('page')
+      return next
+    })
+
+  const goTo = (next) =>
+    setParams((old) => {
+      const params = new URLSearchParams(old)
+      params.set('page', next)
+      return params
+    })
+
+  useEffect(() => {
+    if (typed !== q) setFilter('q', typed)
+  }, [typed])
+
+  return (
+    <>
+      <div className="wiki__filters">
+        <input className="wiki__input" type="search" value={text} placeholder="Keresés névre" aria-label="Keresés névre" onChange={(event) => setText(event.target.value)} />
+        <select className="wiki__input" value={species} aria-label="Faj" onChange={(event) => setFilter('species', event.target.value)}>
+          <option value="">Faj: Mind</option>
+          {(data?.species ?? []).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+        <select className="wiki__input" value={status} aria-label="Állapot" onChange={(event) => setFilter('status', event.target.value)}>
+          <option value="">Állapot: Mind</option>
+          {['Alive', 'Deceased', 'Unknown'].map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+      {loading && !data && <p className="wiki__status">Betöltés…</p>}
+      {error && (
+        <p className="wiki__error">
+          Hiba: {error} <button type="button" className="wiki__button" onClick={reload}>Újra</button>
+        </p>
+      )}
+      {data && data.results.length === 0 && <p className="wiki__status">Nincs ilyen szereplő.</p>}
+      {data && (
+        <ul className="wiki__grid">
+          {data.results.map((character) => (
+            <CharacterCard key={character.id} character={character} />
+          ))}
+        </ul>
+      )}
+      {data && (
+        <div className="wiki__pager">
+          <button type="button" className="wiki__button wiki__button--ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>Előző</button>
+          <span>{data.page}. oldal / {data.totalPages}</span>
+          <button type="button" className="wiki__button wiki__button--ghost" disabled={page >= data.totalPages} onClick={() => goTo(page + 1)}>Következő</button>
+        </div>
+      )}
+    </>
+  )
+}
+
+export default List
+```
+
 :::check Ellenőrzés
 Tizenkét szereplő két oldalt jelent. Menj a 2. oldalra, nyiss meg egy szereplőt, nyomd a Vissza gombot: a 2. oldalon vagy. Válassz fajt: a címben `?species=…` látszik, és az oldalszámláló újra 1-ről indul. Másold a címet egy új fülre: ugyanaz a nézet.
 :::
@@ -289,7 +458,7 @@ Tizenkét szereplő két oldalt jelent. Menj a 2. oldalra, nyiss meg egy szerepl
 ### Kapcsolódó szereplők és epizódok
 
 A wiki egy **háló**: egy szereplő oldala továbbmutat. Az **azonos fajú** szereplők kapcsolódnak, és egy második `useFetch`-csel kérjük le őket, ami az elsőtől függ: amíg a szereplő nem érkezett meg, az URL `null` (nincs kérés), aztán a faj címe lesz.
-A szereplő saját `episodes` listája már az adatban van. Add a `Detail`-hez:
+A szereplő saját `episodes` listája már az adatban van (egy szám néha kétszer szerepel benne, ezért a `new Set` kiszűri az ismétlést, mert a `key`-nek egyedinek kell lennie). Add a `Detail`-hez:
 
 ```jsx file=src/pages/Detail.jsx
 const species = character?.species
@@ -299,7 +468,7 @@ const related = (sameSpecies?.results ?? []).filter((other) => other.id !== id)
 // …a tények oszlopában, a <dl> után:
 <h3 className="wiki__meta">Epizódok</h3>
 <ul className="wiki__episodes">
-  {character.episodes.map((n) => (
+  {[...new Set(character.episodes)].map((n) => (
     <li key={n}>{n}. epizód</li>
   ))}
 </ul>
@@ -318,6 +487,66 @@ const related = (sameSpecies?.results ?? []).filter((other) => other.id !== id)
 ```
 
 (Importáld a `CharacterCard`-ot, és csomagold az article-t és a section-t egy fragmentbe.) A `filter` kiveszi magát a szereplőt a saját "kapcsolódó" listájából. A `useParams` `id`-ja szöveg, és az `other.id` is az, így az összehasonlítás működik.
+
+A teljes `Detail.jsx`:
+
+```jsx file=src/pages/Detail.jsx mark=2,8-10,18-49
+import { Link, useParams } from 'react-router-dom'
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useFetch } from '../useFetch.js'
+
+function Detail() {
+  const { id } = useParams()
+  const { data: character, loading, error } = useFetch(`/api/characters/${id}`)
+  const species = character?.species
+  const { data: sameSpecies } = useFetch(species ? `/api/characters?species=${encodeURIComponent(species)}` : null)
+  const related = (sameSpecies?.results ?? []).filter((other) => other.id !== id)
+
+  return (
+    <>
+      <Link to="/">← Vissza a listához</Link>
+      {loading && <p className="wiki__status">Betöltés…</p>}
+      {error && <p className="wiki__error">Ez a szereplő nem található.</p>}
+      {character && (
+        <>
+          <article className="wiki__detail">
+            <img className="wiki__image" src={character.image} alt="" />
+            <div className="wiki__section">
+              <h2 className="wiki__title">{character.name}</h2>
+              <dl className="wiki__facts">
+                <dt>Faj</dt>
+                <dd>{character.species}</dd>
+                <dt>Állapot</dt>
+                <dd>{character.status}</dd>
+                <dt>Származás</dt>
+                <dd>{character.origin}</dd>
+              </dl>
+              <h3 className="wiki__meta">Epizódok</h3>
+              <ul className="wiki__episodes">
+                {[...new Set(character.episodes)].map((n) => (
+                  <li key={n}>{n}. epizód</li>
+                ))}
+              </ul>
+            </div>
+          </article>
+          {related.length > 0 && (
+            <section className="wiki__section">
+              <h3 className="wiki__meta">További {character.species} szereplők</h3>
+              <ul className="wiki__grid">
+                {related.map((other) => (
+                  <CharacterCard key={other.id} character={other} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+export default Detail
+```
 
 :::check Ellenőrzés
 Nyisd meg az "Aria Mossglen"-t: a tényei, három epizód-gomb, és alatta a többi Glimmerfox kártyaként. Kattints egyre: arra a szereplőre kerülsz, és a kapcsolódó lista változik.

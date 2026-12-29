@@ -190,8 +190,10 @@ function App() {
 
 In the JSX, `Swatch` gets the whole color and the lock function, and the button calls `generate`:
 
-```jsx file=src/App.jsx mark=1,3
-<Swatch key={index} color={color} onToggleLock={() => toggleLock(index)} />
+```jsx file=src/App.jsx mark=1-2,5
+{colors.map((color, index) => (
+  <Swatch key={index} color={color} onToggleLock={() => toggleLock(index)} />
+))}
 // …
 <button type="button" className="cp__button" onClick={generate}>
 ```

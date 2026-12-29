@@ -247,7 +247,7 @@ if (!mismatch) {
 
 Végül a tábla fölötti sáv a választóval, a számlálóval és a rekorddal. Az „Új játék” gomb és a nyerés üzenete a `moves`-t használja:
 
-```jsx file=src/App.jsx mark=1-14,17
+```jsx file=src/App.jsx mark=1-14,17,22
 <div className="memory__bar">
   <label>
     Párok száma:{' '}
@@ -263,8 +263,14 @@ Végül a tábla fölötti sáv a választóval, a számlálóval és a rekordda
   <span>{best[pairs] ? `Legjobb: ${best[pairs]}` : 'Még nincs rekord'}</span>
 </div>
 
-// …az Új játék gomb a newGame(pairs)-t hívja, a nyerés szövege pedig megmondja, hány lépés kellett:
+// …az Új játék gomb a newGame(pairs)-t hívja:
 <button type="button" className="memory__button" onClick={() => newGame(pairs)}>
+
+// …a nyerés szövege pedig megmondja, hány lépés kellett:
+<p className="memory__win" role="status">
+  <strong>Nyertél!</strong>
+  Megtaláltad az összes párt {moves} lépésben.
+</p>
 ```
 
 :::check Ellenőrzés

@@ -4,7 +4,7 @@ const LABELS = { Enter: 'Enter', Backspace: '⌫' }
 // An on-screen keyboard whose letters take the colour of what we know about them.
 function Keyboard({ states, onKey }) {
   return (
-    <div className="five__keyboard">
+    <div className="five__keyboard" onMouseDown={(event) => event.preventDefault()}>
       {ROWS.map((row, i) => (
         <div key={i} className="five__keys">
           {row.map((key) => (

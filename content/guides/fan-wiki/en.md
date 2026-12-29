@@ -103,6 +103,37 @@ Commit the beginner level.
 Move the list into `src/pages/List.jsx` (the `useFetch` and the grid, returning a fragment `<>…</>`), and let `App` choose pages with a **router**: `react-router-dom` shows a different component for each address, and `HashRouter` keeps the address after a `#`. The new thing is the path `/character/:id`:
 `:id` is a **parameter**, the part that is different for each character.
 
+The new `src/pages/List.jsx` (`Detail.jsx` comes a bit further down; until then the page shows an error, because `App` already imports it):
+
+```jsx file=src/pages/List.jsx
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useFetch } from '../useFetch.js'
+
+function List() {
+  const { data, loading, error, reload } = useFetch('/api/characters')
+
+  return (
+    <>
+      {loading && !data && <p className="wiki__status">Loading…</p>}
+      {error && (
+        <p className="wiki__error">
+          Error: {error} <button type="button" className="wiki__button" onClick={reload}>Try again</button>
+        </p>
+      )}
+      {data && (
+        <ul className="wiki__grid">
+          {data.results.map((character) => (
+            <CharacterCard key={character.id} character={character} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default List
+```
+
 ```jsx file=src/App.jsx
 import { HashRouter, Link, Route, Routes } from 'react-router-dom'
 import './App.css'
@@ -225,6 +256,59 @@ the select is built from it, so a new species added on the server shows up by it
 
 `data?.species ?? []` is "the species, or an empty list while nothing has arrived yet". Also show a line for an empty answer: `{data && data.results.length === 0 && <p className="wiki__status">No such character.</p>}`.
 
+The whole `List.jsx`:
+
+```jsx file=src/pages/List.jsx mark=1,3,7-11,15-29,36
+import { useState } from 'react'
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useDebounce } from '../useDebounce.js'
+import { useFetch } from '../useFetch.js'
+
+function List() {
+  const [text, setText] = useState('')
+  const [species, setSpecies] = useState('')
+  const [status, setStatus] = useState('')
+  const q = useDebounce(text.trim(), 400)
+  const { data, loading, error, reload } = useFetch(`/api/characters?${new URLSearchParams({ q, species, status })}`)
+
+  return (
+    <>
+      <div className="wiki__filters">
+        <input className="wiki__input" type="search" value={text} placeholder="Search by name" aria-label="Search by name" onChange={(event) => setText(event.target.value)} />
+        <select className="wiki__input" value={species} aria-label="Species" onChange={(event) => setSpecies(event.target.value)}>
+          <option value="">Species: All</option>
+          {(data?.species ?? []).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+        <select className="wiki__input" value={status} aria-label="Status" onChange={(event) => setStatus(event.target.value)}>
+          <option value="">Status: All</option>
+          {['Alive', 'Deceased', 'Unknown'].map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+      {loading && !data && <p className="wiki__status">Loading…</p>}
+      {error && (
+        <p className="wiki__error">
+          Error: {error} <button type="button" className="wiki__button" onClick={reload}>Try again</button>
+        </p>
+      )}
+      {data && data.results.length === 0 && <p className="wiki__status">No such character.</p>}
+      {data && (
+        <ul className="wiki__grid">
+          {data.results.map((character) => (
+            <CharacterCard key={character.id} character={character} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+export default List
+```
+
 :::check Check
 Type `a`: the list narrows after a short pause. Choose the species "Cloudsinger": only those characters. Combine it with the status "Alive". A combination without a match shows the empty line. Commit the intermediate level.
 :::
@@ -283,6 +367,91 @@ const goTo = (next) =>
 </div>
 ```
 
+The whole `List.jsx` with the address and the pager:
+
+```jsx file=src/pages/List.jsx mark=1-2,8-15,17-25,27-32,34-36,42,48,69-75
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useDebounce } from '../useDebounce.js'
+import { useFetch } from '../useFetch.js'
+
+function List() {
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const species = params.get('species') ?? ''
+  const status = params.get('status') ?? ''
+  const page = Number(params.get('page')) || 1
+  const [text, setText] = useState(q)
+  const typed = useDebounce(text.trim(), 400)
+  const { data, loading, error, reload } = useFetch(`/api/characters?${new URLSearchParams({ q, species, status, page })}`)
+
+  // Every filter lives in the address. Changing one starts again from page 1.
+  const setFilter = (name, value) =>
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      if (value) next.set(name, value)
+      else next.delete(name)
+      next.delete('page')
+      return next
+    })
+
+  const goTo = (next) =>
+    setParams((old) => {
+      const params = new URLSearchParams(old)
+      params.set('page', next)
+      return params
+    })
+
+  useEffect(() => {
+    if (typed !== q) setFilter('q', typed)
+  }, [typed])
+
+  return (
+    <>
+      <div className="wiki__filters">
+        <input className="wiki__input" type="search" value={text} placeholder="Search by name" aria-label="Search by name" onChange={(event) => setText(event.target.value)} />
+        <select className="wiki__input" value={species} aria-label="Species" onChange={(event) => setFilter('species', event.target.value)}>
+          <option value="">Species: All</option>
+          {(data?.species ?? []).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+        <select className="wiki__input" value={status} aria-label="Status" onChange={(event) => setFilter('status', event.target.value)}>
+          <option value="">Status: All</option>
+          {['Alive', 'Deceased', 'Unknown'].map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+      {loading && !data && <p className="wiki__status">Loading…</p>}
+      {error && (
+        <p className="wiki__error">
+          Error: {error} <button type="button" className="wiki__button" onClick={reload}>Try again</button>
+        </p>
+      )}
+      {data && data.results.length === 0 && <p className="wiki__status">No such character.</p>}
+      {data && (
+        <ul className="wiki__grid">
+          {data.results.map((character) => (
+            <CharacterCard key={character.id} character={character} />
+          ))}
+        </ul>
+      )}
+      {data && (
+        <div className="wiki__pager">
+          <button type="button" className="wiki__button wiki__button--ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>Previous</button>
+          <span>Page {data.page} of {data.totalPages}</span>
+          <button type="button" className="wiki__button wiki__button--ghost" disabled={page >= data.totalPages} onClick={() => goTo(page + 1)}>Next</button>
+        </div>
+      )}
+    </>
+  )
+}
+
+export default List
+```
+
 :::check Check
 Twelve characters mean two pages. Go to page 2, open a character, press Back: you are on page 2. Pick a species: the address shows `?species=…` and the page counter starts again at 1. Copy the address into a new tab: the same view.
 :::
@@ -290,7 +459,7 @@ Twelve characters mean two pages. Go to page 2, open a character, press Back: yo
 ### Related characters and episodes
 
 A wiki is a **web**: a character page links onward. The characters of the **same species** are related, and we fetch them with a second `useFetch` that depends on the first: while the character has not arrived, the URL is `null` (no request), then it becomes
-the species address. The character's own `episodes` list is already in the data. Add to `Detail`:
+the species address. The character's own `episodes` list is already in the data (a number is sometimes in it twice, so `new Set` removes the repeats, because every `key` has to be unique). Add to `Detail`:
 
 ```jsx file=src/pages/Detail.jsx
 const species = character?.species
@@ -300,7 +469,7 @@ const related = (sameSpecies?.results ?? []).filter((other) => other.id !== id)
 // …in the facts column, after the <dl>:
 <h3 className="wiki__meta">Episodes</h3>
 <ul className="wiki__episodes">
-  {character.episodes.map((n) => (
+  {[...new Set(character.episodes)].map((n) => (
     <li key={n}>Episode {n}</li>
   ))}
 </ul>
@@ -319,6 +488,66 @@ const related = (sameSpecies?.results ?? []).filter((other) => other.id !== id)
 ```
 
 (Import `CharacterCard`, and wrap the article and the section in a fragment.) The `filter` removes the character itself from its own "related" list. The `id` from `useParams` is text, and so is `other.id`, so the comparison works.
+
+The whole `Detail.jsx`:
+
+```jsx file=src/pages/Detail.jsx mark=2,8-10,18-49
+import { Link, useParams } from 'react-router-dom'
+import CharacterCard from '../components/CharacterCard.jsx'
+import { useFetch } from '../useFetch.js'
+
+function Detail() {
+  const { id } = useParams()
+  const { data: character, loading, error } = useFetch(`/api/characters/${id}`)
+  const species = character?.species
+  const { data: sameSpecies } = useFetch(species ? `/api/characters?species=${encodeURIComponent(species)}` : null)
+  const related = (sameSpecies?.results ?? []).filter((other) => other.id !== id)
+
+  return (
+    <>
+      <Link to="/">← Back to the list</Link>
+      {loading && <p className="wiki__status">Loading…</p>}
+      {error && <p className="wiki__error">This character was not found.</p>}
+      {character && (
+        <>
+          <article className="wiki__detail">
+            <img className="wiki__image" src={character.image} alt="" />
+            <div className="wiki__section">
+              <h2 className="wiki__title">{character.name}</h2>
+              <dl className="wiki__facts">
+                <dt>Species</dt>
+                <dd>{character.species}</dd>
+                <dt>Status</dt>
+                <dd>{character.status}</dd>
+                <dt>Origin</dt>
+                <dd>{character.origin}</dd>
+              </dl>
+              <h3 className="wiki__meta">Episodes</h3>
+              <ul className="wiki__episodes">
+                {[...new Set(character.episodes)].map((n) => (
+                  <li key={n}>Episode {n}</li>
+                ))}
+              </ul>
+            </div>
+          </article>
+          {related.length > 0 && (
+            <section className="wiki__section">
+              <h3 className="wiki__meta">More {character.species} characters</h3>
+              <ul className="wiki__grid">
+                {related.map((other) => (
+                  <CharacterCard key={other.id} character={other} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+export default Detail
+```
 
 :::check Check
 Open "Aria Mossglen": her facts, three episode chips, and below, the other Glimmerfoxes as cards. Click one: you move to that character's page, and the related list changes.

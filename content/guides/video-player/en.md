@@ -389,6 +389,10 @@ const onTimeUpdate = () => {
   setTime(videoRef.current.currentTime)
   setProgress((old) => ({ ...old, [clip.id]: videoRef.current.currentTime }))
 }
+
+// …and on the <video>, in place of the two earlier arrow functions:
+onLoadedMetadata={onLoadedMetadata}
+onTimeUpdate={onTimeUpdate}
 ```
 
 (Import `useLocalStorage` from `../useLocalStorage.js`: it works like `useState`, but also saves the value in the browser under the given name.) The last feature: **picture-in-picture**, a small floating window that stays on top of other
@@ -403,7 +407,7 @@ windows. One browser method, `requestPictureInPicture()`, and a button that exis
 ```
 
 :::check Check
-Watch half of "Ocean", refresh the page: it continues near where you left, after you press play. A clip that ended starts from
+Watch half of "Ocean", refresh the page and click "Ocean" in the list again: it continues near where you left. A clip that ended starts from
 the beginning. Where picture-in-picture is supported, the button pops the video out into a small window.
 :::
 

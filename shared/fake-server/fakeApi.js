@@ -98,7 +98,7 @@ const CHARACTERS = [
   status,
   origin,
   image: art(name.split(' ')[0], 20 + i * 28, 300, 300),
-  episodes: [1 + (i % 4), 2 + (i % 5), 5 + (i % 7)],
+  episodes: [...new Set([1 + (i % 4), 2 + (i % 5), 5 + (i % 7)])],
 }))
 
 const MEMES = [

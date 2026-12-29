@@ -387,6 +387,10 @@ const onTimeUpdate = () => {
   setTime(videoRef.current.currentTime)
   setProgress((old) => ({ ...old, [clip.id]: videoRef.current.currentTime }))
 }
+
+// …a <video> elemen a két korábbi nyílfüggvény helyére pedig:
+onLoadedMetadata={onLoadedMetadata}
+onTimeUpdate={onTimeUpdate}
 ```
 
 (Importáld a `useLocalStorage`-et a `../useLocalStorage.js` fájlból: úgy működik, mint a `useState`, de az értéket a megadott néven a böngészőbe is elmenti.) Az utolsó funkció a **kép a képben**: egy kis lebegő ablak, ami a többi
@@ -401,7 +405,7 @@ ablak fölött marad. Egyetlen böngészőmetódus, a `requestPictureInPicture()
 ```
 
 :::check Ellenőrzés
-Nézd meg az "Ocean" felét, frissíts: a lejátszás gomb után nagyjából ott folytatódik, ahol abbahagytad. Egy végigjátszott klip az elejéről kezdődik. Ahol a
+Nézd meg az "Ocean" felét, frissíts, és kattints újra az "Ocean"-re a listában: nagyjából ott folytatódik, ahol abbahagytad. Egy végigjátszott klip az elejéről kezdődik. Ahol a
 kép a képben támogatott, a gomb kis ablakba emeli ki a videót.
 :::
 

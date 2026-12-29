@@ -323,10 +323,9 @@ Kattints a + és − gombra: a mennyiség változik, és 1-nél megáll.
 Alul egy sáv mutatja, mennyi van már a kosárban, egy gomb pedig leveszi a listáról a megvett tételeket, amikor hazaértél. Mindkettő az `items`-ből származtatott
 (a `<>…</>` fragment: úgy fog össze elemeket, hogy nem tesz újat az oldalra):
 
-```jsx file=src/App.jsx mark=1,4,7-21
-const clearBought = () => setItems(items.filter((item) => !item.done))
-
+```jsx file=src/App.jsx mark=2-3,6-20
 // …az App-ban, a return előtt:
+const clearBought = () => setItems(items.filter((item) => !item.done))
 const bought = items.filter((item) => item.done).length
 
 // …a main elem végén:

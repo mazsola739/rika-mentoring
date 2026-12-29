@@ -197,8 +197,8 @@ import { formatDate } from '../formatDate.js'
 ```
 
 :::check Ellenőrzés
-Egy új jegyzet „Létrehozva: 2026. okt. 3. 16:05” feliratot mutat (a te nyelveden és időzónádban). A lépés előtt írt jegyzeteknek nincs dátumuk:
-töröld őket, tesztadatok. (Ugyanez igaz a következő lépésekre: töröld a tesztjegyzeteket, valahányszor új tulajdonság érkezik, vagy töröld a mentett adatot a fejlesztői eszközökben.)
+Egy új jegyzet „Létrehozva: 2026. okt. 3. 16:05” feliratot mutat (a te nyelveden és időzónádban). Ha a lap fehér lesz, frissítsd: a lépés előtt írt
+jegyzeteknek nincs dátumuk, de még nincsenek elmentve, így a frissítéssel eltűnnek. (Ugyanez igaz a következő lépésekre: töröld a tesztjegyzeteket, valahányszor új tulajdonság érkezik, vagy töröld a mentett adatot a fejlesztői eszközökben.)
 :::
 
 ### Keresés
@@ -318,12 +318,42 @@ const saveNote = ({ title, body }) => {
 <NoteForm key={editing?.id ?? 'new'} note={editing} onSave={saveNote} onCancel={() => setEditingId(null)} />
 
 // …a kártya pedig kap egy módot a szerkesztés indítására:
-<NoteCard key={note.id} note={note} editing={note.id === editingId} onEdit={() => setEditingId(note.id)} onDelete={…} />
+<NoteCard key={note.id} note={note} editing={note.id === editingId} onEdit={() => setEditingId(note.id)} onDelete={() => deleteNote(note.id)} />
 ```
 
 A `saveNote` most mindkét feladatot végzi: egy `map`, amely a szerkesztett jegyzetet egy módosított másolatra cseréli új `updatedAt`-tal, vagy az eddigi „hozzáadás az elejére”, amely szintén beállítja az `updatedAt`-ot. A `NoteCard`-ban egy második
 link az `onEdit`-et hívja, a kártya pedig `is-editing` osztályt kap, amíg éppen azt szerkesztik. A szerkesztett jegyzet törlése az űrlapot is zárja: add hozzá a `deleteNote`-hoz az
 `if (id === editingId) setEditingId(null)` sort.
+
+A teljes `NoteCard` most így néz ki (az új prop az `editing` és az `onEdit`):
+
+```jsx file=src/components/NoteCard.jsx mark=3,6,12,15-17
+import { formatDate } from '../formatDate.js'
+
+function NoteCard({ note, editing, onEdit, onDelete }) {
+  return (
+    <li>
+      <article className={editing ? 'notes__card is-editing' : 'notes__card'}>
+        <h3 className="notes__card-title">{note.title}</h3>
+        <p className="notes__card-body">{note.body}</p>
+        <footer className="notes__card-foot">
+          <span>
+            Létrehozva: <time dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
+          </span>
+          <button type="button" className="notes__link" onClick={onEdit}>
+            Szerkesztés
+          </button>
+          <button type="button" className="notes__link notes__link--danger" onClick={onDelete}>
+            Törlés
+          </button>
+        </footer>
+      </article>
+    </li>
+  )
+}
+
+export default NoteCard
+```
 
 :::check Ellenőrzés
 Kattints a „Szerkesztés” gombra egy kártyán: az űrlap megtelik a címével és a szövegével, a gomb „Jegyzet frissítése” feliratú, és megjelenik a „Mégse”. Módosítsd a szöveget, és frissíts: a kártya változik. Kattints a
@@ -333,19 +363,19 @@ Kattints a „Szerkesztés” gombra egy kártyán: az űrlap megtelik a címév
 ### A legutóbbi módosítás elöl
 
 Egy szerkesztett jegyzet emelkedjen felülre, a kártya pedig „Módosítva” feliratot mutasson a „Létrehozva” helyett. A keresés eredménye `updatedAt` szerint rendeződik: az ISO-dátumok szövegek, és az ebben a formában írt szöveg időrendben rendeződik,
-így a `localeCompare` elég. A `filter` másolatot készített, így a `sort` biztonságos:
+így a `localeCompare` elég. A korábban mentett jegyzeteknek még nincs `updatedAt`-juk, ezért a `??` olyankor a `createdAt`-ot veszi. A `filter` másolatot készített, így a `sort` biztonságos:
 
 ```jsx file=src/App.jsx mark=3
 const visible = notes
   .filter((note) => `${note.title} ${note.body}`.toLowerCase().includes(needle))
-  .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  .sort((a, b) => (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt))
 ```
 
 ```jsx file=src/components/NoteCard.jsx mark=1,4
-const changed = note.updatedAt !== note.createdAt
+const changed = note.updatedAt !== undefined && note.updatedAt !== note.createdAt
 
 // …a láblécben:
-{changed ? 'Módosítva' : 'Létrehozva'}: <time dateTime={…}>{formatDate(changed ? note.updatedAt : note.createdAt)}</time>
+{changed ? 'Módosítva' : 'Létrehozva'}: <time dateTime={changed ? note.updatedAt : note.createdAt}>{formatDate(changed ? note.updatedAt : note.createdAt)}</time>
 ```
 
 :::check Ellenőrzés

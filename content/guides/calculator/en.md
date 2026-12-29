@@ -257,13 +257,14 @@ export function pressNegate(state) {
 starts again from `INITIAL`, and the operators ignore it. Only the keys change in `App`: the "C" button stops being wide, so three
 function keys fill the first row, and the last row gets a `.` between the wide `0` and a normal-width `=`.
 
-```jsx file=src/App.jsx mark=1,4-6,10-11
+```jsx file=src/App.jsx mark=1,4-6,11-12
 import { INITIAL, pressBackspace, pressDecimal, pressDigit, pressEquals, pressNegate, pressOperator } from './calc.js'
 
 // …the first row of the keypad:
 <Button label="C" className="calc__button--function" onClick={() => setCalc(INITIAL)} />
 <Button label="±" className="calc__button--function" onClick={() => setCalc(pressNegate(calc))} />
 <Button label="⌫" className="calc__button--function" onClick={() => setCalc(pressBackspace(calc))} />
+<Button label="÷" className="calc__button--operator" onClick={() => operator('÷')} />
 
 // …and the last row:
 <Button label="0" className="calc__button--wide" onClick={() => digit('0')} />

@@ -256,13 +256,14 @@ A `Number.isFinite` hamis az `Infinity`, a `-Infinity` és a `NaN` esetén, így
 `INITIAL`-ról indít újra, a műveletek pedig figyelmen kívül hagyják. Az `App`-ban csak a gombok változnak: a „C” gomb nem széles többé,
 így három funkciógomb tölti ki az első sort, az utolsó sorba pedig egy `.` kerül a széles `0` és a normál szélességű `=` közé.
 
-```jsx file=src/App.jsx mark=1,4-6,10-11
+```jsx file=src/App.jsx mark=1,4-6,11-12
 import { INITIAL, pressBackspace, pressDecimal, pressDigit, pressEquals, pressNegate, pressOperator } from './calc.js'
 
 // …a billentyűzet első sora:
 <Button label="C" className="calc__button--function" onClick={() => setCalc(INITIAL)} />
 <Button label="±" className="calc__button--function" onClick={() => setCalc(pressNegate(calc))} />
 <Button label="⌫" className="calc__button--function" onClick={() => setCalc(pressBackspace(calc))} />
+<Button label="÷" className="calc__button--operator" onClick={() => operator('÷')} />
 
 // …és az utolsó sor:
 <Button label="0" className="calc__button--wide" onClick={() => digit('0')} />

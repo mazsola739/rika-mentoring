@@ -76,7 +76,9 @@ React kattintáskor meghív, a `feltétel ? ez : az` pedig kiválasztja az oszt�
 Az egész kártya egy `<button>`: billentyűzettel fókuszálható, és ++Szóköz++ vagy ++Enter++ lenyomásra extra kód nélkül
 megfordítható, az `aria-pressed` pedig megmondja a képernyőolvasónak, melyik oldala van felül. Benne a `card__inner` az a rész,
 amely forogni fog, a két `card__face` span pedig az eleje és a hátulja; mindkettő mindig ott van. A `!flipped` azt jelenti:
-„a `flipped` ellentéte”. Mutass egy kártyát az `App`-ban:
+„a `flipped` ellentéte”. Az első sorok egyike betölti a `Card.css`
+fájlt, ezért hozd létre most üresen a `src/components/Card.css` fájlt is (nélküle a Vite hibát ír ki), majd mutass egy
+kártyát az `App`-ban:
 
 ```jsx file=src/App.jsx mark=2-3,9
 import './App.css'
@@ -95,11 +97,11 @@ function App() {
 export default App
 ```
 
-A kérdést és a választ egymás fölött látod, dizájn nélkül: a CSS-fájl még nem létezik. Ez a következő lépés.
+A kérdést és a választ egyszerre látod, dizájn nélkül: a CSS-fájl még üres. Ez a következő lépés.
 
 ### A fordulás
 
-Hozd létre a `src/components/Card.css` fájlt. A trükknek négy része van, és a kódban meg is jelölheted őket: a **színpadnak**
+Töltsd ki a `src/components/Card.css` fájlt. A trükknek négy része van, és a kódban meg is jelölheted őket: a **színpadnak**
 `perspective`-je van, amitől a forgó dolgok háromdimenziósnak látszanak; a **forgó résznek** `transform-style: preserve-3d`, hogy a
 gyerekei megtartsák a saját 3D-s helyzetüket; a **hátoldal** eleve fél fordulattal el van forgatva; a két oldalon pedig
 `backface-visibility: hidden` van, amitől az eltűnik, ha elfordul tőlünk.
@@ -281,6 +283,8 @@ function App() {
 
   // …a return marad, ahogy volt, egy új gombbal (lent)
 }
+
+export default App
 ```
 
 A Keverés gomb az `fc__nav` divbe kerül, az Előző és a Következő közé:

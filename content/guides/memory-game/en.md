@@ -258,7 +258,7 @@ if (!mismatch) {
 
 At last the bar over the board, with the selector, the counter and the record. The "New game" button and the win message use `moves`:
 
-```jsx file=src/App.jsx mark=1-14,17
+```jsx file=src/App.jsx mark=1-14,17,22
 <div className="memory__bar">
   <label>
     Number of pairs:{' '}
@@ -274,8 +274,14 @@ At last the bar over the board, with the selector, the counter and the record. T
   <span>{best[pairs] ? `Best: ${best[pairs]}` : 'No record yet'}</span>
 </div>
 
-// …the New game button calls newGame(pairs), and the win text says how many moves it took:
+// …the New game button calls newGame(pairs):
 <button type="button" className="memory__button" onClick={() => newGame(pairs)}>
+
+// …and the winning text says how many moves it took:
+<p className="memory__win" role="status">
+  <strong>You won!</strong>
+  You found every pair in {moves} moves.
+</p>
 ```
 
 :::check Check

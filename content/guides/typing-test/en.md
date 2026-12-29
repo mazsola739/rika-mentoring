@@ -283,7 +283,7 @@ const MODES = ['passage', 30, 60]
 // A timed round joins three passages, so a fast typist does not run out of text.
 const makeText = (mode) => Array.from({ length: mode === 'passage' ? 1 : 3 }, () => pick(PASSAGES)).join(' ')
 
-// …inside App:
+// …inside App, under the other useState lines (before the effects):
 const [mode, setMode] = useState('passage')
 const limit = mode === 'passage' ? null : mode * 1000 // milliseconds, or null
 

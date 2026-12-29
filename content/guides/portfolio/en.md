@@ -795,7 +795,7 @@ the first push; with a free account GitHub Pages works only with public reposito
 your copy goes there, not into `rika-mentoring`, which stays as it is. On the empty repository's page GitHub shows a
 "…or push an existing repository from the command line" part: copy the commands there into your second terminal (the
 one in `me-myself-and-react`). `git remote add origin` with your repository's address connects your project to that
-repository, `git branch -M main` renames your branch to `main` (the download called it `01-portfolio/start`), and
+repository, `git branch -M main` makes sure your branch is called `main`, and
 `git push -u origin main` pushes your commits there (`-u` makes git remember this destination, so later a plain
 `git push` is enough).
 

@@ -35,7 +35,7 @@ function Detail() {
               </dl>
               <h3 className="wiki__meta">{t.episodes}</h3>
               <ul className="wiki__episodes">
-                {character.episodes.map((n) => (
+                {[...new Set(character.episodes)].map((n) => (
                   <li key={n}>{t.episode(n)}</li>
                 ))}
               </ul>

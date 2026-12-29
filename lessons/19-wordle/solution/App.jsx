@@ -101,12 +101,12 @@ function App() {
 
       <Board guesses={guesses} current={current} answer={answer} shake={shake} />
       <p className="five__message" aria-live="polite">
-        {won ? t.won : lost ? t.lost(answer.toUpperCase()) : message}
+        {message || (won ? t.won : lost ? t.lost(answer.toUpperCase()) : '')}
       </p>
 
       <Keyboard states={letterStates(guesses, answer)} onKey={handleKey} />
 
-      <div className="five__actions">
+      <div className="five__actions" onMouseDown={(event) => event.preventDefault()}>
         {over && (
           <button type="button" className="five__button" onClick={share}>
             {t.share}

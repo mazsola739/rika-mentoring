@@ -284,7 +284,7 @@ const MODES = ['passage', 30, 60]
 // Az időzített kör három szöveget fűz össze, hogy a gyors gépelőnek ne fogyjon ki a szöveg.
 const makeText = (mode) => Array.from({ length: mode === 'passage' ? 1 : 3 }, () => pick(PASSAGES)).join(' ')
 
-// …az App-ban:
+// …az App-ban, a többi useState alá (még az effektek elé):
 const [mode, setMode] = useState('passage')
 const limit = mode === 'passage' ? null : mode * 1000 // ezredmásodperc, vagy null
 

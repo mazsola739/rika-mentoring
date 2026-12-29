@@ -364,7 +364,8 @@ Két dolog még elromolhat. Először: kikapcsolhatod az összes opciót, és a 
 bejelölt négyzet letiltása. Másodszor: a `writeText` hibázhat (a felhasználó megtagadta, vagy az oldal nem biztonságos), és a
 gomb akkor semmit sem mondana. Mindkettő kicsi:
 
-```jsx file=src/App.jsx mark=1,4,8-10,17,22-24
+```jsx file=src/App.jsx mark=2,5,9-11,18,23-25
+// …az App-ban: a `chosen` új sor, a `copy` a régi `copy` helyére kerül
 const chosen = Object.keys(options).filter((key) => options[key])
 
 const copy = async () => {

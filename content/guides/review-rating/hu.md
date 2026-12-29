@@ -236,8 +236,94 @@ két választó változtatja a `sort`-ot és a `minStars`-t, és minden kártya 
 
 (Az oldal a véleményeket a `useLocalStorage('review-app-reviews', SEED_REVIEWS)`-zel olvassa, mint az `App`; a következő szint ezt hookba teszi.) Az `App` most már csak a routert és a címet tartalmazza.
 
+A teljes `Home.jsx` és `App.jsx` (az `ItemPage.jsx` a következő lépésben jön, addig az oldal hibát jelez):
+
+```jsx file=src/pages/Home.jsx
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Stars from '../components/Stars.jsx'
+import { ITEMS, SEED_REVIEWS } from '../items.js'
+import { summarize } from '../stats.js'
+import { useLocalStorage } from '../useLocalStorage.js'
+
+function Home() {
+  const [reviews] = useLocalStorage('review-app-reviews', SEED_REVIEWS)
+  const [sort, setSort] = useState('top')
+  const [minStars, setMinStars] = useState(0)
+
+  const rows = ITEMS.map((item) => ({ item, ...summarize(reviews.filter((review) => review.itemId === item.id)) }))
+    .filter((row) => row.average >= minStars)
+    .sort((a, b) => {
+      if (sort === 'name') return a.item.name.localeCompare(b.item.name)
+      if (sort === 'most') return b.count - a.count
+      return b.average - a.average
+    })
+
+  return (
+    <>
+      <div className="reviews__bar">
+        <label className="reviews__field">
+          Rendezés
+          <select className="reviews__input" value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="top">Legjobbra értékelt</option>
+            <option value="most">Legtöbb vélemény</option>
+            <option value="name">Név szerint</option>
+          </select>
+        </label>
+        <label className="reviews__field">
+          Minimum értékelés
+          <select className="reviews__input" value={minStars} onChange={(event) => setMinStars(Number(event.target.value))}>
+            <option value={0}>Bármennyi csillag</option>
+            <option value={3}>3+ csillag</option>
+            <option value={4}>4+ csillag</option>
+          </select>
+        </label>
+      </div>
+      <ul className="reviews__list">
+        {rows.map(({ item, count, average }) => (
+          <li key={item.id} className="reviews__card">
+            <Link to={`/item/${item.id}`}><h2 className="reviews__name">{item.name}</h2></Link>
+            <p className="reviews__meta">{item.blurb}</p>
+            <div>
+              <Stars value={average} /> <span className="reviews__meta">{average.toFixed(1)} · {count} vélemény</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export default Home
+```
+
+```jsx file=src/App.jsx
+import { HashRouter, Link, Route, Routes } from 'react-router-dom'
+import './App.css'
+import Home from './pages/Home.jsx'
+import ItemPage from './pages/ItemPage.jsx'
+
+function App() {
+  return (
+    <HashRouter>
+      <main className="reviews">
+        <h1 className="reviews__title">
+          <Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>Társasjáték-értékelő</Link>
+        </h1>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/item/:id" element={<ItemPage />} />
+        </Routes>
+      </main>
+    </HashRouter>
+  )
+}
+
+export default App
+```
+
 :::check Ellenőrzés
-Csempék az átlaggal és a vélemények számával. A "Legtöbb vélemény" a "Lantern Race"-t és a "Tiny Tides"-t teszi előre (kettő-kettő); a "Legjobbra értékelt" a "Tiny Tides"-t (4,5) teszi legfelülre; a "4+ csillag" elrejti a többit. A név betűrendbe rendez.
+Csempék az átlaggal és a vélemények számával. A "Legtöbb vélemény" a "Lantern Race"-t és a "Tiny Tides"-t teszi előre (kettő-kettő); a "Legjobbra értékelt" a "Lantern Race"-t és a "Tiny Tides"-t (mindkettő 4,5) teszi legfelülre; a "4+ csillag" csak ezt a kettőt hagyja meg. A név betűrendbe rendez.
 :::
 
 ### Egy oldal minden játékhoz
@@ -268,6 +354,68 @@ const { count, average, distribution } = summarize(mine)
 
 A `distribution[0]` az 5 csillagos vélemények száma, ezért a felirat `5 - i`. A színes sáv szélessége `n / count`, százalékban (és `0`, ha nincs vélemény, hogy ne osszunk nullával). Alatta jön a `ReviewForm` és a játék véleményeinek
 (`mine`) listája, ugyanaz a jelölés, mint a kezdő változatban.
+
+A teljes `ItemPage.jsx`:
+
+```jsx file=src/pages/ItemPage.jsx
+import { Link, useParams } from 'react-router-dom'
+import ReviewForm from '../components/ReviewForm.jsx'
+import Stars from '../components/Stars.jsx'
+import { ITEMS, SEED_REVIEWS } from '../items.js'
+import { summarize } from '../stats.js'
+import { useLocalStorage } from '../useLocalStorage.js'
+
+function ItemPage() {
+  const { id } = useParams()
+  const [reviews, setReviews] = useLocalStorage('review-app-reviews', SEED_REVIEWS)
+  const item = ITEMS.find((candidate) => candidate.id === id)
+  if (!item) return <p className="reviews__error">Ez a játék nem található.</p>
+
+  const addReview = ({ itemId, author, stars, text }) =>
+    setReviews([{ id: crypto.randomUUID(), itemId, author, stars, text, helpful: 0 }, ...reviews])
+
+  const mine = reviews.filter((review) => review.itemId === id)
+  const { count, average, distribution } = summarize(mine)
+
+  return (
+    <>
+      <Link to="/">← Vissza</Link>
+      <section className="reviews__card">
+        <h2 className="reviews__name">{item.name}</h2>
+        <p className="reviews__meta">{item.blurb}</p>
+        <div>
+          <Stars value={average} /> <span className="reviews__meta">{average.toFixed(1)} · {count} vélemény</span>
+        </div>
+        <div className="reviews__bars">
+          {distribution.map((n, i) => (
+            <div key={i} className="reviews__row">
+              <span>{5 - i}★</span>
+              <div className="reviews__track">
+                <div style={{ width: count ? `${(n / count) * 100}%` : 0 }} />
+              </div>
+              <span>{n}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="reviews__card">
+        <ReviewForm itemId={id} onSubmit={addReview} />
+      </section>
+      <ul className="reviews__list">
+        {mine.map((review) => (
+          <li key={review.id} className="reviews__review">
+            <Stars value={review.stars} />
+            <strong>{review.author}</strong>
+            {review.text && <p>{review.text}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export default ItemPage
+```
 
 :::check Ellenőrzés
 Kattints egy játékra: az oldala az átlaggal, az öt sávval, az űrlappal és a véleményeivel. Írj véleményt: az átlag, a sávok és a lista együtt frissül, mert mind ugyanabból a listából számolódik. A Vissza a listára visz, ahol a számok is
@@ -311,6 +459,108 @@ Az oldalak most a `const { reviews, voted, addReview, markHelpful } = useReviews
 `useLocalStorage('review-author', '')`-zel mentődik, és az űrlap megmondja, ha **felülírja** a felhasználó véleményét: `const mine = reviews.some((review) => review.itemId === itemId && review.author === author.trim())`, megjegyzésként és a gomb szövegeként
 ("Véleményem frissítése" a "Küldés" helyett). Ehhez propként megkapja a `reviews`-t.
 
+A teljes `ReviewForm.jsx` és `ItemPage.jsx`. A `Home.jsx`-ben elég a `useLocalStorage`-os sort a `const { reviews } = useReviews()` sorra cserélni, a `useLocalStorage` és a `SEED_REVIEWS` importját törölni, és importálni a `useReviews`-t a `../useReviews.js`-ből.
+
+```jsx file=src/components/ReviewForm.jsx mark=2,5-6,10,33,35
+import { useState } from 'react'
+import { useLocalStorage } from '../useLocalStorage.js'
+import Stars from './Stars.jsx'
+
+function ReviewForm({ itemId, reviews, onSubmit }) {
+  const [author, setAuthor] = useLocalStorage('review-author', '')
+  const [stars, setStars] = useState(0)
+  const [text, setText] = useState('')
+  const [problem, setProblem] = useState('')
+  const mine = reviews.some((review) => review.itemId === itemId && review.author === author.trim())
+
+  const submit = (event) => {
+    event.preventDefault()
+    if (author.trim() === '') return setProblem('Add meg a neved.')
+    if (stars === 0) return setProblem('Válassz csillagot.')
+    onSubmit({ itemId, author: author.trim(), stars, text: text.trim() })
+    setProblem('')
+    setStars(0)
+    setText('')
+  }
+
+  return (
+    <form className="reviews__form" onSubmit={submit}>
+      <label className="reviews__field">
+        A neved
+        <input className="reviews__input" value={author} onChange={(event) => setAuthor(event.target.value)} />
+      </label>
+      <Stars value={stars} onChange={setStars} />
+      <label className="reviews__field">
+        Vélemény (nem kötelező)
+        <textarea className="reviews__input" rows={3} value={text} onChange={(event) => setText(event.target.value)} />
+      </label>
+      {mine && <p className="reviews__meta">Erről a játékról már írtál: az új véleményed felülírja a régit.</p>}
+      {problem && <p className="reviews__error">{problem}</p>}
+      <button type="submit" className="reviews__button">{mine ? 'Véleményem frissítése' : 'Küldés'}</button>
+    </form>
+  )
+}
+
+export default ReviewForm
+```
+
+```jsx file=src/pages/ItemPage.jsx mark=4,6,10,39
+import { Link, useParams } from 'react-router-dom'
+import ReviewForm from '../components/ReviewForm.jsx'
+import Stars from '../components/Stars.jsx'
+import { ITEMS } from '../items.js'
+import { summarize } from '../stats.js'
+import { useReviews } from '../useReviews.js'
+
+function ItemPage() {
+  const { id } = useParams()
+  const { reviews, addReview } = useReviews()
+  const item = ITEMS.find((candidate) => candidate.id === id)
+  if (!item) return <p className="reviews__error">Ez a játék nem található.</p>
+
+  const mine = reviews.filter((review) => review.itemId === id)
+  const { count, average, distribution } = summarize(mine)
+
+  return (
+    <>
+      <Link to="/">← Vissza</Link>
+      <section className="reviews__card">
+        <h2 className="reviews__name">{item.name}</h2>
+        <p className="reviews__meta">{item.blurb}</p>
+        <div>
+          <Stars value={average} /> <span className="reviews__meta">{average.toFixed(1)} · {count} vélemény</span>
+        </div>
+        <div className="reviews__bars">
+          {distribution.map((n, i) => (
+            <div key={i} className="reviews__row">
+              <span>{5 - i}★</span>
+              <div className="reviews__track">
+                <div style={{ width: count ? `${(n / count) * 100}%` : 0 }} />
+              </div>
+              <span>{n}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="reviews__card">
+        <ReviewForm itemId={id} reviews={reviews} onSubmit={addReview} />
+      </section>
+      <ul className="reviews__list">
+        {mine.map((review) => (
+          <li key={review.id} className="reviews__review">
+            <Stars value={review.stars} />
+            <strong>{review.author}</strong>
+            {review.text && <p>{review.text}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export default ItemPage
+```
+
 :::check Ellenőrzés
 Írj véleményt "Ana"-ként egy játékra: megjelenik. Írj újra "Ana"-ként más csillagokkal: **felülírja** az elsőt, az átlag változik, és a gomb azt mondta: "Véleményem frissítése". "Ben"-ként a sajátodat adod hozzá. Frissíts: a név már a mezőben van.
 :::
@@ -348,6 +598,58 @@ export default ReviewList
 ```
 
 A játék oldalán: `<ReviewList reviews={mine} voted={voted} onHelpful={markHelpful} />`. A rendezés előbb másolja a tömböt, mert a `sort` megváltoztatja a tömböt, amin hívják, egy állapot-tömböt pedig sosem szabad helyben módosítani.
+
+A teljes `ItemPage.jsx`:
+
+```jsx file=src/pages/ItemPage.jsx mark=3,11,42
+import { Link, useParams } from 'react-router-dom'
+import ReviewForm from '../components/ReviewForm.jsx'
+import ReviewList from '../components/ReviewList.jsx'
+import Stars from '../components/Stars.jsx'
+import { ITEMS } from '../items.js'
+import { summarize } from '../stats.js'
+import { useReviews } from '../useReviews.js'
+
+function ItemPage() {
+  const { id } = useParams()
+  const { reviews, voted, addReview, markHelpful } = useReviews()
+  const item = ITEMS.find((candidate) => candidate.id === id)
+  if (!item) return <p className="reviews__error">Ez a játék nem található.</p>
+
+  const mine = reviews.filter((review) => review.itemId === id)
+  const { count, average, distribution } = summarize(mine)
+
+  return (
+    <>
+      <Link to="/">← Vissza</Link>
+      <section className="reviews__card">
+        <h2 className="reviews__name">{item.name}</h2>
+        <p className="reviews__meta">{item.blurb}</p>
+        <div>
+          <Stars value={average} /> <span className="reviews__meta">{average.toFixed(1)} · {count} vélemény</span>
+        </div>
+        <div className="reviews__bars">
+          {distribution.map((n, i) => (
+            <div key={i} className="reviews__row">
+              <span>{5 - i}★</span>
+              <div className="reviews__track">
+                <div style={{ width: count ? `${(n / count) * 100}%` : 0 }} />
+              </div>
+              <span>{n}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="reviews__card">
+        <ReviewForm itemId={id} reviews={reviews} onSubmit={addReview} />
+      </section>
+      <ReviewList reviews={mine} voted={voted} onHelpful={markHelpful} />
+    </>
+  )
+}
+
+export default ItemPage
+```
 
 :::check Ellenőrzés
 A "Lantern Race"-nél Mira véleménye (4 hasznos) Benéé (1) fölött van. Kattints ötször a "Hasznos"-ra Ben véleményén: egyszer számít, és a gomb letiltva, pipával. Frissíts: a szavazatok megmaradnak.

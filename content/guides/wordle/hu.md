@@ -200,8 +200,8 @@ A `style={{ '--col': col }}` minden mezőn beállít egy [[CSS egyéni tulajdons
 után, balról jobbra fordulnak. Az `App`-ban add át a megoldást: `<Board guesses={guesses} current={current} answer={answer} />`.
 
 :::check Ellenőrzés
-A színek kipróbálásához tegyél egy pillanatra fix `answer`-t: `useState('apple')`. Tippeld a `plane`-t: öt mező fordul, a `p`, `l`, `e` és `a` sárga,
-az `n` szürke. Tippeld az `apple`-t: minden zöld. Tippeld az `eerie`-t, és nézd a két `e`-t, amiből a megoldásban csak egy van. Tedd vissza a `randomWord`-öt.
+A színek kipróbálásához tegyél egy pillanatra fix `answer`-t: `useState('apple')`. Tippeld a `plane`-t: öt mező fordul, a `p`, `l` és `a` sárga, az `e` zöld (jó helyen van),
+az `n` szürke. Tippeld az `apple`-t: minden zöld. Tippeld az `eerie`-t, és nézd a három `e`-t: a megoldásban csak egy van, ezért csak az utolsó lesz zöld, a másik kettő szürke. Tedd vissza a `randomWord`-öt.
 :::
 
 ### Győzelem és vereség
@@ -279,7 +279,7 @@ const LABELS = { Enter: 'Enter', Backspace: '⌫' }
 // Képernyő-billentyűzet, aminek a betűi felveszik annak a színét, amit tudunk róluk.
 function Keyboard({ states, onKey }) {
   return (
-    <div className="five__keyboard">
+    <div className="five__keyboard" onMouseDown={(event) => event.preventDefault()}>
       {ROWS.map((row, i) => (
         <div key={i} className="five__keys">
           {row.map((key) => (
@@ -302,7 +302,7 @@ export default Keyboard
 ```
 
 A `LABELS[key] ?? key` a Backspace-nek jelet mutat, a többinek magát a billentyűt. A billentyűzet nem ismeri a játékot: az `onKey`-t hívja `'a'`-val, `'Enter'`-rel vagy
-`'Backspace'`-szel, pont azzal, amit az `event.key` ad, így **ugyanaz** a `handleKey` szolgálja ki mindkettőt. Az `App`-ban:
+`'Backspace'`-szel, pont azzal, amit az `event.key` ad, így **ugyanaz** a `handleKey` szolgálja ki mindkettőt. Az `onMouseDown` sorban a `preventDefault()` miatt az egérkattintás nem adja a gombnak a fókuszt: különben a következő ++Enter++ a fizikai billentyűzeten újra megnyomná az utoljára kattintott gombot. Az `App`-ban:
 
 ```jsx file=src/App.jsx mark=1-2,5
 import Keyboard from './components/Keyboard.jsx'
@@ -357,19 +357,28 @@ A `useLocalStorage(név, kezdőérték)` úgy működik, mint a `useState`, de a
 a gépe ugyanazt a számot számolja ki. A nap dátuma azt is lehetővé teszi, hogy a mai tippeket mentsük: zárd be a fület, és a mai játék még megvan; holnap újat kapsz.
 
 ```jsx file=src/App.jsx
+import { useLocalStorage } from './useLocalStorage.js'
+
+// …az App fölött, a randomWord alatt:
 const todayISO = () => new Date().toISOString().slice(0, 10)
 // Ugyanaz a szó mindenkinek ugyanazon a napon: a napszám kiválaszt egy helyet a listában.
 const dailyWord = (date) => WORDS[Math.floor(new Date(`${date}T00:00:00Z`).getTime() / 86400000) % WORDS.length]
 
-// …az App-ban:
+// …az App-ban, az answer és a guesses korábbi useState sora helyett:
 const today = todayISO()
 const [saved, setSaved] = useLocalStorage('five-daily', { date: '', guesses: [] })
 const [daily, setDaily] = useState(true)
 const [answer, setAnswer] = useState(() => dailyWord(today))
 const [guesses, setGuesses] = useState(() => (saved.date === today ? saved.guesses : []))
 
-// …a submitban, a setMessage('') után:
-if (daily) setSaved({ date: today, guesses: next })
+// …a submit vége, a korábbi setGuesses sortól, így alakul:
+const next = [...guesses, current]
+setGuesses(next)
+setCurrent('')
+setMessage('')
+if (daily) {
+  setSaved({ date: today, guesses: next })
+}
 ```
 
 A `submit`-ban az új listának nevet adunk, `const next = [...guesses, current]`, amit a `setGuesses(next)` is használ (a lista kétszeri összerakása helyett). Adj
@@ -381,6 +390,7 @@ const startPractice = () => {
   setAnswer(randomWord())
   setGuesses([])
   setCurrent('')
+  setMessage('')
 }
 
 const startDaily = () => {
@@ -388,7 +398,16 @@ const startDaily = () => {
   setAnswer(dailyWord(today))
   setGuesses(saved.date === today ? saved.guesses : [])
   setCurrent('')
+  setMessage('')
 }
+
+// …a JSX-ben az {over && (…)} blokk helyére (a newGame függvény törölhető):
+<div className="five__actions" onMouseDown={(event) => event.preventDefault()}>
+  <button type="button" className="five__button five__button--ghost" onClick={startPractice}>Új gyakorló játék</button>
+  {!daily && (
+    <button type="button" className="five__button five__button--ghost" onClick={startDaily}>Napi szó</button>
+  )}
+</div>
 ```
 
 Az előző lépés "Új játék" gombja "Új gyakorló játék" (`startPractice`) lesz, és egy "Napi szó" gomb jelenik meg, ha `!daily`.
@@ -447,10 +466,13 @@ const share = async () => {
   setMessage('Kimásolva a vágólapra.')
 }
 
-// …a gyakorló gomb mellett, ha vége a játéknak:
+// …a "five__actions" divben, a gyakorló gomb elé:
 {over && (
   <button type="button" className="five__button" onClick={share}>Megosztás</button>
 )}
+
+// …az üzenetsor pedig előbb a `message`-et mutassa (különben a játék vége után nem látszana):
+{message || (won ? 'Kitaláltad!' : lost ? `Nem sikerült. A szó: ${answer.toUpperCase()}` : '')}
 ```
 
 :::check Ellenőrzés

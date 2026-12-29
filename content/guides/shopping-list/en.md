@@ -327,10 +327,9 @@ Click + and −: the quantity changes, and it stops at 1.
 At the bottom, a bar shows how much is in the basket, and a button throws the bought items off the list when you are home. Both
 are derived from `items` (`<>…</>` is a fragment: it groups elements without adding one to the page):
 
-```jsx file=src/App.jsx mark=1,4,7-21
-const clearBought = () => setItems(items.filter((item) => !item.done))
-
+```jsx file=src/App.jsx mark=2-3,6-20
 // …inside App, before the return:
+const clearBought = () => setItems(items.filter((item) => !item.done))
 const bought = items.filter((item) => item.done).length
 
 // …at the end of the main element:

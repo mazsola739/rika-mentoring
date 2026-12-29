@@ -253,7 +253,7 @@ A függőségi lista számít: az effekt figyelői annak a rajzolásnak a `press
 effektet újra létre kell hozni, különben a billentyűzet a régi oktávot játszaná tovább.
 
 :::check Ellenőrzés
-A 3. oktáv mélyebben, az 5. magasabban szól, egérrel és billentyűzettel is. A hangszín váltása ugyanazt a hangot lágyabbá vagy élesebbé teszi.
+A 3. oktáv mélyebben, az 5. magasabban szól, egérrel és billentyűzettel is (a legördülő használata után kattints az oldal egy üres részére, hogy a betűk újra a zongoráé legyenek). A hangszín váltása ugyanazt a hangot lágyabbá vagy élesebbé teszi.
 Commitold a középső szintet.
 :::
 
@@ -266,6 +266,9 @@ ezredmásodperc. A lista felvétel közben nem látszik, ezért egy refben él (
 meg, hogy épp felveszünk-e, hogy a gombok változhassanak. Az `id` a billentyű azonosítója, hogy a visszajátszásnál kivilágíthassuk:
 
 ```jsx file=src/App.jsx
+import { useEffect, useRef, useState } from 'react'
+
+// …az App-ban:
 const [mode, setMode] = useState('idle') // idle, recording
 const [recorded, setRecorded] = useState([])
 const recording = useRef({ start: 0, notes: [] })

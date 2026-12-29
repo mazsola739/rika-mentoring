@@ -150,7 +150,10 @@ function BookRow({ book, onChange, onRemove }) {
       {book.cover ? <img className="books__cover" src={book.cover} alt="" /> : <div className="books__cover" />}
       <div>
         <h3 className="books__name">{book.title}</h3>
-        <p className="books__meta">{book.author}</p>
+        <p className="books__meta">
+          {book.author}
+          {book.pages > 0 && ` · ${book.pages} oldal`}
+        </p>
       </div>
       <div className="books__side">
         <select className="books__input" value={book.status} aria-label="Állapot" onChange={(event) => onChange({ status: event.target.value })}>
@@ -179,8 +182,9 @@ Commitold a kezdő szintet.
 Minden könyvet begépelni lassú, ezért katalóguskeresést adunk két kész hookkal. A `useDebounce(érték, 400)` csak akkor adja vissza az értéket, amikor az 400 ms-ig nem változott, így nem kérdezzük a szervert minden billentyűnél. A `useFetch(url)` betölti a címről az adatot, és `{ data, loading, error }` értékeket ad. Egy új trükk: ha a mező
 üres, **nincs mit kérdezni**, ezért az URL `null`, és a `useFetch` nem tölt be semmit (a hook ezt szándékosan támogatja). Hozd létre a `src/components/Search.jsx` fájlt:
 
-```jsx file=src/components/Search.jsx mark=5-6,8-9
+```jsx file=src/components/Search.jsx mark=2,6-7,9-10
 import { useState } from 'react'
+import { fromApi } from '../books.js'
 import { useDebounce } from '../useDebounce.js'
 import { useFetch } from '../useFetch.js'
 
@@ -233,12 +237,51 @@ töltenék. Az adat ezért egy kis **fordítón** megy át útközben. Add a `sr
 export const fromApi = (apiBook) => newBook({ title: apiBook.title, author: apiBook.author, cover: apiBook.cover, pages: apiBook.pages })
 ```
 
-(Importáld a `fromApi`-t a `Search.jsx`-ben.) Az ilyen fordítót **egy helyen** tartani megtartandó szokás: ha az API megváltoztatja a mezőneveit, egy sor változik,
-nem az egész app. Az `App`-ban mutasd a keresést a lista fölött: `<Search titles={books.map((book) => book.title)} onAdd={addBook} />`.
+(A `Search.jsx` már importálja a `fromApi`-t.) Az ilyen fordítót **egy helyen** tartani megtartandó szokás: ha az API megváltoztatja a mezőneveit, egy sor változik,
+nem az egész app. Az `App`-ban importáld a `Search` komponenst, és mutasd a lista fölött.
+
+A teljes `App.jsx`:
+
+```jsx file=src/App.jsx mark=4,17
+import './App.css'
+import BookForm from './components/BookForm.jsx'
+import BookRow from './components/BookRow.jsx'
+import Search from './components/Search.jsx'
+import { useLocalStorage } from './useLocalStorage.js'
+
+function App() {
+  const [books, setBooks] = useLocalStorage('library-books', [])
+
+  const addBook = (book) => setBooks([book, ...books])
+  const changeBook = (id, changes) => setBooks(books.map((book) => (book.id === id ? { ...book, ...changes } : book)))
+  const removeBook = (id) => setBooks(books.filter((book) => book.id !== id))
+
+  return (
+    <main className="books">
+      <h1 className="books__title">Könyvtár</h1>
+      <Search titles={books.map((book) => book.title)} onAdd={addBook} />
+      <section className="books__card">
+        <BookForm onAdd={addBook} />
+        {books.length === 0 ? (
+          <p className="books__status">Itt még nincs könyv.</p>
+        ) : (
+          <ul className="books__list">
+            {books.map((book) => (
+              <BookRow key={book.id} book={book} onChange={(changes) => changeBook(book.id, changes)} onRemove={() => removeBook(book.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Ellenőrzés
 Írd be: `ilse`: két könyv jelenik meg ("Lanterns in the Fog", "The Winter Garden"). A "Listára" a listádra teszi az egyiket borítóval és oldalszámmal, a gomb pedig
-"Már megvan" lesz. Ne írj semmit: az eredmények eltűnnek, és nem megy kérés (nézd a Network lapot).
+"Már megvan" lesz. Ne írj semmit: az eredmények eltűnnek, és nem indul keresés. (A kamu szerver a böngészőben fut, ezért a Network lapon nem látsz kéréseket.)
 :::
 
 ### Polcok
@@ -263,8 +306,61 @@ const visible = shelf === 'all' ? books : books.filter((book) => book.status ===
 </div>
 ```
 
-A lista a `books` helyett a `visible`-t járja be (és az üres szöveg a `visible.length`-et nézi). A `LABELS` objektumot az `App`-ban is definiáld (vagy told át a `books.js`-be, és
+A lista a `books` helyett a `visible`-t járja be (és az üres szöveg a `visible.length`-et nézi). A `LABELS` objektumot az `App`-ban is definiáld (később átteheted a `books.js`-be, és
 importáld mindenhol; egy jó kis rendrakás).
+
+Az `App.jsx` most így néz ki:
+
+```jsx file=src/App.jsx mark=1,6,9,13,19,27-34,38
+import { useState } from 'react'
+import './App.css'
+import BookForm from './components/BookForm.jsx'
+import BookRow from './components/BookRow.jsx'
+import Search from './components/Search.jsx'
+import { STATUSES } from './books.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+const LABELS = { want: 'Olvasnám', reading: 'Olvasom', read: 'Elolvastam' }
+
+function App() {
+  const [books, setBooks] = useLocalStorage('library-books', [])
+  const [shelf, setShelf] = useState('all')
+
+  const addBook = (book) => setBooks([book, ...books])
+  const changeBook = (id, changes) => setBooks(books.map((book) => (book.id === id ? { ...book, ...changes } : book)))
+  const removeBook = (id) => setBooks(books.filter((book) => book.id !== id))
+
+  const visible = shelf === 'all' ? books : books.filter((book) => book.status === shelf)
+
+  return (
+    <main className="books">
+      <h1 className="books__title">Könyvtár</h1>
+      <Search titles={books.map((book) => book.title)} onAdd={addBook} />
+      <section className="books__card">
+        <BookForm onAdd={addBook} />
+        <div className="books__tabs">
+          {['all', ...STATUSES].map((name) => (
+            <button key={name} type="button" className={shelf === name ? 'books__tab is-active' : 'books__tab'} aria-pressed={shelf === name} onClick={() => setShelf(name)}>
+              {name === 'all' ? 'Mind' : LABELS[name]} ({name === 'all' ? books.length : books.filter((book) => book.status === name).length})
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 ? (
+          <p className="books__status">Itt még nincs könyv.</p>
+        ) : (
+          <ul className="books__list">
+            {visible.map((book) => (
+              <BookRow key={book.id} book={book} onChange={(changes) => changeBook(book.id, changes)} onRemove={() => removeBook(book.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Ellenőrzés
 Három fül és a "Mind", mindegyik egy számmal. Az "Olvasom" csak a most olvasott könyveket mutatja; egy könyv állapotának módosítása az "Olvasom" fülön kiviszi a nézetből,
@@ -327,6 +423,52 @@ const setStatus = (status) => onChange({ status, finishedAt: status === 'read' ?
 )}
 ```
 
+A teljes `BookRow.jsx` ezekkel a változtatásokkal:
+
+```jsx file=src/components/BookRow.jsx mark=2,7,18,21,28-36
+import { STATUSES } from '../books.js'
+import Stars from './Stars.jsx'
+
+const LABELS = { want: 'Olvasnám', reading: 'Olvasom', read: 'Elolvastam' }
+
+function BookRow({ book, onChange, onRemove }) {
+  const setStatus = (status) => onChange({ status, finishedAt: status === 'read' ? new Date().toISOString() : null })
+
+  return (
+    <li className="books__row">
+      {book.cover ? <img className="books__cover" src={book.cover} alt="" /> : <div className="books__cover" />}
+      <div>
+        <h3 className="books__name">{book.title}</h3>
+        <p className="books__meta">
+          {book.author}
+          {book.pages > 0 && ` · ${book.pages} oldal`}
+        </p>
+        {book.status === 'read' && <Stars value={book.rating} onChange={(rating) => onChange({ rating })} />}
+      </div>
+      <div className="books__side">
+        <select className="books__input" value={book.status} aria-label="Állapot" onChange={(event) => setStatus(event.target.value)}>
+          {STATUSES.map((name) => (
+            <option key={name} value={name}>{LABELS[name]}</option>
+          ))}
+        </select>
+        <button type="button" className="books__button books__button--ghost" onClick={onRemove}>Törlés</button>
+      </div>
+      {book.status === 'read' && (
+        <textarea
+          className="books__input books__note"
+          defaultValue={book.note}
+          placeholder="Jegyzet"
+          aria-label="Jegyzet"
+          onBlur={(event) => onChange({ note: event.target.value })}
+        />
+      )}
+    </li>
+  )
+}
+
+export default BookRow
+```
+
 :::check Ellenőrzés
 Állíts egy könyvet "Elolvastam"-ra: megjelennek a csillagok és egy jegyzetmező. Kattints 4 csillagra, írj egy jegyzetet, kattints máshova, frissíts: mindkettő megmarad. Kattints újra a negyedik
 csillagra: az értékelés törlődik. Egy "Olvasom" könyv egyiket sem mutatja.
@@ -365,6 +507,78 @@ const pages = read.reduce((sum, book) => sum + book.pages, 0)
 
 A `Math.min(100, …)` megakadályozza, hogy a sáv a végén túlfusson, ha túlteljesíted a célt. A `role="progressbar"` és az `aria-` értékek megmondják a képernyőolvasónak, mit jelent
 a sáv.
+
+A teljes `App.jsx` a céllal:
+
+```jsx file=src/App.jsx mark=13,21-24,29-42
+import { useState } from 'react'
+import './App.css'
+import BookForm from './components/BookForm.jsx'
+import BookRow from './components/BookRow.jsx'
+import Search from './components/Search.jsx'
+import { STATUSES } from './books.js'
+import { useLocalStorage } from './useLocalStorage.js'
+
+const LABELS = { want: 'Olvasnám', reading: 'Olvasom', read: 'Elolvastam' }
+
+function App() {
+  const [books, setBooks] = useLocalStorage('library-books', [])
+  const [goal, setGoal] = useLocalStorage('library-goal', 12)
+  const [shelf, setShelf] = useState('all')
+
+  const addBook = (book) => setBooks([book, ...books])
+  const changeBook = (id, changes) => setBooks(books.map((book) => (book.id === id ? { ...book, ...changes } : book)))
+  const removeBook = (id) => setBooks(books.filter((book) => book.id !== id))
+
+  const visible = shelf === 'all' ? books : books.filter((book) => book.status === shelf)
+  const read = books.filter((book) => book.status === 'read')
+  const rated = read.filter((book) => book.rating > 0)
+  const average = rated.length ? (rated.reduce((sum, book) => sum + book.rating, 0) / rated.length).toFixed(1) : null
+  const pages = read.reduce((sum, book) => sum + book.pages, 0)
+
+  return (
+    <main className="books">
+      <h1 className="books__title">Könyvtár</h1>
+      <section className="books__card books__goal">
+        <label className="books__field">
+          Éves cél
+          <input className="books__input" type="number" min="1" value={goal} onChange={(event) => setGoal(Math.max(1, Number(event.target.value)))} />
+        </label>
+        <div className="books__progress" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(read.length, goal)}>
+          <div style={{ width: `${Math.min(100, (read.length / goal) * 100)}%` }} />
+        </div>
+        <p className="books__meta">
+          {read.length} / {goal} könyv elolvasva
+          {pages > 0 && ` · ${pages} oldal`}
+          {average && ` · Átlag: ${average} ★`}
+        </p>
+      </section>
+      <Search titles={books.map((book) => book.title)} onAdd={addBook} />
+      <section className="books__card">
+        <BookForm onAdd={addBook} />
+        <div className="books__tabs">
+          {['all', ...STATUSES].map((name) => (
+            <button key={name} type="button" className={shelf === name ? 'books__tab is-active' : 'books__tab'} aria-pressed={shelf === name} onClick={() => setShelf(name)}>
+              {name === 'all' ? 'Mind' : LABELS[name]} ({name === 'all' ? books.length : books.filter((book) => book.status === name).length})
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 ? (
+          <p className="books__status">Itt még nincs könyv.</p>
+        ) : (
+          <ul className="books__list">
+            {visible.map((book) => (
+              <BookRow key={book.id} book={book} onChange={(changes) => changeBook(book.id, changes)} onRemove={() => removeBook(book.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
+```
 
 :::check Ellenőrzés
 Jelölj két könyvet elolvasottnak: a sáv 2 / 12-ig telik, az oldalak összeadódnak (a katalógusból hozzáadott könyveknél), és az átlag a csillagaidat követi. Állítsd a célt 2-re: a sáv
