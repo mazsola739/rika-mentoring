@@ -1,0 +1,133 @@
+/* Ready-made styles: the guide tells you which class goes where. */
+.amp-page {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.amp-page__title {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.amp {
+  --body: #3b4258;
+  --light: #5a6382;
+  --dark: #1d2133;
+  --lcd: #0b1a10;
+  --glow: #3dff7a;
+  --accent: #feb800;
+  width: 100%;
+  max-width: 420px;
+  padding: 10px;
+  border: 3px solid;
+  border-color: var(--light) var(--dark) var(--dark) var(--light);
+  background: var(--body);
+  color: var(--glow);
+  font-family: 'Courier New', monospace;
+}
+
+.amp--sunset {
+  --body: #5a2a4a;
+  --light: #8a4a74;
+  --dark: #2c1224;
+  --lcd: #1a0b14;
+  --glow: #ff9f45;
+  --accent: #ff4fa0;
+}
+
+.amp--ice {
+  --body: #36607a;
+  --light: #5d8aa8;
+  --dark: #16303f;
+  --lcd: #08141c;
+  --glow: #7fe9ff;
+  --accent: #ffffff;
+}
+
+.amp__lcd {
+  padding: 8px;
+  border: 2px solid;
+  border-color: var(--dark) var(--light) var(--light) var(--dark);
+  background: var(--lcd);
+}
+
+.amp__title {
+  overflow: hidden;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.amp__time {
+  font-size: 1.8rem;
+  letter-spacing: 2px;
+}
+
+.amp__scope {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+
+.amp__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.amp__button {
+  min-width: 40px;
+  padding: 6px 8px;
+  border: 2px solid;
+  border-color: var(--light) var(--dark) var(--dark) var(--light);
+  background: var(--body);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.amp__button:active,
+.amp__button.is-on {
+  border-color: var(--dark) var(--light) var(--light) var(--dark);
+  color: var(--accent);
+}
+
+.amp__range {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.amp__list {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 2px solid;
+  border-color: var(--dark) var(--light) var(--light) var(--dark);
+  background: var(--lcd);
+  list-style: none;
+}
+
+.amp__track {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--glow);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.amp__track.is-current {
+  background: var(--glow);
+  color: var(--lcd);
+}
+
+.amp__skins {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
